@@ -1,37 +1,4 @@
 {
- "fauna": {
-  "bat": {
-   "file": "fauna_bat.glb",
-   "materials": [
-    "MatFur",
-    "MatMembrane"
-   ],
-   "nodes": [
-    "Body",
-    "Head",
-    "EarL",
-    "EarR",
-    "WingL",
-    "WingR"
-   ],
-   "nominal_size": 1.0
-  },
-  "mammal": {
-   "file": "fauna_mammal.glb",
-   "materials": [
-    "MatFur",
-    "MatDark"
-   ],
-   "nodes": [
-    "Body",
-    "Head",
-    "Tail",
-    "EarL",
-    "EarR"
-   ],
-   "nominal_size": 1.0
-  }
- },
  "generator": "assetlib 1 / Blender 4.2.0",
  "plants": {
   "herb.clump": {

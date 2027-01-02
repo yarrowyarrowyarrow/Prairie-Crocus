@@ -17,8 +17,9 @@ and the next one like it is a copy with joints of its own. There the faults
 would be one that beats with its neighbour's wings, one that looks as another
 was made, and shapes that are thrown away while they are worn, or never.
 
-An insect is built whole since V5.30 (html/scene3d/21b-insects.js): there is
-nothing in it to join, and the rest of this holds of it as of the others.
+An insect is built whole since V5.30 (html/scene3d/21b-insects.js), a bird since
+V5.38 and a mouse and a bat since V5.49: there is nothing in them to join, and the
+rest of this holds of them as of the walker.
 """
 
 from __future__ import annotations
@@ -27,7 +28,7 @@ import json
 import re
 import unittest
 
-from src import bird_body_plan, fauna_body_plan, scene_wildlife
+from src import bird_body_plan, fauna_body_plan, mammal_forms, scene_wildlife
 from tests._support import slow
 from tests.test_quick_scene import _BUILT, _PAGE, _chunks, _js, live_yard
 
@@ -50,8 +51,13 @@ def _bird(name, size, **more):
     return ("bird", dict(bird_body_plan.appearance("", name), **more), size)
 
 
+def _mammal(name, size):
+    """And one of the night's small animals."""
+    return ("mammal", mammal_forms.appearance(name), size)
+
+
 #: One animal of every make: the insects', each of the files 21c to 21f has its
-#: own, the birds of 21k and the mammals of 09-models.js.
+#: own, the birds of 21k and the mammals of 21m.
 _ANIMALS = [
     _as_told("bee", "Bombus ternarius", 0.045, band_pattern="yellow,yellow,orange,orange,yellow,black,black"),
     _as_told("bee", "Agapostemon virescens", 0.034),
@@ -73,10 +79,9 @@ _ANIMALS = [
     _insect("ant", "Formica obscuripes", 0.033),
     _insect("grasshopper", "Melanoplus bivittatus", 0.046),
     _insect("bug", "Macrosiphum albifrons", 0.03),
-    ("mammal", {"body": "#3a2f28", "form": "bat"}, 0.2),
-    ("mammal", {"body": "#8a6f52", "form": "mouse"}, 0.2),
+    _mammal("Lasionycteris noctivagans", 0.29),
+    _mammal("Peromyscus maniculatus", 0.09),
 ]
-_WHOLE = {"bee", "butterfly", "moth", "fly", "wasp", "beetle", "bug", "ant", "grasshopper", "bird"}
 
 
 def _named(app):
@@ -243,13 +248,9 @@ class TheSamePicture(unittest.TestCase):
                 with self.subTest(name, when=when):
                     self.assertGreater(row["there"], 250, "it is not in the picture: it proves nothing")
                     self.assertLessEqual(row["off"], 6, "it looks another than it did in pieces")
-                    if name.split()[1] in _WHOLE:
-                        self.assertEqual(row["is"], row["was"], "it is built whole: there is nothing to join")
-                        self.assertLessEqual(row["is"], 5)
-                    else:
-                        self.assertLessEqual(row["is"], 6)
-                        self.assertLess(row["is"], row["was"])
-                    if when == "night" and "bat" not in name:          # (whose fur is all but black)
+                    self.assertEqual(row["is"], row["was"], "it is built whole: there is nothing to join")
+                    self.assertLessEqual(row["is"], 5)
+                    if when == "night":
                         self.assertGreater(row["glows"], 200, "it does not stand out from the dark")
 
     def test_its_wings_beat(self):

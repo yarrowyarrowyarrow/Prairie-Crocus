@@ -303,9 +303,9 @@ function critterFigure(spec) {
   // the 19-roster.js regression is what belt-and-braces is for.
   const F = (typeof _CRITTER_FACTORY !== 'undefined') ? _CRITTER_FACTORY : {};
   const make = F[spec.kind] || F[app.kind];
-  // A bat or a mouse is its baked model first (09-models.js), and the one in code where that is not
-  // there. An insect and a bird have no baked one: they are built (21b-insects.js, V5.30; 21k-birds.js, V5.38).
-  const obj = (window.glbCritter && window.glbCritter(spec.kind, app)) || (make && make(app));
+  // (None has a baked model: an insect is built since V5.30, 21b-insects.js, a bird since V5.38, 21k-birds.js, and a
+  // bat and a mouse since V5.49, 21m-mammals.js.)
+  const obj = make && make(app);
   if (!obj) return null;
   // Life size, before anything measures or positions it (V2.46).
   scaleCritterToLife(obj, spec.size);
@@ -323,7 +323,7 @@ function critterFigure(spec) {
   // How its wings beat, and a blur for those that nobody sees (18-flight.js).
   if (typeof figureFlies === 'function') figureFlies(obj, f);
   // One drawing between two joints (07d-figures.js, V4.92), now that it is coloured, sized and lit for the night.
-  if (typeof figureJoined === 'function') figureJoined(obj, [...(obj.userData.wings || []).map((w) => w.pivot), ...(obj.userData.folds || []), ...(obj.userData.air || []), ...(obj.userData.sits ? obj.userData.sits.own : [])]);
+  if (typeof figureJoined === 'function') figureJoined(obj, [...(obj.userData.wings || []).map((w) => w.pivot), ...(obj.userData.folds || []), ...(obj.userData.air || []), ...(obj.userData.sits ? obj.userData.sits.own : []), ...(obj.userData.turns || [])]);
   if (typeof figureMade === 'function') figureMade(key, obj);
   return obj;
 }
@@ -427,13 +427,13 @@ function rebuildWildlife() {
 
 // Per-taxon travel speed (m/s) + dwell (s) when it reaches a plant. (How long an insect stays: GOES, 21h-goings.js.)
 const _WILD_MOVE = {
-  flier:  { spd: 1.6, dwell: 1.6, bob: 0.05 },   // bats, and how fast an insect flies
+  flier:  { spd: 1.6, dwell: 1.6, bob: 0.05 },   // how fast an insect flies (a bat: 21m-mammals.js)
   hover:  { spd: 1.2, dwell: 1.1, bob: 0.06 },   // hummingbird/dragonfly darts
   // V2.45b: 4.5 m/s crossed a 20 m yard in under three seconds, and with
   // the old exponential ease most of that happened in the first half
   // second. Halved so a bird can actually be watched.
   perch:  { spd: 2.2, dwell: 3.2, bob: 0.02 },   // birds: fly, then a long sit (`bob`: how far its twig dips as it lands)
-  ground: { spd: 2.2, dwell: 1.4, bob: 0.0 },    // mammals: scurry then freeze
+  ground: { spd: 1.0, dwell: 1.4, bob: 0.0 },    // mammals: scurry, each at its own pace, then freeze
   // V2.97 (F174): a grouse, a crane or a goose walks, a duck swims (the same
   // motion at the waterline), and a hawk with no tree circles without landing,
   // one turn of a 8-18 m circle in 10-30 s rather than a frantic 6.
@@ -444,11 +444,10 @@ const _WV = new THREE.Vector3();
 
 // Yaw that points a critter's NOSE along (dx, dz).
 //
-// Every critter model in this app faces -Z: the procedural builders put the
-// beak/nose/head at negative z and the tail/abdomen at positive z, and the
-// baked GLBs follow the same rule (assetlib/fauna.py: "forward = +Y in Blender
-// = -Z in the viewer"). A three.js Y-rotation of θ sends local (0,0,-1) to
-// (-sinθ, -cosθ), so the yaw that lands it on (dx, dz) is atan2(-dx, -dz).
+// Every critter in this app faces -Z: its builder puts the beak/nose/head at
+// negative z and the tail/abdomen at positive z. A three.js Y-rotation of θ sends
+// local (0,0,-1) to (-sinθ, -cosθ), so the yaw that lands it on (dx, dz) is
+// atan2(-dx, -dz).
 //
 // This used to be atan2(dx, dz) — which orients +Z, i.e. the TAIL, along the
 // travel vector, so every bee, bird, butterfly and hare in the preview flew
@@ -564,12 +563,13 @@ function animateWildlife(tRaw) {
   if (!wildlifeGroup || !wildlifeGroup.visible) return;
   if (typeof seatsAfresh === 'function') seatsAfresh();
   for (const c of wildlifeCritters) {
-    const o = c.obj, ph = c.wanderPh, mv = _WILD_MOVE[c.anim] || _WILD_MOVE.flier;
+    const o = c.obj, ph = c.wanderPh, mv = _WILD_MOVE[c.anim] || _WILD_MOVE.flier, run = o.userData.run, spd = run ? run.pace : mv.spd;      // (a vole has a pace of its own)
     if (INSECT_KINDS.has(o.userData.critterInfo.kind)) {       // on its flowers, and from one to the next (21h-goings.js, V5.30)
       if (typeof insectGoes === 'function') insectGoes(c, dt, t);
       _labelNow(c);
       continue;
     }
+    if (o.userData.flies === 'bat' && typeof batFlies === 'function' && batFlies(c, dt, t)) { _labelNow(c); continue; }      // on the wing all night (21m-mammals.js, V5.49)
     if (c.anim === 'perch' && typeof perchStep === 'function' && perchStep(c, dt, t)) { _labelNow(c); continue; }      // it sits, or comes down (21l-perches.js, V5.41)
     const single = c.route.length < 2, stop = c.to || c.route[c.ri];
     const tgt = c.dwell > 0 || typeof critterAim !== 'function' ? stop : critterAim(c, stop, dt);     // … or a corner it goes round first (18b-ways.js)
@@ -619,7 +619,7 @@ function animateWildlife(tRaw) {
         o.rotation.y = critterHeading(_WV.x, _WV.z);
       } else {
         _WV.multiplyScalar(1 / (flat || 1));
-        const fx = c.pos.x, fz = c.pos.z, step = c.waits ? 0 : Math.min(flat, mv.spd * c.speed * dt);
+        const fx = c.pos.x, fz = c.pos.z, step = c.waits ? 0 : Math.min(flat, spd * c.speed * dt);
         c.pos.addScaledVector(_WV, step);
         // Climb or descend toward the waypoint's own height. Without this a
         // flier keeps the altitude it SPAWNED at for the whole cruise (the
@@ -676,8 +676,8 @@ function animateWildlife(tRaw) {
       if (!c.afloat && typeof birdSteps === 'function') birdSteps(o, dt);
       if (c.shadow) c.shadow.position.set(o.position.x, _goesGround(o.position.x, o.position.z) + 0.02, o.position.z);
     } else if (c.anim === 'ground') {
-      const hop = c.dwell > 0 ? 0 : Math.abs(Math.sin(t * 0.02 + ph)) * 0.06;
-      o.position.y = _footing(c, tgt, mv.spd * c.speed, dt) + 0.02 + hop;
+      const foot = _footing(c, tgt, spd * c.speed, dt);                  // its feet are on the ground, and leave it as it bounds
+      o.position.y = foot + (typeof mammalSteps === 'function' ? mammalSteps(o, dt) : 0);
       if (c.shadow) c.shadow.position.set(o.position.x, _goesGround(o.position.x, o.position.z) + 0.02, o.position.z);
     }
     // It turns round, and does not snap (V5.30): at the corner of a house, as it comes down, as it is off again.

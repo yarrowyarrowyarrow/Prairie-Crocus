@@ -137,5 +137,5 @@ function flyerShadeFor(eye) {
   put(0, mid); _fsU[3] = reach;
 }
 // (three.js calls these when everything has its place, just before it draws, and when it has drawn.)
-scene.onBeforeRender = (r, s, eye) => { if (eye === camera) flyerShadeFor(eye); };
-scene.onAfterRender = () => { _fsU[3] = 0; };
+scene.onBeforeRender = (r, s, eye) => { if (eye !== camera) return; flyerShadeFor(eye); if (typeof lamplightFor === 'function') lamplightFor(eye); };
+scene.onAfterRender = () => { _fsU[3] = 0; if (typeof _llU !== 'undefined') _llU[3] = 0; };

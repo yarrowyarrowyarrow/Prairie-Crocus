@@ -14,7 +14,6 @@ import bpy
 from . import conventions as C
 from .ao_bake import bake_ao
 from .export_glb import export_glb
-from .fauna import build_critter
 from .flora_herbs import FLAT_LEAF_LAYERS, build_herb, build_layer
 from .flora_shrubs import build_shrub
 from .flora_trees import build_tree
@@ -161,22 +160,6 @@ def build_asset(key, spec=None, seed_salt="", half_widths=None):
             for o in objs:
                 o.parent = root
             root.location.x = v * _GRID
-    elif spec["kind"] == "fauna":
-        kind = key.split(".", 1)[1]
-        objs = build_critter(kind, rng, coll)           # no AO (tinted flat)
-        # The budget belongs to the UNIT the viewer instances, not to the file.
-        # bee, lep, bird and fly each hold several builds (F67), and billing the
-        # file for their sum would force every build to be a quarter of a
-        # critter. Same rule as a tree's tiers and a shrub's variants.
-        roots = [o for o in objs if o.name in spec.get("nodes", [])
-                 and o.type == "EMPTY"]
-        if roots:
-            for root in roots:
-                unit = [root] + [o for o in objs if o.parent is root]
-                tris[root.name] = _check_budget(
-                    f"{key}/{root.name}", unit, C.TRI_BUDGETS["fauna"])
-        else:
-            tris["unit"] = _check_budget(key, objs, C.TRI_BUDGETS["fauna"])
     elif spec["kind"] == "structure":
         sid = key.split(".", 1)[1]
         objs = build_structure(sid, rng, coll)          # REAL metres, no frame
@@ -227,7 +210,7 @@ def build_all(out_dir=None, only=None, check_only=False, half_widths=None):
     """Build every (matching) asset; export + manifest when out_dir given.
 
     only  : iterable of keys / 'prefix*' patterns (e.g. ['tree.spruce',
-            'fauna*']). None = everything.
+            'shrub.*']). None = everything.
     half_widths : optional dict filled with {key: {unit: half_width}} — the
             authored aspect each flora unit came out at (see conventions.py).
     Returns {key: {unit: tris}}.

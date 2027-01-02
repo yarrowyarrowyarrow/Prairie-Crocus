@@ -1,6 +1,6 @@
 # The feature ID ledger
 
-**Next free ID: F591.** Take it from here, never from memory, and move this pointer in
+**Next free ID: F592.** Take it from here, never from memory, and move this pointer in
 the same commit that claims it. Feature IDs are one sequence across the whole project
 (F1 on) so "let's do F70" means one thing.
 
@@ -36,7 +36,7 @@ is derived from it.
 | F108–F110 | **Double-assigned — see below** | ✅ (both claimants) |
 | F111–F112 | Colour in the plant panel · the website searchable and drawn | ✅ V2.48 |
 | **F113** | Design variants + side-by-side comparison *(was F90)* | **open** |
-| **F114–F119** | Wing-pattern geometry · shrub aspect · fern density · billboard fruit · better creature models · birds/mammals off name tables | **open** — assigned V2.52; **F114 ✅ V5.30**, as paint ([plan](plans/V5.30-insects-with-bodies-of-their-own.md)); **F118's birds and F119's ✅ V5.38** ([plan](plans/V5.38-birds-with-feathers.md)), F118's shadow under the insect one flies as ✅ **V5.47** ([plan](plans/V5.47-close-up.md)), F119's mammals still open |
+| **F114–F119** | Wing-pattern geometry · shrub aspect · fern density · billboard fruit · better creature models · birds/mammals off name tables | **open** — assigned V2.52; **F114 ✅ V5.30**, as paint ([plan](plans/V5.30-insects-with-bodies-of-their-own.md)); **F118's birds and F119's ✅ V5.38** ([plan](plans/V5.38-birds-with-feathers.md)), F118's shadow under the insect one flies as ✅ **V5.47** ([plan](plans/V5.47-close-up.md)), F119's mammals ✅ **V5.49** ([plan](plans/V5.49-the-yard-at-night.md)) |
 | **F120** | Correct the use tags the cited edges contradict | ✅ **V2.65** — 117 by the time it was taken, cut to **80 real corrections** by requiring the right animal at the far end: 107 of 346 `larval_host` edges are bees, aphids, horntails and gall midges, and three `seed_food` edges name a deer mouse. `host_plant` 30 → **95** species, `bird_food` 78 → **104**; the worked example gains **+7 points**. Additive only |
 | **F121** | Pause and slow the ambient wildlife in the 3D preview | ✅ V2.54 |
 | **F122** | The Site Info glossary — every metric explains itself | ✅ V2.55 (was the unnumbered "glossary half" in Group E) |
@@ -483,6 +483,7 @@ is derived from it.
 | **F587** | In 3D a bird flies round a crown and not through it | Found in V5.41 ([plan](plans/V5.41-birds-where-one-can-see-them.md#left-alone)); in the backlog |
 | **F589** | The *Delete* key takes away the one thing that was clicked last | ✅ **V5.48** ([plan](plans/V5.48-five-small-faults.md#delete-takes-away-what-was-clicked-f589)): a plant by itself; what marks what is really there stays |
 | **F590** | In 3D an animal is in the shade where it stands in the shade | ✅ **V5.47** ([plan](plans/V5.47-close-up.md)); found there. F589 is V5.48's |
+| **F591** | In 3D some of your house's windows are lit by night, and their light falls on the yard | ✅ **V5.49** ([plan](plans/V5.49-the-yard-at-night.md)); found while the yard was looked at after dark |
 
 > **Collision fixed in V2.37.** F78–F82 had each been assigned *twice*: the V2.34 3D work
 > (herb aspect axis, Stylised/Balanced/Lifelike, florets, forked stems, bloom count) reused

@@ -493,3 +493,25 @@ each part. Each now has its own form and its own plumage
   over it and nothing slides.
 - **Two drawings at rest** (four of those that walk), **four in the air**, six to
   nine thousand triangles.
+
+## What V5.49 added: the night's small animals with bodies of their own
+
+Until V5.49 one baked bat and one baked mouse stood for the catalogue's six
+mammals, each twenty centimetres long
+([plan](plans/V5.49-the-yard-at-night.md)).
+
+| Body | Who | Built by |
+|---|---|---|
+| mouse, vole, shrew | Deer Mouse, Meadow Vole, Masked Shrew | `makeGroundMammal`, `21m-mammals.js` |
+| bat | Little Brown Bat, Big Brown Bat, Silver-haired Bat | `makeBat`, `21m` |
+
+- **Python says which body, how large, how coloured and where it goes**
+  (`src/mammal_forms.py`); the viewer knows no species. Sizes are typical ones of
+  the field accounts and nobody's measurement (P9).
+- **Both are built with the insects' kit** (`21b-insects.js`): one skin over twelve
+  stations, fur laid along it, ears, eyes, whiskers, feet, a tail; a bat's wing is
+  two skins that meet along its fifth finger, where the hand turns.
+- **Who runs takes steps** (`mammalSteps`): fore and hind legs are two joints, turned
+  by the ground gone over. **A bat is never still** (`batFlies`): it goes round its
+  tree, outside the crown, and turns and climbs only as fast as it may.
+- **Three drawings on the ground, five in the air**, seven to ten thousand triangles.

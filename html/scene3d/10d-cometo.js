@@ -31,6 +31,8 @@
 //     hand's breadth of a bee, and draws back while she flies to the next plant, or she would be
 //     out of the picture before it had turned.
 //   * **A view that is asked for lets go of it** (moveCamera): the eye was drawn back to it.
+//   * **With one that never sits, a bat on its round, it goes along** (V5.49, comeAlong): on the outside of the round and a
+//     little lower, so its tree is behind it and never before it, and it turns as the round does and not by jerks.
 
 const COMES = {
   s: 0.9, turns: 0.9,                    // seconds to come to it; and to go round where it sits next, so many more for each radian
@@ -45,6 +47,7 @@ const COMES = {
   bird: { whole: 1, open: 0.8, hid: 8, faces: (k) => 1.2 * Math.abs(k - 0.4) },
   with: 2, wait: 0.8, most: 3,           // m: nearer than this the eye is with it; s: no longer than this for the pictures; and no more turns than this about one place
   dots: 24, atonce: 2,                   // how wide a picture is, and how many are taken after a frame
+  along: { up: -0.32, share: 1 / 5, ease: 1.8, asks: 0.4, sides: [0, 0.5, -0.5, 1, -1, 1.6, -1.6], turn: 0.5 },        // a bat's: how high over it, rad; how wide it is, of the picture's height (one sees it from its side); 1/s, how fast it turns with the round; s between two thoughts of what stands there; the sides it may go along on, and what a radian away from the outside costs
 };
 // Which sides are tried: so high over the place, and so far round from the person's own, either way, in radians.
 const _COME_SIDES = [[0.6, 0], [1.05, 0], [0.25, 0], [0.6, Math.PI], [1.05, Math.PI]];
@@ -250,7 +253,7 @@ function _comeLong(c, far) {
 }
 // How far off: as near as makes it that share of the picture, and never farther than the person already is.
 function _comeFar(c, now) {
-  const all = 2 * COMES.share * Math.tan((camera.fov || 50) * Math.PI / 360);
+  const all = 2 * (c.obj.userData && c.obj.userData.flies ? COMES.along.share : COMES.share) * Math.tan((camera.fov || 50) * Math.PI / 360);
   let far = COMES.with;
   for (let i = 0; i < 12; i++) far = Math.max(COMES.least, _comeLong(c, far) / all);                 // (as long as it is from there, and so on)
   return Math.min(now, far);
@@ -279,6 +282,21 @@ function _comeTurns(c, n, o, dt) {
   n.come = true;
 }
 
+// One that never sits: the eye goes along on the outside of its round, or to one side of that where something stands.
+function comeAlong(c, n, o, dt) {
+  const A = COMES.along, R = c.route, x = R.reduce((s, p) => s + p.x, 0) / R.length, z = R.reduce((s, p) => s + p.z, 0) / R.length, out = Math.atan2(_rAt.x - x, _rAt.z - z);
+  const way = (az) => ({ x: Math.sin(az) * Math.cos(A.up) * n.far, y: Math.sin(A.up) * n.far, z: Math.cos(az) * Math.cos(A.up) * n.far });
+  if (!n.come) { Object.assign(n, { come: true, from: o, s: 0, T: 1.6 * COMES.s, az: out, aside: 0, asked: 0 }); n.lift = Math.min(8, 0.18 * _comeLen({ x: o.x, y: 0, z: o.z })); }
+  if ((n.asked -= dt) <= 0) {
+    n.asked = A.asks;
+    const round = standsRound(_rAt, 1.2 * n.far), cost = (a) => comeHidden(_rAt, way(out + a), round) + A.turn * Math.abs(a) + 0.15 * Math.abs(a - n.aside);
+    n.aside = A.sides.reduce((a, b) => (cost(b) < cost(a) ? b : a));
+  }
+  const off = out + n.aside - n.az;
+  n.az += Math.atan2(Math.sin(off), Math.cos(off)) * (1 - Math.exp(-A.ease * dt));
+  n.to = way(n.az);
+}
+
 function _stepFollow(dt) {
   if (!following() || typeof controls === 'undefined') {
     _coming = null;
@@ -299,7 +317,8 @@ function _stepFollow(dt) {
   w.last.x = _rAt.x; w.last.y = _rAt.y; w.last.z = _rAt.z;
   if (w.near && w.near.hand !== _handMoves()) w.near = null;                                         // the camera is the person's
   const n = w.near;
-  if (n) { _comeTurns(c, n, o, dt); if (!n.come) return; }                                           // it does not set out before it knows where to
+  if (n && c.obj.userData.flies) comeAlong(c, n, o, dt);
+  else if (n) { _comeTurns(c, n, o, dt); if (!n.come) return; }                                      // it does not set out before it knows where to
   // What is looked at: over to the animal, and then with it. The farther out of the middle it is, the faster, or a bee
   // seen from half a metre flies out of the picture.
   w.s = Math.min(1, w.s + dt / COMES.s);

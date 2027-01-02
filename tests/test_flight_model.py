@@ -375,115 +375,14 @@ if __name__ == "__main__":
     unittest.main()
 
 
-class TestTheWingsCanActuallyBeFound(unittest.TestCase):
-    """The bug that made this whole increment invisible on screen.
-
-    ``flapWings`` returns immediately unless ``obj.userData.wings`` is set, and
-    ``09-models.js`` only sets it if it can find nodes called ``WingL`` /
-    ``WingR``. Inside a MULTI-VARIANT fauna GLB the nodes are prefixed with the
-    build name (``passerine_WingL``), and the prefix is only applied when the
-    creature's spec carries a ``node`` picker.
-
-    ``bird`` had no ``node``. So every baked bird was drawn as passerine +
-    woodpecker + hummer superimposed, with no wing pivots at all — and no
-    amount of correct wingbeat physics could move them. It was invisible from
-    Python, invisible in the scene JSON, and on screen only an absence.
-
-    These tests read the actual .glb files, so they fail if a model is
-    re-exported with different node names as well. Of the animals that fly only the
-    bat is still one (V5.38): a bird's two wings are built on their joints, and
-    ``tests/test_bird_forms.py`` builds every bird and looks at both.
+class TestTheWayItFlies(unittest.TestCase):
+    """That a wing can be found, and that something hangs on it, was read here off the baked
+    models until V5.49 (until V2.45 no baked bird could move its wings, and nothing said so:
+    invisible from Python, invisible in the scene JSON, and on screen only an absence). None
+    is baked any more: each animal is built and its wings are looked at in
+    ``tests/test_insect_forms.py``, ``tests/test_bird_forms.py`` and
+    ``tests/test_mammal_forms.py``.
     """
-
-    @staticmethod
-    def _glb_nodes(path):
-        import json
-        import struct
-        data = path.read_bytes()
-        off = 12                                   # skip the 12-byte header
-        while off < len(data):
-            clen, ctype = struct.unpack_from("<II", data, off)
-            if ctype == 0x4E4F534A:                # 'JSON'
-                doc = json.loads(data[off + 8:off + 8 + clen].decode("utf-8"))
-                names = [n.get("name", "") for n in doc.get("nodes", [])]
-                scene = (doc.get("scenes") or [{}])[0].get("nodes", [])
-                return names, [names[i] for i in scene]
-            off += 8 + clen + ((4 - clen % 4) % 4)
-        return [], []
-
-    def _models_dir(self):
-        import pathlib
-        return (pathlib.Path(__file__).resolve().parent.parent
-                / "html" / "assets" / "models")
-
-    def _specs(self):
-        """`_GLB_CRITTER` read as text — the table is JS, and parsing it with a
-        regex is still better than trusting a comment about it."""
-        import pathlib
-        import re
-        src = (pathlib.Path(__file__).resolve().parent.parent / "html"
-               / "scene3d" / "09-models.js").read_text(encoding="utf-8")
-        body = src[src.index("const _GLB_CRITTER = {"):]
-        body = body[:body.index("\n};")]
-        out = {}
-        for m in re.finditer(r"^\s{2}(\w+):\s*\{", body, re.M):
-            kind = m.group(1)
-            entry = body[m.end():]
-            nxt = re.search(r"^\s{2}\w+:\s*\{", entry, re.M)
-            entry = entry[:nxt.start()] if nxt else entry
-            out[kind] = {
-                "key": (re.search(r"key:\s*'(\w+)'", entry) or [None, ""])[1],
-                "has_node": "node:" in entry,
-                "flaps": "flap: null" not in entry and "flap:" in entry,
-            }
-        return out
-
-    def test_the_spec_table_parsed(self):
-        specs = self._specs()
-        self.assertEqual(set(specs), {"bat", "mammal"})
-        self.assertTrue(specs["bat"]["flaps"])
-
-    def test_a_multi_variant_model_must_have_a_node_picker(self):
-        """The rule the bird broke, stated generally: if the wing nodes are
-        prefixed, the spec needs a `node` or the prefix is never applied and
-        `byName('WingL')` cannot resolve."""
-        models = self._models_dir()
-        if not models.exists():                    # pragma: no cover
-            self.skipTest("model assets not present in this checkout")
-        problems = []
-        for kind, spec in self._specs().items():
-            if not spec["flaps"] or not spec["key"]:
-                continue
-            glb = models / f"fauna_{spec['key']}.glb"
-            if not glb.exists():
-                continue
-            names, roots = self._glb_nodes(glb)
-            wings = [n for n in names if "Wing" in n]
-            if not wings:
-                continue
-            prefixed = all("_Wing" in w for w in wings)
-            if prefixed and not spec["has_node"]:
-                problems.append(
-                    f"{kind}: {glb.name} has prefixed wing nodes "
-                    f"({wings[0]}) but the spec has no `node` picker, so "
-                    f"userData.wings is never set and it cannot flap")
-        self.assertFalse(problems, "\n".join(problems))
-
-    def test_every_flapping_creature_can_reach_a_wing(self):
-        """End to end: for each kind that flaps, at least one resolvable wing
-        node exists in its model."""
-        models = self._models_dir()
-        if not models.exists():                    # pragma: no cover
-            self.skipTest("model assets not present in this checkout")
-        for kind, spec in self._specs().items():
-            if not spec["flaps"] or not spec["key"]:
-                continue
-            glb = models / f"fauna_{spec['key']}.glb"
-            if not glb.exists():
-                continue
-            names, _roots = self._glb_nodes(glb)
-            self.assertTrue([n for n in names if n.endswith("WingL")],
-                            f"{kind}: {glb.name} has no WingL node at all")
 
     def test_birds_travel_at_constant_speed_not_an_exponential_ease(self):
         """`pos.lerp(tgt, dt * k)` launches a bird at enormous speed and
@@ -506,54 +405,6 @@ class TestTheWingsCanActuallyBeFound(unittest.TestCase):
         band = bird_flight(11, 203, style=BOUNDING)["hz"]
         self.assertTrue(19 <= band["lo"] and band["hi"] <= 28,
                         f"chickadee band drifted to {band}")
-
-    def test_a_wing_pivot_must_actually_contain_geometry(self):
-        """The bug that made butterflies "horizontal and flat" (V2.45b).
-
-        The wing nodes of the baked butterfly were EMPTY: the geometry was in
-        six siblings, so the pivot rotated nothing at exactly the right
-        frequency while the meshes that were the wings sat untouched. Finding
-        the node is not the same as finding the wing, and this is the test that
-        knows the difference: in the real .glb files, some geometry hangs on
-        each wing of every variant that flaps. (An insect's own wings, built by
-        the viewer since V5.30: `tests/test_insect_forms.py`; a bird's, since
-        V5.38: `tests/test_bird_forms.py`.)
-        """
-        models = self._models_dir()
-        if not models.exists():                    # pragma: no cover
-            self.skipTest("model assets not present in this checkout")
-        import json
-        import struct
-
-        def doc(path):
-            data = path.read_bytes()
-            off = 12
-            while off < len(data):
-                clen, ctype = struct.unpack_from("<II", data, off)
-                if ctype == 0x4E4F534A:
-                    return json.loads(
-                        data[off + 8:off + 8 + clen].decode("utf-8"))
-                off += 8 + clen + ((4 - clen % 4) % 4)
-            return {}
-
-        problems, seen = [], 0
-        for kind, spec in self._specs().items():
-            if not spec["flaps"] or not spec["key"]:
-                continue
-            nodes = doc(models / f"fauna_{spec['key']}.glb").get("nodes", [])
-
-            def has_geom(node):
-                return "mesh" in node or any(has_geom(nodes[c])
-                                             for c in node.get("children", []))
-
-            for node in nodes:
-                if node.get("name", "").endswith(("WingL", "WingR")):
-                    seen += 1
-                    if not has_geom(node):
-                        problems.append(f"{kind}: {node['name']} carries nothing, "
-                                        f"so its pivot rotates nothing")
-        self.assertFalse(problems, "\n".join(problems))
-        self.assertEqual(seen, 2)                  # the bat's
 
     def test_the_diagnostic_hook_exists(self):
         """`permaFlightReport()` answers "why isn't this flapping?" in one

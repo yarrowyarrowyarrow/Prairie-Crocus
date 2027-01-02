@@ -215,10 +215,10 @@ function copingLaid(group, walls, terrain) {
 // What a pane tells the windows' own glass (_hsPane, 02q-house.js): that nothing hangs behind it, how wide and high it is, and how
 // far along it each point lies, in metres. Until it did, a door's three panes had a beige blind drawn right down over them.
 const _TG_GLASS_M = 0.3;                                    // (its sheet's side: tools/yard_things/made.py)
-function _tgPane(p, from, uv, pane) {
+function _tgPane(p, from, uv, pane, lamp) {
   let u0 = Infinity, v0 = Infinity, u1 = -Infinity, v1 = -Infinity;
   for (let i = 0; i < p.n; i++) { u0 = Math.min(u0, p.uv[2 * i]); u1 = Math.max(u1, p.uv[2 * i]); v0 = Math.min(v0, p.uv[2 * i + 1]); v1 = Math.max(v1, p.uv[2 * i + 1]); }
-  for (let i = 0; i < p.n; i++) { uv[2 * (from + i)] = (p.uv[2 * i] - u0) * _TG_GLASS_M; uv[2 * (from + i) + 1] = (p.uv[2 * i + 1] - v0) * _TG_GLASS_M; pane.set([0.99, (u1 - u0) * _TG_GLASS_M, (v1 - v0) * _TG_GLASS_M, 0], 4 * (from + i)); }
+  for (let i = 0; i < p.n; i++) { uv[2 * (from + i)] = (p.uv[2 * i] - u0) * _TG_GLASS_M; uv[2 * (from + i) + 1] = (p.uv[2 * i + 1] - v0) * _TG_GLASS_M; pane.set([0.99, (u1 - u0) * _TG_GLASS_M, (v1 - v0) * _TG_GLASS_M, lamp], 4 * (from + i)); }
 }
 function thingsJoined(group, all) {
   const by = new Map(), out = [];
@@ -242,7 +242,7 @@ function thingsJoined(group, all) {
         const up = Math.min(1, Math.max(0, (pos[3 * i + 1] - t.foot[0]) / t.foot[1])); col[4 * i + 3] *= 0.45 + 0.55 * up * (2 - up);
       }
       for (let i = 0; i < p.idx.length; i++) idx[f + i] = p.idx[i] + v;
-      if (pane) _tgPane(p, v, uv, pane);
+      if (pane) _tgPane(p, v, uv, pane, /door$/.test(t.id) ? 0.25 : 0);      // (a hall has its lamp on by night: 02q-house.js)
       areas.push({ id: t.id, group: p.group, from: v, to: v + p.n });
       v += p.n; f += p.idx.length;
     }

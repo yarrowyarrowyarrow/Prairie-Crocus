@@ -259,7 +259,7 @@ function glassDoor(d, h, [sill, high], trim, wood, glass) {
   bar(W + 2 * c + 0.03, c + 0.02, 0, high + c / 2 + 0.01, 0, 0.066); bar(W + 2 * c + 0.07, 0.018, 0, high + c + 0.028, 0, 0.09);
   bar(W, 0.028, 0, 0.014, 0, 0.08, [0.3, 0.3, 0.31], 0.9);                                                    // what it runs on
   for (const e of two ? [-1, 1] : [0]) {
-    const x = e * (W - leaf) / 2, z = e > 0 ? 0.052 : 0.034, foot = 0.03, tall = high - foot - 0.01, pane = _hsPane(leaf - 2 * s, tall - 0.11 - s, foot + 0.11 + (tall - 0.11 - s) / 2, z - 0.018, 0.99);
+    const x = e * (W - leaf) / 2, z = e > 0 ? 0.052 : 0.034, foot = 0.03, tall = high - foot - 0.01, pane = _hsPane(leaf - 2 * s, tall - 0.11 - s, foot + 0.11 + (tall - 0.11 - s) / 2, z - 0.018, 0.99, DOORS.lamp);
     for (const q of [-1, 1]) bar(s, tall, x + q * (leaf - s) / 2, foot + tall / 2, 0, z, null, 0.9);
     bar(leaf - 2 * s, 0.11, x, foot + 0.055, 0, z, null, 0.85); bar(leaf - 2 * s, s, x, foot + tall - s / 2, 0, z, null, 0.7);
     pane.translate(x, 0, 0); glass.push(put(pane));

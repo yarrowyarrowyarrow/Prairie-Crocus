@@ -20,7 +20,7 @@ budgets) lives in `assetlib/conventions.py` and `docs/3D_ASSETS.md`.
 blender --background --python scripts/blender/build_assets.py -- \
     --out html/assets/models            # everything + manifest.json
 # subsets / validation:
-#   -- --out /tmp/probe --only tree.spruce,fauna*
+#   -- --out /tmp/probe --only tree.spruce,shrub.*
 #   -- --check                          # build + validate, write nothing
 ```
 
@@ -71,10 +71,8 @@ seeds, same bytes) if you want CI-style confidence.
   frame base z=0 / height 1 / half-width 0.5; `COLOR_0` = grayscale AO
   (the app tints per instance — never bake hue); deciduous `bark` is a
   complete winter silhouette.
-- **Fauna** (the bat and the mouse; an insect is built in the viewer since
-  V5.30, a bird since V5.38): named nodes (`WingL`/`WingR` origin at the
-  hinge, `EarL`, `Tail`…) and named materials (`MatFur`, `MatMembrane`,
-  `MatDark`): the viewer swaps materials by name and animates the wing nodes.
+- **Animals**: none. Every one is built in the viewer by its own form: an insect
+  since V5.30, a bird since V5.38, a mouse, a shrew, a vole and a bat since V5.49.
 - **Budgets**: `conventions.TRI_BUDGETS` — the build **fails** on violation.
 
 Missing/broken files never break the app: the viewer silently falls back to

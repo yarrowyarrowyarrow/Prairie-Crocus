@@ -122,6 +122,7 @@ window.SCENE3D_CHUNKS = [
   // V5.47 (F118): the shadow of the insect one flies as, on whatever the sun lights. It adds to three.js's own
   // text for the light, so it comes before anything is drawn.
   'scene3d/06e-flyershade.js',
+  'scene3d/06f-lamplight.js',
   'scene3d/07-wildlife.js',
   // V4.92 (F400): an animal, the flyer and the walker are one drawing between two
   // joints. Called when one is built, through typeof guards.
@@ -407,6 +408,9 @@ window.SCENE3D_CHUNKS = [
   // V5.41 (F584): where on its plant a bird sits, and how it comes down there. Called from
   // 07-wildlife.js's animateWildlife and 21h-goings.js's still, each typeof-guarded.
   'scene3d/21l-perches.js',
+  // V5.49 (F119): the night's small animals: a mouse, a vole, a shrew and three bats. Built with
+  // 21b-insects.js's kit; 07-wildlife.js has them run and fly.
+  'scene3d/21m-mammals.js',
   // V2.89: vines on the tree or shrub beside them (F179). Called from
   // buildPlants after the trees and shrubs have noted where they stand.
   'scene3d/22-vines.js',

@@ -2,10 +2,10 @@
 tests/test_wildlife_heading.py — critters must travel nose-first (V2.29).
 
 Every critter model in the viewer faces **-Z**: the procedural builders in
-``html/scene3d/07-wildlife.js`` put the beak/nose/head at negative z and the
-tail/abdomen at positive z, and the baked GLBs follow the same rule, declared
-in ``scripts/blender/assetlib/fauna.py``: *"forward = +Y in Blender = -Z in the
-viewer"*.
+``html/scene3d/21*.js`` put the beak/nose/head at negative z and the
+tail/abdomen at positive z. That is measured on the built animal: a bird's bill in
+``tests/test_bird_forms.py``, a mouse's and a bat's nose in
+``tests/test_mammal_forms.py``, an insect's head in ``tests/test_insect_forms.py``.
 
 The animator got the sign wrong and oriented +Z — the TAIL — along the travel
 vector, so every bee, bird, butterfly and hare in the 3D preview flew exactly
@@ -49,21 +49,6 @@ _DIRECTIONS = [
 def _read(path):
     with open(path, "r", encoding="utf-8") as fh:
         return fh.read()
-
-
-def _read_all():
-    """Every viewer chunk, concatenated.
-
-    For claims that are about the VIEWER and not about a particular file — "the
-    bird's beak is at negative z", "the perching bird has a real wingbeat". Both
-    of those were asserted against ``07-wildlife.js`` by name and both broke
-    when the creature bodies moved to ``21-critters.js`` (V2.46d), neither
-    having found a defect. Which chunk holds a builder is housekeeping; where
-    the beak points is the contract.
-    """
-    return "\n".join(
-        _read(os.path.join(_SCENE3D, n))
-        for n in sorted(os.listdir(_SCENE3D)) if n.endswith(".js"))
 
 
 @skip_without_node
@@ -180,28 +165,6 @@ class CritterHeadingWiringTest(unittest.TestCase):
             "a critter heading is being computed inline instead of through "
             "critterHeading(); that is exactly how the roaming critters and the "
             "spotlight bee ended up with two different wrong formulas")
-
-    def test_the_model_forward_axis_is_still_negative_z(self):
-        """critterHeading encodes -Z forward. If a builder ever moves a beak to
-        +z, the helper is silently wrong, so pin the models' own convention.
-
-        Read across every chunk: which file holds a builder is housekeeping
-        (they moved to 21-critters.js at V2.46d), and where the nose points is
-        the contract. A bird's bill is measured on the built bird
-        (``tests/test_bird_forms.py``), and so is an insect's head."""
-        src = _read_all()
-        m = re.search(r"nose\.position\.set\(([^)]*)\)", src)
-        self.assertIsNotNone(m, "nose.position.set not found")
-        self.assertIn(
-            "-", m.group(1).split(",")[2],
-            "the nose is no longer at negative z — the models' forward axis "
-            "changed, so critterHeading()'s sign is now wrong")
-        gen = _read(os.path.join(_ROOT, "scripts", "blender", "assetlib",
-                                 "fauna.py"))
-        self.assertIn(
-            "-Z in the viewer", gen,
-            "assetlib/fauna.py no longer declares the baked models' forward "
-            "axis; the viewer's heading math depends on it")
 
 
 if __name__ == "__main__":

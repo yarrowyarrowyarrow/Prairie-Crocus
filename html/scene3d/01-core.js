@@ -526,6 +526,9 @@ const _ATM = {
   horNoon: new THREE.Color(0xeaf2f8), horLow: new THREE.Color(0xf5c88e),
   sunNoon: new THREE.Color(0xfff4d6), sunLow: new THREE.Color(0xffb45e),
 };
+// How many of a house's lamps are on, 0 to 1: the first as the sun comes within 6 degrees of the
+// horizon, all that are lit at all by night (02q-house.js, V5.49).
+const houseLamps = { value: 0 };
 function updateAtmosphere(altDeg) {
   const t = Math.pow(Math.max(0, Math.min(1, altDeg / 30)), 0.65);  // 1 = high sun
   skyU.uZenith.value.copy(_ATM.zenLow).lerp(_ATM.zenNoon, t);
@@ -535,6 +538,7 @@ function updateAtmosphere(altDeg) {
   sun.color.copy(_ATM.sunLow).lerp(_ATM.sunNoon, t);
   sun.intensity = 1.5 + 0.9 * t;                       // softer key when low
   hemi.intensity = 0.55 + 0.35 * t;
+  houseLamps.value = Math.max(0, Math.min(1, (6 - altDeg) / 7));
   _hazeOfSky();                                        // ground melts into haze
 }
 // The dome writes its colours as they are and all else through the screen's own
@@ -593,6 +597,7 @@ function ensureNightSky() {
 }
 function setNight() {
   sceneNight = true;
+  houseLamps.value = 1;
   ensureNightSky();
   const moonDir = new THREE.Vector3(0.35, 0.86, 0.37).normalize();
   skyU.uZenith.value.copy(_NIGHT.zen);

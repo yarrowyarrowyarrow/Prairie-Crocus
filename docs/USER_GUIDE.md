@@ -379,6 +379,7 @@ that month and who is out: point at a name to light its plants.
 A house's windows, its front door and its garage door are drawn where houses mostly have them, once the
 street's side is known. Put a **Door** on the front wall where yours is, and it takes the place of that one. Draw your
 **Driveway** up to the wall with the garage door, and the door is where it ends.
+By night lamps are on behind some of the windows. Which ones is made up, like the windows themselves.
 
 Three doors, each with its own tools:
 

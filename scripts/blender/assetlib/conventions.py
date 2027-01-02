@@ -44,16 +44,9 @@ Vertex colors (flora)
     optionally multiplied by a vertical gradient for foliage. NEVER hue: the
     viewer multiplies per-instance seasonal/health/presence tints through it.
 
-Fauna
-    One GLB per kind, authored at the same nominal in-scene proportions as
-    the procedural critters (07-wildlife.js / 06-fly.js), forward = +Y in
-    Blender (= -Z in the viewer), up = +Z. Named nodes are the animation and
-    appearance contract (the NODE_* constants); wing objects have their
-    ORIGIN AT THE HINGE with zero local rotation — the viewer wraps them in
-    a pivot and drives roll. Named materials (the MAT_* constants) are
-    placeholders the viewer replaces with tinted materials from the
-    appearance bag; only the NAME matters. Multi-variant files (fly) prefix
-    node names with the variant root: 'hover_WingL'.
+Animals
+    None is baked: the viewer builds every one by its own form (html/scene3d/21b-insects.js,
+    21k-birds.js, 21m-mammals.js). Forward is -Z there, and up is +Y.
 
 Determinism
     Every builder takes random.Random(seed_for(key)) — crc32, never hash().
@@ -776,27 +769,8 @@ TRI_BUDGETS = {
     # ~17 faceted domes; at 1600, with 4-triangle blades, it is ~350 real
     # leaves, which is what makes a mat read as a mat.
     "groundcover": 1600,
-    "fauna": 1500,
     "structure": 1500,
 }
-
-# Fauna node names (the JS animation/appearance contract).
-NODE_BODY = "Body"
-NODE_HEAD = "Head"
-NODE_WING_L = "WingL"
-NODE_WING_R = "WingR"
-NODE_TAIL = "Tail"
-NODE_EAR_L = "EarL"
-NODE_EAR_R = "EarR"
-
-# Fauna material names → what the viewer tints them with (09-models.js
-# _glbFaunaMat). The Blender materials are neutral-coloured placeholders.
-MAT_DARK = "MatDark"          # the mouse's tail  <- app.dark
-MAT_FUR = "MatFur"            # mammal fur        <- app.body
-MAT_MEMBRANE = "MatMembrane"  # bat wing membrane (fixed dark)
-
-FAUNA_NOMINAL_SIZE = 1.0     # authored at procedural-critter proportions
-
 
 def seed_for(key):
     """Deterministic 32-bit seed for an asset key (crc32 — hash() is salted)."""

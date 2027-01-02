@@ -32,6 +32,7 @@ const DOORS = {
   rise: 0.2, tread: 0.3,          // the most a step goes up, and how deep it is
   landing: 0.9, side: 0.2,        // before a front door, and how far past it on each side
   post: 0.14, beam: 0.2,          // a porch's
+  lamp: 0.3,                      // when the one behind a glass door is put on, as a window's (02q-house.js)
 };
 
 // The frame of a wall: x along it, to the right as one looks at it, y up from `foot`, z out.
@@ -189,7 +190,7 @@ function doorsDressed(h, group, { trim, below, wood, glass, stone }) {
       continue;
     }
     const at = d.deck ? deckDoor(d, h, terrain) : [d.sill, d.h]; if (!at) continue;
-    if (d.kind === 'garden') { glassDoor(d, h, at, trim, wood, glass); continue; }
+    if (d.kind === 'garden') { glassDoor(d, h, at, trim, wood, glass); _hsShines(group, [...d.at, d.w, at[0], at[0] + at[1]], h.hi, DOORS.lamp, 0.85); continue; }
     const treads = _drFront(d, h.hi, terrain); if (treads) stairs(d.at, d.w / 2 + DOORS.side, treads);
     (group.userData.doors = group.userData.doors || []).push([d.deck ? Object.assign({}, d, { h: at[1] }) : d, h.hi + at[0]]);
   }

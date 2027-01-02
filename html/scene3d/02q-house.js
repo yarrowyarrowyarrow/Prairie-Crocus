@@ -154,7 +154,7 @@ function _hsBox(w, h, d, x, y, z, tone, sees) {
   return g;
 }
 // A window, [x, y, nx, ny, width, sill, head] from src/scene_house.py: its casing and sash, and its glass.
-function _hsWindow(w, lo, trim, wood, glass, bare) {
+function _hsWindow(w, lo, trim, wood, glass, bare, lamp, snow) {
   const [x, y, nx, ny, wide, sill, head] = w, h = head - sill, c = 0.085, s = 0.042, two = wide >= 1, put = (g) => { g.rotateY(Math.atan2(nx, -ny)); g.translate(x, lo + sill, -y); return g; };
   const bar = (a, b, x0, y0, z0, z1, sees = 1) => wood.push(put(_hsBox(a, b, z1 - z0, x0, y0, (z0 + z1) / 2, trim, sees)));
   for (const e of [-1, 1]) { bar(c, h + 0.01, e * (wide / 2 + c / 2), h / 2, 0, 0.062); bar(s, h, e * (wide / 2 - s / 2), h / 2, 0, 0.044, 0.8); }
@@ -162,15 +162,80 @@ function _hsWindow(w, lo, trim, wood, glass, bare) {
   bar(wide + 2 * c + 0.08, 0.036, 0, -0.018, 0, 0.115); bar(wide + 2 * c, 0.06, 0, -0.066, 0, 0.05);                                    // its sill, and the board under it
   bar(wide - 2 * s, s, 0, h - s / 2, 0, 0.044, 0.7); bar(wide - 2 * s, s * 1.3, 0, s * 0.65, 0, 0.044, 0.9);
   if (two) bar(0.06, h - 2 * s, 0, h / 2, 0, 0.05, 0.9);
-  glass.push(put(_hsPane(wide - s, h - s, h / 2, 0.028, bare ? 0.99 : Math.abs(Math.sin(x * 12.9898 + y * 78.233) * 43758.5453) % 1)));
+  if (snow) wood.push(put(_hsBank(wide + 2 * c + 0.06, 0.034, 0.108, 0, x)), put(_hsBank(wide + 2 * c + 0.05, 0.026, 0.083, h + c + 0.037, y)));
+  glass.push(put(_hsPane(wide - s, h - s, h / 2, 0.028, bare ? 0.99 : _hsOwn(x, y), lamp)));
 }
-// A pane, and what its shader asks: which one of all windows it is, how wide, how high; and on it, metres from its lower left.
-function _hsPane(w, h, y, z, own) {
+function _hsOwn(x, y, k = 1) { return Math.abs(Math.sin(x * 12.9898 * k + y * 78.233) * 43758.5453) % 1; }
+// The snow on a sill and on a window's head, `y` up: a little bank, round along its front and uneven along its length. What it lies on is kept dry
+// (houseDressed): the things' own snow lifts a face that looks up, and a board's top is a sheet of its own, which hung four
+// centimetres over it with the wall seen under it (until V5.49).
+function _hsBank(wide, high, deep, y, own) {
+  const g = new THREE.BoxGeometry(wide, high, deep, 6, 1, 3), p = g.attributes.position, n = p.count, col = new Float32Array(n * 4), white = _hsTone('#f2f5fa', 'paint');
+  g.setIndex([0, 1, 2, 4].flatMap((k) => Array.from(g.index.array.slice(g.groups[k].start, g.groups[k].start + g.groups[k].count)))); g.clearGroups();     // (not what lies on the board, nor what is at the wall)
+  for (let i = 0; i < n; i++) {
+    const a = p.getX(i), b = p.getZ(i) / deep + 0.5, up = p.getY(i) > 0, end = Math.min(1, (wide / 2 - Math.abs(a)) / 0.05);
+    if (up) p.setY(i, high / 2 - high * (0.55 * Math.max(0, (b - 0.45) / 0.55) ** 2 + 0.3 * (1 - end) ** 2 + 0.12 * (1 + Math.sin(a * 7 + own * 9))));
+    col.set([...white, 1], i * 4);
+  }
+  g.setAttribute('color', new THREE.BufferAttribute(col, 4)); g.computeVertexNormals(); g.translate(0, y + high / 2, deep / 2 + 0.001);
+  return g;
+}
+// Which of a house's windows have a lamp on behind them when it is dark, and when it is put on (`houseLamps`, 01-core.js): a
+// number for each, nought for none. Somewhat more than half, by rule and never from a record (P9); but on a wall of several never none, and never
+// all: a house with every window lit is a party.
+function _hsLamps(windows) {
+  const out = windows.map(([x, y]) => _hsOwn(x, y, 1.7)), walls = new Map();
+  windows.forEach((w, i) => { const key = Math.round(w[2] * 50) + ',' + Math.round(w[3] * 50); if (!walls.has(key)) walls.set(key, []); walls.get(key).push(i); });
+  for (const on of walls.values()) {
+    on.sort((a, b) => out[a] - out[b]);
+    const some = on.filter((i) => out[i] < 0.58).length, n = on.length > 1 ? Math.max(1, Math.min(on.length - 1, some)) : some;
+    on.forEach((i, k) => { out[i] = k < n ? 0.15 + 0.85 * (k + 0.5) / n : 0; });
+  }
+  return out;
+}
+// A pane, and what its shader asks: which one of all windows it is, how wide, how high, and its lamp; and on it, metres from its lower left.
+function _hsPane(w, h, y, z, own, lamp = 0) {
   const g = new THREE.PlaneGeometry(w, h), uv = g.attributes.uv, n = uv.count, of = new Float32Array(n * 4);
-  for (let i = 0; i < n; i++) { uv.setXY(i, uv.getX(i) * w, uv.getY(i) * h); of.set([own, w, h, 0], i * 4); }
+  for (let i = 0; i < n; i++) { uv.setXY(i, uv.getX(i) * w, uv.getY(i) * h); of.set([own, w, h, lamp], i * 4); }
   g.setAttribute('aPane', new THREE.BufferAttribute(of, 4)); g.translate(0, y, z);
   return g;
 }
+// And what it throws on the yard (06f-lamplight.js): where it is, which way it looks, when it is on, and how strong it is by how much of it is covered.
+// (`deck`: a raised deck before it keeps its light off the ground under the boards. How high the window's middle is over that floor, and how far
+// the floor goes from it: out, and to each side.)
+function _hsShines(group, [x, y, nx, ny, wide, sill, head], lo, at, bare) {
+  if (!at) return;
+  const mid = lo + (sill + head) / 2, on = (out, along) => deckFloorAt([..._drAt([x, y, nx, ny], along, out), nx, ny], lastTerrain), floor = on(0, 0);
+  const far = (a, b) => { let m = 0; while (m < 9 && on(a * m, b * m) !== null) m += 0.1; return m; }, deck = floor === null || floor > mid ? null : [mid - floor, far(1, 0) + 0.3, far(0, 1), far(0, -1)];
+  if (bare === undefined) { const own = _hsOwn(x, y); bare = own < 0.42 ? 0.45 : own < 0.84 ? 0.8 : 1; }
+  (group.userData.lamps = group.userData.lamps || []).push({ x: x + nx * 0.03, y: mid, z: -(y + ny * 0.03), nx: nx, nz: -ny, at: at, strong: bare * wide * (head - sill), deck: deck });
+}
+// The room behind a window with a lamp on (V5.49): a box with a ceiling, a floor and three walls, seen through the pane from wherever the eye is, with
+// one lamp under its ceiling. So one looks in from below at the ceiling and from the side along a wall, and nothing of it is drawn but the pane.
+// `p`: a place on the pane, metres from its lower left, and nought behind it; `d`: which way the eye looks, the third of it into the room; `px`: a dot's width there.
+const _HS_ROOM = `uniform float uHsLamps;
+const vec3 HS_LAMP = vec3( 1.0, 0.66, 0.34 );
+vec3 hsLampAt( vec4 pane ) { return vec3( pane.y * 0.5 + 0.9 * ( fract( pane.x * 71.3 ) - 0.5 ), pane.z + 0.12, 1.7 ); }
+vec3 hsRoom( vec3 p, vec3 d, vec4 pane, vec2 px ) {
+  // A tall pane is a door's and stands on the floor; a window's sill is nine tenths of a metre up.
+  float foot = pane.z > 1.5 ? - 0.14 : - 0.9, own = fract( pane.x * 53.7 );
+  vec3 lo = vec3( - 0.7 - 1.3 * own, foot, 0.0 ), hi = vec3( pane.y + 2.0 - 1.3 * own, pane.z + 0.38, 3.6 ), q = mix( lo, hi, step( 0.0, d ) );
+  vec3 t = ( q - p ) / ( abs( d ) + 1e-4 ) * sign( d + 1e-6 );
+  float far = min( t.x, min( t.y, t.z ) ); vec3 at = p + d * far, n, of;
+  if ( far == t.z ) {
+    n = vec3( 0.0, 0.0, - 1.0 ); of = vec3( 0.78, 0.72, 0.62 );
+    // On its back wall a picture, or the doorway to a dark hall.
+    vec2 on = at.xy - vec2( mix( lo.x, hi.x, 0.25 + 0.5 * fract( pane.x * 29.1 ) ), foot ), edge = px * ( 1.0 + far / max( distance( cameraPosition, vTgW ), 0.3 ) ) + 0.012;
+    if ( own < 0.5 ) { vec2 s = smoothstep( edge, - edge, abs( on - vec2( 0.0, 1.55 ) ) - vec2( 0.42, 0.28 ) ); of = mix( of, vec3( 0.2, 0.24, 0.27 ), s.x * s.y ); }
+    else { vec2 s = smoothstep( edge, - edge, abs( on - vec2( 0.0, 1.02 ) ) - vec2( 0.42, 1.02 ) ); of = mix( of, vec3( 0.11, 0.1, 0.09 ), s.x * s.y ); }
+  } else if ( far == t.y ) { n = vec3( 0.0, - sign( d.y ), 0.0 ); of = d.y > 0.0 ? vec3( 0.82, 0.8, 0.76 ) : vec3( 0.26, 0.17, 0.1 ); }
+  else { n = vec3( - sign( d.x ), 0.0, 0.0 ); of = vec3( 0.74, 0.69, 0.6 ); }
+  vec3 to = hsLampAt( pane ) - at; float r2 = dot( to, to );
+  return HS_LAMP * of * ( 0.16 + 1.5 * max( dot( n, to ) / sqrt( r2 ), 0.0 ) / ( r2 + 0.55 ) );
+}
+// And how much of it comes through what hangs before it: the most where the lamp stands behind.
+vec3 hsGlow( vec2 p, vec4 pane ) { vec3 to = hsLampAt( pane ) - vec3( p, 0.06 ); return HS_LAMP * ( 0.25 + 2.2 / ( dot( to, to ) + 0.6 ) ); }
+`;
 // What a window shows from outside: what is in front of it, over a dark room. The sky's own two colours, a line of
 // trees and the ground, as a thing's varnish has (_TG_SKY), but as much of them as two panes send back.
 // And behind it, a hand in, what hangs there: in some a blind let down a way, in some curtains, in some nothing, and in a shed's never. By rule, as
@@ -179,9 +244,9 @@ function _hsGlass() {
   const key = 'house-glass'; if (SITE_MATS[key]) return SITE_MATS[key];
   const mat = SITE_MATS[key] = new THREE.MeshStandardMaterial({ color: 0x20272c, roughness: 0.06, metalness: 0 });
   mat.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, { uTgSnow: SNOW_ON, uTgZen: skyU.uZenith, uTgHor: skyU.uHorizon });
+    Object.assign(shader.uniforms, { uTgSnow: SNOW_ON, uTgZen: skyU.uZenith, uTgHor: skyU.uHorizon, uHsLamps: houseLamps });
     shader.vertexShader = 'varying vec3 vTgW; varying vec3 vTgN; attribute vec4 aPane; varying vec4 vHsPane; varying vec2 vHsAt;\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvHsPane = aPane; vHsAt = uv; vTgN = normalize( mat3( modelMatrix ) * objectNormal ); vTgW = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;');
-    shader.fragmentShader = 'varying vec4 vHsPane; varying vec2 vHsAt;\n' + _TG_SKY + shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+    shader.fragmentShader = 'varying vec4 vHsPane; varying vec2 vHsAt;\n' + _TG_SKY + _HS_ROOM + shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
 { vec3 hsN = normalize( vTgN ), hsV = normalize( cameraPosition - vTgW ), hsT = normalize( cross( vec3( 0.0, 1.0, 0.0 ), hsN ) );
   float hsOwn = vHsPane.x, hsHangs = 0.0, hsFold = 1.0, hsTone = fract( hsOwn * 91.7 );
   vec2 hsPx = fwidth( vHsAt ), hsAt = vHsAt - vec2( dot( hsV, hsT ), hsV.y ) / max( dot( hsV, hsN ), 0.15 ) * 0.06;
@@ -196,7 +261,9 @@ function _hsGlass() {
   }
   vec3 hsCloth = hsTone < 0.4 ? vec3( 0.46, 0.44, 0.39 ) : hsTone < 0.75 ? vec3( 0.47, 0.47, 0.46 ) : vec3( 0.33, 0.34, 0.35 );
   // The light that gets in lies on the floor: a room is darkest above.
-  diffuseColor.rgb = mix( mix( vec3( 0.045, 0.047, 0.045 ), vec3( 0.012, 0.014, 0.016 ), smoothstep( 0.0, 0.75, hsAt.y / vHsPane.z ) ), hsCloth * hsFold, hsHangs ); }`).replace('#include <aomap_fragment>', `#include <aomap_fragment>
+  diffuseColor.rgb = mix( mix( vec3( 0.045, 0.047, 0.045 ), vec3( 0.012, 0.014, 0.016 ), smoothstep( 0.0, 0.75, hsAt.y / vHsPane.z ) ), hsCloth * hsFold, hsHangs );
+  float hsLamp = vHsPane.w > 0.0 ? smoothstep( vHsPane.w - 0.1, vHsPane.w, uHsLamps ) : 0.0;
+  if ( hsLamp > 0.0 ) totalEmissiveRadiance += hsLamp * mix( hsRoom( vec3( vHsAt, 0.0 ), vec3( dot( - hsV, hsT ), - hsV.y, max( dot( hsV, hsN ), 0.02 ) ), vHsPane, hsPx ), hsGlow( vHsAt, vHsPane ) * hsCloth * ( 0.55 + 0.5 * hsFold ), hsHangs ); }`).replace('#include <aomap_fragment>', `#include <aomap_fragment>
 { vec3 hsV = normalize( cameraPosition - vTgW ), hsN = normalize( vTgN );
   // No pane is quite flat: what is in it bends a little.
   hsN = normalize( hsN + 0.006 * vec3( sin( vTgW.y * 9.0 + vTgW.x * 3.0 ), sin( vTgW.x * 7.0 + vTgW.z * 7.0 ), sin( vTgW.y * 8.0 + 1.0 ) ) );
@@ -316,7 +383,8 @@ function houseDressed(group, look, parts, snow) {
     for (let i = 0; i < h.ring.length; i++) { const from = houseCorner(h, i, base - 0.015); if (from !== null) wood.push(_hsCorner(h.ring, i, from, h.wallTop - 0.05, trim)); }
     // And where a low part's wall comes up against the house's (V5.36): two sheets that only meet let a line of sun in.
     for (const [x, y, ux, uy, vx, vy, up] of (h.bld && h.bld.nooks) || []) wood.push(_hsCorner([[x + ux, y + uy], [x, y], [x + vx, y + vy], [x - 3 * (ux + vx), y - 3 * (uy + vy)]], 1, base - 0.015, h.hi + up - 0.05, trim));
-    for (const w of h.windows || []) _hsWindow(w, h.hi, trim, wood, glass, h.small);
+    const lamps = h.small || (h.bld && h.bld.outbuilding) ? [] : _hsLamps(h.windows || []);      // (none in a garage or a shed: src/scene_house.py)
+    (h.windows || []).forEach((w, i) => { _hsWindow(w, h.hi, trim, wood, glass, h.small, lamps[i] || 0, snow); _hsShines(group, w, h.hi, lamps[i]); });
   }
   add(walls, laps, 'buildings'); add(found, stone, 'foundations');
   // The roofs: their slopes, their caps and their boards; the flat ones a skin of the road's own felt.
@@ -360,7 +428,8 @@ function houseDressed(group, look, parts, snow) {
     sheet.deleteAttribute('aFace'); sheet.deleteAttribute('aTan'); sheet.setAttribute('color', new THREE.BufferAttribute(col, 4)); wood.push(sheet);
   }
   add((parts.eaves || []).map((e) => _hsTrough(e, trim)), paint, 'eavestroughs');
-  add(wood, paint, 'window-trim'); add(glass, _hsGlass(), 'windows', false);
+  const boards = add(wood, paint, 'window-trim'); add(glass, _hsGlass(), 'windows', false);
+  if (boards) boards.geometry.setAttribute('aDry', new THREE.BufferAttribute(new Uint8Array(boards.geometry.attributes.position.count).fill(255), 1, true));
   return true;
 }
 function linearRoad(hex) { const c = new THREE.Color(hex), t = new THREE.Color('#7d7a77'); return [c.r / t.r, c.g / t.g, c.b / t.b]; }

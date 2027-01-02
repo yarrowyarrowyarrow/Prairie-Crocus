@@ -41,7 +41,7 @@ def export_glb(objects, filepath):
         export_morph=False,
         export_cameras=False,
         export_lights=False,
-        export_materials="EXPORT",       # names carry the fauna tint contract
+        export_materials="EXPORT",       # the structures wear their own
         export_image_format="NONE",      # no textures, ever (tint-ability)
         export_vertex_color="ACTIVE",    # COLOR_0 = the baked AO attribute
         export_attributes=False,

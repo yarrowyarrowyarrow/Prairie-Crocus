@@ -23,11 +23,11 @@ withering, and presence fades all keep working (P4, P5); silhouettes aim for
 | Shrubs (8 silhouettes × leaf variants) | vase, spreading, mound, thicket, irregular, **arching, prostrate, upright** | `SHRUB_FORMS` silhouette × leaf variant; silhouette from the species' own `branching` |
 | Herbs (52 morphology variants) | erect, ferny, rosette, clump, grassy, mat, fern | `HERB_FORMS` growth form × leaf variant |
 | Layers | grass / aquatic / vine ×3 **aspect classes**, groundcover ×9 leaf variants | plant_type bucket; aspect from the species' height ÷ canopy |
-| Fauna | bird ×9 builds, bat, mammal | critter kind × **build**; species colours are tints. **No insect since V5.30**: they are built in the viewer (*What V5.30 added* in [`3D_SPRITES.md`](3D_SPRITES.md)) |
+| Fauna | **none since V5.49**: every animal is built in the viewer, an insect since V5.30, a bird since V5.38 (*What V5.30 added* and the two after it in [`3D_SPRITES.md`](3D_SPRITES.md)) | |
 | Structures | all 15 placeables (pond, swale, rain garden, rain barrel, bee log, bee hotel, brush pile, snag, rock xeriscape, lawn patch, raised bed, compost bin, shed, fence, fire pit). **Since V5.12 these are the fallback**: *The things in a yard*, below | `struct_id` |
 
-60 GLBs + `manifest.json` under `html/assets/models/` — ~30 MB total, 163
-instanceable plant units, every **unit** (a tier, a variant or a fauna build,
+57 GLBs + `manifest.json` under `html/assets/models/` — ~29 MB total, 163
+instanceable plant units, every **unit** (a tier or a variant,
 which is what gets instanced) within the triangle budgets in
 `scripts/blender/assetlib/conventions.py`.
 
@@ -36,7 +36,7 @@ which is what gets instanced) within the triangle budgets in
 ```
 scripts/blender/assetlib  (bpy generators — Blender 4.2 LTS+, never imported by the app)
         │  headless:  blender --background --python scripts/blender/build_assets.py -- \
-        │                 --out html/assets/models [--only tree.spruce,fauna*] [--check]
+        │                 --out html/assets/models [--only tree.spruce,herb*] [--check]
         │  (also runs on the pip `bpy` wheel: python -c "…build_all(out_dir=…)")
         │  MCP:       bootstrap cell in scripts/blender/README.md → S.build/S.frame/
         │             get_viewport_screenshot → edit → reload → S.export_all(…)
@@ -49,8 +49,8 @@ html/scene3d/09-models.js                     (fetch manifest at boot, fire-and-
         │                                      clear archetype caches + re-push scene —
         │                                      the permaSetQuality idiom)
         ▼
-window.glbTreeArch / glbShrubArch / glbHerbArch / glbLayerArch / glbCritter
-        — consumed GLB-first, procedural-fallback, by 04-quality.js & 07-wildlife.js
+window.glbTreeArch / glbShrubArch / glbHerbArch / glbLayerArch
+        — consumed GLB-first, procedural-fallback, by 04-quality.js
 ```
 
 Both drivers share `assetlib.build_all`, so an asset iterated live over the
@@ -110,12 +110,9 @@ Defined once in `scripts/blender/assetlib/conventions.py`; the loader side is
   viewer's own `plantMaterial` instances (wind sway, `vertexColors: true`),
   and `COLOR_0` is **grayscale AO** — per-instance tints multiply through.
   Never bake hue.
-- **Fauna** (the bat and the mouse; the insects' went in V5.30, the birds' in
-  V5.38): named nodes are the animation/appearance contract — `WingL` / `WingR`
-  pivots **with origin at the hinge** (the viewer wraps them and drives the
-  flap), `EarL/R`, `Tail`. Named materials (`MatFur`, `MatMembrane`, `MatDark`)
-  are placeholders the viewer swaps for its own (`_glbFaunaMat`), tinted from the
-  species appearance bag (`src/scene_wildlife.py`).
+- **Fauna:** none (the insects' went in V5.30, the birds' in V5.38, the bat and the
+  mouse in V5.49). An animal is built by the viewer from what Python says of it
+  (`html/scene3d/21b-insects.js` to `21m-mammals.js`).
 - **Growth tiers:** trees ship `tier0/1/2` matching `tierFor(scale_factor)`;
   the young-tree structural simplification is authored, not decimated.
 - **A crown leaf card is sized by the SPECIES' LEAF, never by the clump**

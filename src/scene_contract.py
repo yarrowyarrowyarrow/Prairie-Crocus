@@ -127,7 +127,8 @@ Scene schema (``SCENE_VERSION`` = 1)::
                                        # A house with a low garage or a porch is
                                        #   several rows, one a part, and the last
                                        #   ten say which and its doors (V5.36):
-                                       #   src/scene_parts.py has each
+                                       #   src/scene_parts.py has each; your
+                                       #   own shed says outbuilding (V5.49)
       "ground": "quiet_lawn" | "parkland" | "forest" | ...,
                                        # V3.45 (src/scene_site.py): where
                                        #   nothing is drawn. A paler lawn round

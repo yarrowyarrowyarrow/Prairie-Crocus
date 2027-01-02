@@ -597,6 +597,9 @@ anything you add to it:
   between it and the garden, is named in `softFrame`'s `mine`, or it goes soft too (`tests/test_soft_background.py`).
 - **The insect one flies as has a shadow that nobody draws** (V5.47, `06e-flyershade.js`): every look that is lit by the sun
   works it out in three.js's own light chunk. An animal's figure takes the sun's shadows (`figureJoined`) and throws none.
+- **By night some of your house's windows are lit** (V5.49, `06f-lamplight.js`), and their light is a sum in every lit look,
+  never a lamp of three.js's: one of those is another program for every plant. Anything else that is to shine joins
+  `group.userData.lamps`.
 - **The words are the simple app's.** The window's modules are in the
   vocabulary ratchet's `SIMPLE_MODULES`; the page and its scripts are under
   the 12 px floor (`tests/test_visual_floor.py`); the line over the picture
@@ -799,17 +802,17 @@ per archetype, with the procedural builders as the **permanent fallback** —
 never delete them. Chunk `html/scene3d/09-models.js` fetches the manifest at
 boot (fire-and-forget), and on ready clears the archetype
 caches + re-pushes `lastSceneObj` (the `permaSetQuality` idiom). The lookups
-(`window.glbTreeArch/glbShrubArch/glbHerbArch/glbLayerArch/glbCritter`) are
-consumed GLB-first in `04-quality.js` and `07-wildlife.js`.
+(`window.glbTreeArch/glbShrubArch/glbHerbArch/glbLayerArch`) are
+consumed GLB-first in `04-quality.js`.
 
 Rules that keep it green:
 - **09 registers NO `window.perma*` hooks** (the bridge contract is
   bidirectional); the `window.glb*` functions are invisible to it.
 - Imported GLB **materials are discarded**; geometry joins the viewer's own
   `plantMaterial`s. `COLOR_0` is grayscale AO — all seasonal/health tints
-  multiply through. Fauna materials are swapped by NAME (`MatFur`…). **No
-  insect is a GLB since V5.30, and no bird since V5.38** (the next two sections):
-  the bat and the mouse.
+  multiply through. **No animal is a GLB**: no insect since V5.30, no bird since
+  V5.38 (the next two sections), no bat and no mouse since V5.49
+  (`21m-mammals.js`, `src/mammal_forms.py`).
 - GLB master geometries are protected from `disposeDesignGroup` via
   `window.glbSharedGeos` (05-flowers.js) — keep that hook if you touch
   disposal.

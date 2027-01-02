@@ -1,7 +1,7 @@
 """Headless GLB asset build for Prairie Crocus.
 
     blender --background --python scripts/blender/build_assets.py -- \
-        --out html/assets/models [--only tree.spruce,fauna*] [--check]
+        --out html/assets/models [--only tree.spruce,shrub.*] [--check]
 
 Builds every archetype GLB (or the --only subset), enforces the triangle
 budgets and naming conventions (build fails loudly on violation), exports

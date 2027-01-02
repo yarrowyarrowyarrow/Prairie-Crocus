@@ -23,7 +23,6 @@ _SUBMODULES = (
     "flora_trees",
     "flora_shrubs",
     "flora_herbs",
-    "fauna",
     "structures",
     "export_glb",
     "manifest",

@@ -228,8 +228,7 @@ class TestSceneWildlife(unittest.TestCase):
         argument against testing a taxonomic claim with `in`.
         """
         for c in self.crit:
-            self.assertNotEqual(c.get("app", {}).get("build"), "bat", c["name"])
-            self.assertNotEqual(c.get("kind"), "bat", c["name"])
+            self.assertNotEqual(c.get("app", {}).get("form"), "bat", c["name"])
 
     def test_empty_scene(self):
         self.assertEqual(W.wildlife_for_scene({"plants": []}), [])
@@ -309,8 +308,7 @@ class TestSeasonalDiel(unittest.TestCase):
         day = W.wildlife_for_scene(self._scene(7, False))
         night = W.wildlife_for_scene(self._scene(7, True))
         # Form, not name substring — see test_no_bats.
-        self.assertFalse(any(c.get("app", {}).get("build") == "bat"
-                             or c.get("kind") == "bat" for c in day))
+        self.assertFalse(any(c.get("app", {}).get("form") == "bat" for c in day))
         # Bats appear at night if any host plant supports one.
         # (Not asserting presence — depends on the sampled plant set — only that
         #  they never appear by day.)

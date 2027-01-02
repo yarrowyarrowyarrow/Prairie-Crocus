@@ -112,17 +112,6 @@ def groundcover_variants():
     """Variant keys for the groundcover mat — one form, many leaf outlines."""
     return _variants_for(["groundcover"], "groundcover")["groundcover"]
 
-# Fauna: manifest key → (nodes documented for the loader, materials used).
-FAUNA_TABLE = {
-    # The bat and the mouse. No insect is baked since V5.30, and no bird since V5.38 (fauna.py).
-    "bat":    {"file": "fauna_bat.glb",
-               "nodes": ["Body", "Head", "EarL", "EarR", "WingL", "WingR"],
-               "materials": [C.MAT_FUR, C.MAT_MEMBRANE]},
-    "mammal": {"file": "fauna_mammal.glb",
-               "nodes": ["Body", "Head", "Tail", "EarL", "EarR"],
-               "materials": [C.MAT_FUR, C.MAT_DARK]},
-}
-
 
 def asset_table():
     """key → spec for every asset the batch build produces."""
@@ -158,8 +147,6 @@ def asset_table():
         else:
             spec["variants"] = variants
         table[f"layer.{kind}"] = spec
-    for key, spec in FAUNA_TABLE.items():
-        table[f"fauna.{key}"] = dict(spec, kind="fauna")
     for sid, (size_m, height_m, scale_mode) in STRUCTURE_SPECS.items():
         table[f"structure.{sid}"] = {
             "kind": "structure", "file": f"struct_{sid}.glb",
@@ -177,14 +164,9 @@ def manifest_dict(generator="", half_widths=None):
     manifest carries it so ``tests/test_model_assets.py`` can check the shipped
     files really were authored at their species' aspect."""
     half_widths = half_widths or {}
-    plants, fauna, structures = {}, {}, {}
+    plants, structures = {}, {}
     for key, spec in asset_table().items():
-        if spec["kind"] == "fauna":
-            fauna[key.split(".", 1)[1]] = {
-                "file": spec["file"], "nodes": spec["nodes"],
-                "materials": spec["materials"],
-                "nominal_size": C.FAUNA_NOMINAL_SIZE}
-        elif spec["kind"] == "structure":
+        if spec["kind"] == "structure":
             structures[key.split(".", 1)[1]] = {
                 "file": spec["file"], "size_m": spec["size_m"],
                 "height_m": spec["height_m"], "scale_mode": spec["scale_mode"]}
@@ -211,7 +193,6 @@ def manifest_dict(generator="", half_widths=None):
                        "aspect survives; each unit's half_width is published "
                        "below and re-measured on load"),
         "plants": plants,
-        "fauna": fauna,
         "structures": structures,
     }
 
@@ -221,7 +202,7 @@ def write_manifest(out_dir, generator="", half_widths=None):
     import os
     mf = manifest_dict(generator, half_widths)
     missing = []
-    for section in ("plants", "fauna", "structures"):
+    for section in ("plants", "structures"):
         for key, entry in mf[section].items():
             if not os.path.isfile(os.path.join(str(out_dir), entry["file"])):
                 missing.append(f"{section}.{key} -> {entry['file']}")

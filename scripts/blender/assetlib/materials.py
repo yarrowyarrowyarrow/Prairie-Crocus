@@ -4,9 +4,6 @@ Flora: ONE shared preview material whose Base Color reads the 'Color'
 vertex-color attribute. Its real job is (a) making the exporter emit COLOR_0
 and (b) letting a Blender-MCP viewport screenshot approximate the in-app
 shading — the viewer discards imported materials and uses its own.
-
-Fauna: named placeholder materials (conventions.MAT_*). Only the NAME
-crosses the contract; the viewer rebuilds each from the appearance bag.
 """
 
 import bpy
@@ -41,21 +38,6 @@ def preview_material():
     links.new(attr.outputs["Color"],
               nodes.get("Principled BSDF").inputs["Base Color"])
     return mat
-
-
-# Neutral defaults that echo the procedural critters, so MCP screenshots
-# read right; the viewer overrides all of these by material NAME.
-_FAUNA_DEFAULTS = {
-    C.MAT_DARK: ((0.13, 0.10, 0.08, 1.0), 0.85, 0.0),
-    C.MAT_FUR: ((0.23, 0.18, 0.16, 1.0), 0.9, 0.0),
-    C.MAT_MEMBRANE: ((0.16, 0.14, 0.19, 1.0), 0.9, 0.0),
-}
-
-
-def fauna_material(name):
-    rgba, rough, metal = _FAUNA_DEFAULTS.get(
-        name, ((0.5, 0.5, 0.5, 1.0), 0.8, 0.0))
-    return _new_principled(name, rgba, rough, metal)
 
 
 # Structure materials are KEPT by the viewer (structures have fixed real-world

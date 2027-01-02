@@ -24,7 +24,7 @@ import zlib
 from typing import Callable, Optional
 
 from src import (bird_body_plan, fauna_body_plan, insect_forms, lep_looks,
-                 scene_season)
+                 mammal_forms, scene_season)
 from src.forage_round import PATCH_M, ROUND_STOPS, foraging_round  # noqa: F401
 from src.forage_round import stop as _stop
 from src.vine_habit import drawn_frame
@@ -198,13 +198,6 @@ def _insect_appearance(row: dict) -> dict:
     return fauna_body_plan.insect_appearance(group, sci)
 
 
-def _mammal_appearance(name: str) -> dict:
-    n = (name or "").lower()
-    if "bat" in n:
-        return {"kind": "mammal", "body": "#3a2f28", "form": "bat", "size": 0.6}
-    return {"kind": "mammal", "body": "#8a6f52", "form": "mouse", "size": 0.5}
-
-
 def _lep_kind(row: dict, recorded: Optional[str] = None) -> str:
     """butterfly | moth | skipper — the RECORDED kind (lepidoptera_attributes,
     V2.88) first. The name test is the fallback for a row with no attributes;
@@ -251,6 +244,13 @@ def _flight_for(row: dict, bee_m: dict = None, lep_m: dict = None,
                            span_mm=bm.get("wingspan_mm"),
                            wing_area_cm2=bm.get("wing_area_cm2"),
                            style=bm.get("flight_style") or "")
+        elif taxon == "mammal":
+            # Only a bat has wings to say anything of: until V5.49 the card of a
+            # mouse said how often they beat.
+            if not mammal_forms.flies(sci, row.get("common_name") or ""):
+                return {}
+            f = flight_for("mammal", scientific_name=sci,
+                           **mammal_forms.flight_args(sci, row.get("common_name") or ""))
         else:
             f = flight_for(taxon, scientific_name=sci)
     except Exception:      # noqa: BLE001
@@ -302,8 +302,8 @@ _SIZE_AXIS = {
                          # spread at its birds' proportions (V2.97)
     "fly": "z",          # a body length too, since a fly has one (V5.30)
     "wasp": "z", "beetle": "z", "bug": "z", "ant": "z", "grasshopper": "z",
-    "bat": "x",
-    "mammal": "z",
+    "bat": "x",          # wingspan (a mammal's `form`, src/mammal_forms.py, V5.49)
+    "mammal": "z",       # head and body, without the tail
 }
 
 #: Fallback real sizes, metres, for creatures with neither a measurement nor a
@@ -312,7 +312,7 @@ _SIZE_AXIS = {
 _SIZE_FALLBACK_M = {
     "bee": 0.011, "butterfly": 0.045, "moth": 0.040, "bird": 0.230,
     "fly": 0.010, "wasp": 0.012, "beetle": 0.008, "bug": 0.006, "ant": 0.005,
-    "grasshopper": 0.022, "bat": 0.250, "mammal": 0.200,
+    "grasshopper": 0.022, "mammal": 0.090,
 }
 
 #: How many times life size several small animals together are drawn
@@ -484,12 +484,15 @@ def _size_for(row: dict, app: dict, bee_m: dict = None, lep_m: dict = None,
         about = bool(typical)
         m = typical / 1000.0 if typical else _SIZE_FALLBACK_M.get(kind, 0.05)
     crowd = (app or {}).get("form") in insect_forms.CROWDS
-    drawn = m * _CROWD_BOOST if crowd else _drawn_size(m)
+    bat = taxon == "mammal" and (app or {}).get("form") == "bat"
+    # (A mouse is no speck from four metres: a mammal is as large as it is.)
+    drawn = m if taxon == "mammal" else m * _CROWD_BOOST if crowd else _drawn_size(m)
     out = {
         "m": round(drawn, 4),
         "true_m": round(m, 4),
-        "axis": _SIZE_AXIS.get(kind, "z"),
-        "what": "wingspan" if taxon in ("bird", "lepidoptera") else "",
+        "axis": _SIZE_AXIS.get("bat" if bat else kind, "z"),
+        "what": ("wingspan" if bat or taxon in ("bird", "lepidoptera")
+                 else "body" if taxon == "mammal" else ""),
         # 1.0 means "drawn life size" — the viewer only labels a boost above
         # _BOOST_WORTH_SAYING, but the number itself is always here.
         "boost": round(drawn / m, 2) if m > 0 else 1.0,
@@ -585,7 +588,7 @@ def _appearance_for(row: dict, morph: dict = None,
     if taxon == "other_insect":
         return _insect_appearance(row)
     if taxon == "mammal":
-        return _mammal_appearance(name)      # bats included; the diel filter gates them
+        return mammal_forms.appearance(sci, name)      # bats included; the diel filter gates them
     return None
 
 
@@ -660,7 +663,7 @@ def _perch_height(kind: str, height_m: float, rel: str) -> float:
     if kind in ("beetle", "bug", "ant", "grasshopper"):
         return h * 0.45                              # on a leaf or a stem
     if kind == "mammal":
-        return 0.06                                  # on the ground
+        return 0.0                                   # its feet are on the ground
     # Flower visitors sit AT the bloom, which is the top of the plant — just
     # inside it, never floating over it.
     if kind in ("bee", "fly", "wasp"):
@@ -847,11 +850,8 @@ def wildlife_for_scene(scene: dict, *,
         def _ph(pl):
             if on_foot and _drawn_height(pl) <= bird_body_plan.LOW_PLANT_M:
                 return 0.0       # nothing in it to sit on: it stands there (V5.41)
-            bh = _perch_height(app["kind"], _drawn_height(pl),
-                               r.get("relationship", ""))
-            if app.get("form") == "bat":
-                bh = max(2.5, float(pl.get("height_m") or 1.0) + 1.5)
-            return bh
+            return _perch_height(app["kind"], _drawn_height(pl),
+                                 r.get("relationship", ""))
         base_h = _ph(p)
         # Its round (V4.10, F323): the plantings that feed it now, in a
         # foraging order, each stop saying which plant it is and why.
@@ -907,6 +907,9 @@ def wildlife_for_scene(scene: dict, *,
                 _drawn_height, bird_tops,
                 {q: rel for q, (_rk, rel) in tied.get(_fid, {}).items()}):
             continue
+        if taxon == "mammal":
+            mammal_forms.place(crit, p, visits, seed, scene,
+                               [_stop(q, tie) for q in visits])
         creatures.append(crit)
         per_taxon[taxon] = per_taxon.get(taxon, 0) + 1
         if len(creatures) >= max_creatures:

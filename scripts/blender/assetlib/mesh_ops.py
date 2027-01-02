@@ -93,7 +93,7 @@ def add_ellipsoid(bm, radius, scale_xyz, matrix, subdiv=1):
 
 
 def add_uv_ball(bm, radius, scale_xyz, matrix, u=10, v=8):
-    """A smoother ball for fauna bodies (still low-poly)."""
+    """A smoother ball (still low-poly)."""
     m = matrix @ Matrix.Diagonal((*scale_xyz, 1.0))
     bmesh.ops.create_uvsphere(
         bm, u_segments=u, v_segments=v, radius=radius, matrix=m, calc_uvs=False)

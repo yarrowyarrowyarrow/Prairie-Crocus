@@ -1198,6 +1198,40 @@ Before and now, drawn without a graphics card: [the picture](plans/V5.35/before-
   - Wrong if: the plants past about five metres are as pale as straw while the nearest ones are green.
   - From: [V5.35](plans/V5.35-the-evening-in-a-far-bed.md) (F577)
 
+### The yard at night (V5.49)
+
+Before and now, drawn without a graphics card: [a street in January, a bed in July and a deck](plans/V5.49/before-and-now.jpg), and [the six small
+animals of the night](plans/V5.49/the-nights-animals.jpg).
+
+- [ ] **Example yard → 3D window → Time of day: Night → then Season: Winter (January).**
+  - Should see: lamps on behind three of the four front windows and in the small panes of the front door, a room or curtains behind the glass, and their light on the bed, the walk and the snow before them. The neighbours' houses stay dark.
+  - Wrong if: every window is lit or none, the glass is a flat yellow square, the light on the ground has a hard edge, or the picture stutters at night and not by day.
+  - From: [V5.49](plans/V5.49-the-yard-at-night.md) (F591)
+- [ ] **The same → Season: Summer (July) → 🚶 Walk → go up the front walk and along the house, close to the windows, looking in.**
+  - Should see: the far wall, the floor and the ceiling of each room stay where they are as you pass, as in a real one. Blanketflowers and grass near the wall are lit on the side of the window.
+  - Wrong if: the room slides along with you, the light jumps on or off somewhere as you walk, or it flickers.
+  - From: [V5.49](plans/V5.49-the-yard-at-night.md) (F591)
+- [ ] **The same → 👁 Look → *From the street* → ⚙ → drag the time of day slowly from 17:00 to 23:00.**
+  - Should see: the lamps come on one after another while the sky goes from gold to dark.
+  - Wrong if: they all come on at once, or come on while the sun is high.
+  - From: [V5.49](plans/V5.49-the-yard-at-night.md) (F591)
+- [ ] **File → Open… → Browse… → `docs/walks/the-yards-things.perma.geojson` → See it in 3D → Time of day: Night → 🚶 Walk to the raised deck.**
+  - Should see: the boards and the railing lit from the glass door, and dark under the deck.
+  - Wrong if: the ground under the boards is lit.
+  - From: [V5.49](plans/V5.49-the-yard-at-night.md) (F591)
+- [ ] **Example yard → 3D window → Season: Winter (January), Midday → come close to a front window.**
+  - Should see: a little bank of snow lying on the sill and on the board over the window.
+  - Wrong if: a white sheet hangs over the sill with the wall seen under it, as it did until V5.49.
+  - From: [V5.49](plans/V5.49-the-yard-at-night.md) (F591)
+- [ ] **Start screen → Learn → *Look at an example park* → 3D window → Season: Summer (July), Time of day: Night → 🌼 *In this garden* → *Animals* → *Silver-haired Bat*, then *Little Brown Bat*.**
+  - Should see: the view goes to the bat and flies along beside it round its tree, with the bat against the sky and the tree behind; its wings fold on the way up and spread on the way down. Its card says *wingspan about 29 cm, shown life size*.
+  - Wrong if: it hangs still or turns on the spot, the view fills with leaves for more than a moment, it flies through a house, or you cannot find it in the dark.
+  - From: [V5.49](plans/V5.49-the-yard-at-night.md) (F119)
+- [ ] **Example yard → 3D window → Summer, Night → 🌼 → *Animals* → *Masked Shrew*, then roll the wheel in.**
+  - Should see: a small long-nosed animal, six centimetres long, that runs from place to place about the strawberries and stops, its feet on the ground and its legs moving only while it runs.
+  - Wrong if: it floats, slides with its legs still, is as large as a rat, or runs through a wall.
+  - From: [V5.49](plans/V5.49-the-yard-at-night.md) (F119)
+
 ### Close up (V5.47)
 
 Before and now, drawn without a graphics card: [a butterfly over the sidewalk and in the shade, and two stems](plans/V5.47/before-and-now.jpg).

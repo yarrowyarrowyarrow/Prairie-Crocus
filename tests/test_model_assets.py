@@ -39,7 +39,6 @@ _SCENE3D = os.path.join(_ROOT, "html", "scene3d")
 # Mirrors assetlib/conventions.py TRI_BUDGETS (comment there points here).
 _TRI_BUDGETS = {"tree_tier0": 2200, "tree_tier1": 3600, "tree_tier2": 6000,
                 "shrub": 3600, "herb": 1200, "layer": 900, "groundcover": 1600,
-                "fauna": 1500,
                 "structure": 1500}
 
 
@@ -190,7 +189,7 @@ class ModelAssetsTest(unittest.TestCase):
     def setUpClass(cls):
         cls.mf = json.loads(_read(_MANIFEST))
         cls.gltf = {}
-        for section in ("plants", "fauna", "structures"):
+        for section in ("plants", "structures"):
             for key, entry in cls.mf.get(section, {}).items():
                 path = os.path.join(_MODELS, entry["file"])
                 if os.path.isfile(path):
@@ -200,14 +199,14 @@ class ModelAssetsTest(unittest.TestCase):
 
     def test_manifest_version_and_files(self):
         self.assertEqual(self.mf.get("version"), 1)
-        for section in ("plants", "fauna", "structures"):
+        for section in ("plants", "structures"):
             for key, entry in self.mf.get(section, {}).items():
                 path = os.path.join(_MODELS, entry["file"])
                 self.assertTrue(os.path.isfile(path),
                                 f"{section}.{key}: missing {entry['file']}")
 
     def test_no_orphan_glbs(self):
-        referenced = {e["file"] for s in ("plants", "fauna", "structures")
+        referenced = {e["file"] for s in ("plants", "structures")
                       for e in self.mf.get(s, {}).values()}
         on_disk = {f for f in os.listdir(_MODELS) if f.endswith(".glb")}
         self.assertEqual(on_disk - referenced, set(),
@@ -479,11 +478,6 @@ class ModelAssetsTest(unittest.TestCase):
                 self.assertIsNotNone(found, f"viewer has no {kind} aspect breaks")
                 self.assertAlmostEqual(float(found.group(1)), lo, places=3)
                 self.assertAlmostEqual(float(found.group(2)), hi, places=3)
-        # Fauna keys must cover what 09-models.js maps critter kinds onto.
-        src = _read(os.path.join(_SCENE3D, "09-models.js"))
-        wanted = set(re.findall(r"key:\s*'(\w+)'", src))
-        self.assertEqual(set(self.mf["fauna"]), wanted,
-                         "manifest fauna keys != _GLB_CRITTER keys")
 
     def test_herb_archetypes_carry_the_aspect_axis(self):
         """The forms with an aspect axis must ship three-part keys, and the
@@ -596,16 +590,16 @@ class ModelAssetsTest(unittest.TestCase):
 
     # ── GLB structure ───────────────────────────────────────────────────────
 
-    def test_no_insect_and_no_bird_is_baked(self):
-        """An insect is built by its own form (html/scene3d/21b-insects.js) since V5.30 and
-        a bird by its own (html/scene3d/21k-birds.js) since V5.38. Until then four files
-        stood for a thousand insects and one for 49 birds, and a page that drew none of
-        them any more would go on fetching 820 KB of them at every opening: nothing else
-        would have said so."""
-        self.assertEqual(set(self.mf["fauna"]), {"bat", "mammal"})
-        self.assertEqual(
-            sorted(f for f in os.listdir(_MODELS) if f.startswith("fauna_")),
-            sorted(e["file"] for e in self.mf["fauna"].values()))
+    def test_no_animal_is_baked(self):
+        """Every animal is built by its own form: an insect since V5.30
+        (html/scene3d/21b-insects.js), a bird since V5.38 (21k-birds.js), a mouse, a vole,
+        a shrew and a bat since V5.49 (21m-mammals.js). Until then four files stood for a
+        thousand insects, one for 49 birds and two for the six mammals, and a page that
+        draws none of them any more would go on fetching them at every opening: nothing
+        else would say so."""
+        self.assertNotIn("fauna", self.mf)
+        self.assertEqual([f for f in os.listdir(_MODELS) if f.startswith("fauna")], [])
+        self.assertNotRegex(_read(os.path.join(_SCENE3D, "09-models.js")), r"mf\.fauna|glbCritter|MODEL_FAUNA")
 
     def test_glbs_have_no_textures(self):
         for fname, (gltf, _bin) in self.gltf.items():
@@ -955,11 +949,6 @@ class ModelAssetsTest(unittest.TestCase):
             if not entry.get("tiers") and not _unit_count(entry):
                 for part in entry["parts"]:
                     self.assertIn(part, names, f"{key}: part {part} missing")
-        for key, entry in self.mf["fauna"].items():
-            gltf, _ = self.gltf[entry["file"]]
-            names = _node_names(gltf)
-            for node in entry["nodes"]:
-                self.assertIn(node, names, f"fauna.{key}: node {node} missing")
 
     def test_structure_keys_match_catalogue(self):
         # The placeable ids are string literals in src/db/structures.py;
@@ -1011,13 +1000,6 @@ class ModelAssetsTest(unittest.TestCase):
                                  _TRI_BUDGETS["structure"],
                                  f"structure.{key}: over triangle budget")
 
-    def test_fauna_materials_present(self):
-        for key, entry in self.mf["fauna"].items():
-            gltf, _ = self.gltf[entry["file"]]
-            names = {m.get("name", "") for m in gltf.get("materials", [])}
-            for mat in entry["materials"]:
-                self.assertIn(mat, names, f"fauna.{key}: material {mat}")
-
     def test_triangle_budgets(self):
         """Per unit, matching what the builder enforces (see _tri_count_under)."""
         for key, entry in self.mf["plants"].items():
@@ -1043,26 +1025,6 @@ class ModelAssetsTest(unittest.TestCase):
                 self.assertLessEqual(
                     _tri_count_under(gltf, idx[name]), budget,
                     f"{key}/{name}: over triangle budget")
-        for key, entry in self.mf["fauna"].items():
-            gltf, _ = self.gltf[entry["file"]]
-            # A fauna file may hold several BUILDS (V2.33, F67: nine birds).
-            # The budget belongs to the unit the viewer instances — a crane
-            # is one critter on screen, not a ninth of one — so it is checked
-            # per variant root, exactly as a tree's tiers are.
-            idx = {n.get("name", ""): i
-                   for i, n in enumerate(gltf.get("nodes", []))}
-            roots = [n for n in entry.get("nodes", []) if n in idx]
-            multi = [n for n in roots
-                     if any(m.startswith(n + "_") for m in idx)]
-            if multi:
-                for name in multi:
-                    self.assertLessEqual(
-                        _tri_count_under(gltf, idx[name]),
-                        _TRI_BUDGETS["fauna"],
-                        f"fauna.{key}/{name}: over triangle budget")
-            else:
-                self.assertLessEqual(_tri_count(gltf), _TRI_BUDGETS["fauna"],
-                                     f"fauna.{key}: over triangle budget")
 
 
 def _assetlib_mesh_ops():

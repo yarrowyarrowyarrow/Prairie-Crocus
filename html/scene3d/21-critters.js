@@ -15,72 +15,16 @@
 // `rebuildWildlife` reads `_CRITTER_FACTORY` at runtime — when Python pushes a
 // wildlife list, long after every chunk has loaded — and guards for it anyway.
 //
-// A bat's and a mouse's are here, for where their baked model is not there (09-models.js). An
-// insect's are in 21b-insects.js to 21f-scalewings.js (V5.30) and a bird's in
-// 21i-birdplumage.js to 21k-birds.js (V5.38): this file only asks for one. Everything is
-// reached through the shared global scope, as everywhere else in this viewer.
+// An insect's are in 21b-insects.js to 21f-scalewings.js (V5.30), a bird's in
+// 21i-birdplumage.js to 21k-birds.js (V5.38) and a bat's and a mouse's in 21m-mammals.js
+// (V5.49): this file only asks for one. Everything is reached through the shared global
+// scope, as everywhere else in this viewer.
 
 // A bird, built and painted from what Python says of it (src/bird_forms.py; `app.look`).
 function makeBirdCritter(app) { return app.look ? makeBird(app) : null; }
 
-// A flitting bat: dark body + two membranous wings that flap; flies like the
-// other fliers. (Only ever placed at night by scene_wildlife.)
-function makeBatCritter(app) {
-  const g = new THREE.Group();
-  const fur = _cmat(app.body || '#3a2f28', { flat: true });
-  const memb = new THREE.MeshStandardMaterial({ color: 0x2a2430, roughness: 0.9,
-    emissive: 0x0e0b12, emissiveIntensity: 0.5, side: THREE.DoubleSide, flatShading: true });
-  const body = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 6), fur);
-  body.scale.set(0.8, 0.9, 1.3);
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 6), fur);
-  head.position.set(0, 0.03, -0.1);
-  for (const s of [-1, 1]) {
-    const ear = new THREE.Mesh(new THREE.ConeGeometry(0.02, 0.06, 4), fur);
-    ear.position.set(0.03 * s, 0.09, -0.11); g.add(ear);
-  }
-  g.add(body, head);
-  const wingShape = new THREE.Shape();
-  wingShape.moveTo(0, 0); wingShape.lineTo(0.34, 0.06);
-  wingShape.lineTo(0.32, -0.05); wingShape.lineTo(0.18, -0.08);
-  wingShape.lineTo(0.1, -0.12); wingShape.lineTo(0, 0);
-  const wingGeo = new THREE.ShapeGeometry(wingShape);
-  const wings = [];
-  for (const s of [-1, 1]) {
-    const pivot = new THREE.Group(); pivot.position.set(0.02 * s, 0.02, 0);
-    const w = new THREE.Mesh(wingGeo, memb);
-    w.scale.x = s; w.rotation.x = -Math.PI / 2;
-    pivot.add(w); g.add(pivot);
-    wings.push({ pivot, sign: s });
-  }
-  g.userData.wings = wings;
-  g.userData.flap = { base: 0, amp: 0.9, speed: 0.28 };
-  g.userData.anim = 'flier';
-  g.scale.setScalar(1.1 * (app.size || 1));
-  return g;
-}
-
-function makeMammalCritter(app) {
-  if (app.form === 'bat') return makeBatCritter(app);
-  const g = new THREE.Group();
-  const fur = _cmat(app.body, { flat: true });
-  const body = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 8), fur);
-  body.scale.set(0.9, 0.85, 1.5);
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.09, 9, 7), fur);
-  head.position.set(0, 0.04, -0.17);
-  const nose = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.08, 5), fur);
-  nose.rotation.x = -Math.PI / 2; nose.position.set(0, 0.02, -0.26);
-  g.add(body, head, nose);
-  for (const s of [-1, 1]) {
-    const ear = new THREE.Mesh(new THREE.CircleGeometry(0.04, 8), fur);
-    ear.position.set(0.05 * s, 0.12, -0.14); g.add(ear);
-  }
-  const tail = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.004, 0.3, 5),
-                              _cmat('#caa0a0', { flat: true }));
-  tail.rotation.x = -1.2; tail.position.set(0, 0.02, 0.24); g.add(tail);
-  g.userData.anim = 'ground';
-  g.scale.setScalar(1.0 * (app.size || 1));
-  return g;
-}
+// A bat, a mouse, a vole or a shrew, by what Python says of it (src/mammal_forms.py; `app.look`).
+function makeMammalCritter(app) { return app.look ? makeMammal(app) : null; }
 
 // An insect, by the form Python names for it (src/insect_forms.py; `app.form`), or the
 // plainest of its kind for a scene that names none.

@@ -336,7 +336,8 @@ def dress(buildings: list, project: Optional[dict], proj,
           boundary_xy: Optional[list] = None) -> None:
     """Give every building record its ``windows``, and with an outline its
     ``own`` (in place); your buildings take the largest one's ``paint``
-    (one household, one paint; V4.17)."""
+    (one household, one paint; V4.17), and a garage or a shed of yours says
+    it is an ``outbuilding``: no lamp is lit in it by night (V5.49)."""
     door_list = doors(project, proj)
     yours = []
     for bld in buildings or []:
@@ -348,6 +349,8 @@ def dress(buildings: list, project: Optional[dict], proj,
             bld["own"] = own
         if own:
             yours.append(bld)
+            if is_small(bld):        # nobody sits in it of an evening (V5.49)
+                bld["outbuilding"] = True
     if yours:
         biggest = max(yours, key=lambda b: abs(signed_area(
             [tuple(p) for p in b.get("ring") or []])))
