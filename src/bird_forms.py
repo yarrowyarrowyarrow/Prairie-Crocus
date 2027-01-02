@@ -42,6 +42,7 @@ TAIL_OUT = 0.75
 # middle at 0, 0; those that walk or swim stand on y = 0. `neck` is the station
 # where the neck meets the trunk: the head's are before it, five of the trunk after.
 # `head`: its middle and its radius, which the marks of the head are measured by.
+# `dome`: how round a face that is flat at rest, an owl's, comes out in the air.
 # `fold`: the folded wing, from its bend (`front`) by the shoulder (`top`) toward its
 # tip; `share` is how long it is, of the wingspan (a third of it in most birds, from
 # the wing lengths the field guides give). `tail`'s `cover` is how far the body's
@@ -225,13 +226,13 @@ SHAPES: dict = {
                  [-2.7, 23.9, 6.9, 4.5, 7.4, .5], [-5.6, 18.4, 7.3, -.2, 8.5, .48],
                  [-7.3, 9.9, 6.5, -6.6, 8.8, .48], [-7.9, 1.0, 4.4, -12.9, 7.8, .48],
                  [-7.6, -7.4, .0, -15.9, 5.2, .5], [-7.6, -14.4, -4.2, -17.0, 2.4, .5]],
-        "neck": 4, "head": [3.2, 17.9, 6.4],
+        "neck": 4, "head": [3.2, 17.9, 6.4], "dome": .95,
         "eye": {"at": [.60, .04], "x": .45, "r": 1.25, "sunk": .45, "ahead": 1.6, "iris": "#e8b51e", "pupil": .5, "lid": "#17120f"},
         "fold": {"share": 0.313, "front": [5.0, 9.0], "top": [-3.6, 16.0], "tip": [-8.8, -16.0], "wide": 4.0, "low": 1.4, "up": .7},
         "legs": {"on": "twig", "r": 1.0, "toe": 4.4, "claw": 2.8, "heel": [1.4, -13.2], "foot": [2.6, -17.3], "foot_at": .1367, "apart": 3.0, "thigh": .36},
         "tail": {"cover": 5.0, "half": 2.7, "dir": -1.36, "fan": .5, "shape": -.06, "point": .05},
         "wing": {"chord": 27.0, "hand": .50, "round": .3, "blunt": .8, "broad": .055, "peak": .62, "cut": .2, "secondaries": 13, "primaries": 10, "curl": .03},
-        "plumes": [{"s": [2.3, 2.9], "a": [.5, .74], "many": 10, "long": 6.6, "half": .72, "go": [.12, .9, .42], "point": .85}],
+        "plumes": [{"s": [2.3, 2.9], "a": [.5, .74], "many": 10, "long": 6.6, "half": .72, "go": [.12, .9, .42], "point": .85, "rest": True}],
         "perch": {"r": 1.9, "long": 18.0}},
     # a grouse on the ground: a small head, a deep body, a broad tail
     "grouse": {
@@ -487,6 +488,8 @@ def _built(row: dict, colours: dict) -> dict:
     look = {"span": row["span"], "rest": [cm(r[:5]) + [r[5]] for r in shape["rest"]], "head": cm(shape["head"]), "neck": shape["neck"]}
     if shape.get("hover"):
         look["hover"] = True
+    if shape.get("dome"):
+        look["dome"] = shape["dome"]
     _face(look["rest"], bill)
     look["bill"] = dict({"long": bill[0], "deep": bill[1], "wide": bill[2], "c": "#2a2624"}, **(bill[3] if len(bill) > 3 else {}), **colours.get("bill", {}))
     eye = dict(shape["eye"], **row.get("eye", {}))

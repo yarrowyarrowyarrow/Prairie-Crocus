@@ -155,7 +155,7 @@ for (const [name, app] of %(apps)s) {
     if (P.twig) {                            // the twig's own line, its top, and who holds it
       const t = P.twig[0], f = L.legs.foot, r = L.perch.r;
       if (L.legs.on === 'trunk') {           // (the stem's line: the one that runs through its rings)
-        const m = mid(t.slice(0, 150)); let fy = 0, yy = 0; for (const p of t.slice(0, 150)) { fy += (p[0] - m[0]) * (p[1] - m[1]); yy += (p[1] - m[1]) ** 2; }
+        const line = t.slice(0, 20 * 18), m = mid(line); let fy = 0, yy = 0; for (const p of line) { fy += (p[0] - m[0]) * (p[1] - m[1]); yy += (p[1] - m[1]) ** 2; }
         const k = fy / yy, off = legs.map((p) => Math.hypot((p[0] - m[0] - k * (p[1] - m[1])) / Math.hypot(1, k), p[2]) / r), toes = legs.filter((p, i) => off[i] < 1.5);
         at.holds = [Math.min(...off), Math.max(...toes.map((p) => p[1])) - Math.min(...toes.map((p) => p[1])), toes.some((p) => p[2] > 0), toes.some((p) => p[2] < 0)]; at.lean = k;
       } else {

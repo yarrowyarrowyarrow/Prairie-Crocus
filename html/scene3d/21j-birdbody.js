@@ -67,17 +67,24 @@ function birdSkin(look) {
     q.girth = Math.max(0.6 * q.deep, Math.abs((b[0] - a[0]) * (q.T[1] - q.B[1]) - (b[1] - a[1]) * (q.T[0] - q.B[0])) / d / 2);
   }
   const long = tab.find((q) => q.s >= end - 1e-6).L, whereNeck = tab.find((q) => q.s >= neck).L;
+  // In the air a face that is flat, an owl's (`look.dome`, how round), is the front of a dome: the farther out from its bill, the
+  // farther back. What comes after moves back with it, and has made most of that up by the tail: it is as long as its kind.
+  const out = (q) => Math.sqrt(q.w * q.girth), R0 = Math.max(...tab.filter((q) => q.s <= neck - 1).map(out)), back = (q) => (look.dome || 0) * R0 * (1 - Math.sqrt(Math.max(0, 1 - Math.pow(out(q) / R0, 2))));
+  tab.reduce((late, q) => {
+    if (q.s <= neck) return (q.late = Math.max(late, back(q) - back(tab[0]) - q.L));
+    q.late = late * _bdLerp(1, 0.4, Math.min(1, (q.L - whereNeck) / (long - whereNeck))); return late;
+  }, 0);
   const between = (key, x) => {          // the row of the table where `key` is x
     let lo = 0, hi = K;
     while (hi - lo > 1) { const m = (lo + hi) >> 1; if (tab[m][key] <= x) lo = m; else hi = m; }
     const a = tab[lo], b = tab[hi], t = Math.max(0, Math.min(1, (x - a[key]) / (b[key] - a[key] || 1e-9))), mix = (p, q) => [_bdLerp(p[0], q[0], t), _bdLerp(p[1], q[1], t)];
-    return { s: _bdLerp(a.s, b.s, t), T: mix(a.T, b.T), B: mix(a.B, b.B), M: mix(a.M, b.M), w: _bdLerp(a.w, b.w, t), m: _bdLerp(a.m, b.m, t), deep: _bdLerp(a.deep, b.deep, t), girth: _bdLerp(a.girth, b.girth, t), L: _bdLerp(a.L, b.L, t), U: _bdLerp(a.U, b.U, t) };
+    return { s: _bdLerp(a.s, b.s, t), T: mix(a.T, b.T), B: mix(a.B, b.B), M: mix(a.M, b.M), w: _bdLerp(a.w, b.w, t), m: _bdLerp(a.m, b.m, t), deep: _bdLerp(a.deep, b.deep, t), girth: _bdLerp(a.girth, b.girth, t), L: _bdLerp(a.L, b.L, t), U: _bdLerp(a.U, b.U, t), late: _bdLerp(a.late, b.late, t) };
   };
   const ofS = (s) => between('s', s), shoulder = neck + 1.4, root = ofS(shoulder).L;
   // A ring of it: where its back and its belly are, in that pose.
   const ring = (q, flying) => {
     if (!flying || look.hover) return { T: q.T, B: q.B, w: q.w, m: q.m };
-    const f = root - q.L, slim = _bdLerp(0.94, 0.8, _plSoft(neck - 1, neck + 1, q.s)), d = q.girth * slim, trunk = _plSoft(neck - 0.5, neck + 1, q.s);         // (its feathers laid close)
+    const f = root - q.L - q.late, slim = _bdLerp(0.94, 0.8, _plSoft(neck - 1, neck + 1, q.s)), d = q.girth * slim, trunk = _plSoft(neck - 0.5, neck + 1, q.s);         // (its feathers laid close)
     const low = _bdLerp(Math.min(d, 1.15 * q.w), d, trunk), high = _bdLerp(Math.min(2 * d - low, 1.3 * q.w), d, trunk);                                   // (and its crest laid back: what stands over the head is no throat)
     return { T: [f, high], B: [f, -low], w: q.w * (1 - (1 - slim) * 0.6), m: q.m };
   };
@@ -172,7 +179,8 @@ function bdFluff(P, skin, flying, look, many, seed, bare) {
     const p = skin.point(u, a, flying, side), n = skin.normal(u, a, flying, side);
     if (bare && bare(p, u, a)) continue;
     const gloss = _bdGloss(look, skin, u, a / Math.PI) || [0.85, 0], q = skin.point(Math.min(1, u + 0.02), a, flying, side), back = _inUnit(_inSub(q, p), [0, 0, 1]), step = skin.step(u), L = step * (1.1 + 0.9 * roll()) * (0.7 + 0.5 * skin.fluff(u, a / Math.PI)), w = step * 0.3;
-    const across = _inUnit(_inCross(n, back)), d = _inUnit(_bdAdd(back, n, 0.16 + 0.14 * roll())), root = _bdAdd(p, n, -0.02 * step), tip = _bdAdd(root, d, L), [x, v] = _BD_COAT(u, a / Math.PI), [x2, v2] = _BD_COAT(Math.min(1, u + 0.03), a / Math.PI);
+    const across = _inUnit(_inCross(n, back)), d = _inUnit(_bdAdd(back, n, 0.1 + 0.11 * roll())), root = _bdAdd(p, n, -0.02 * step), tip = _bdAdd(root, d, L), [x, v] = _BD_COAT(u, a / Math.PI);
+    const [x2, v2] = _BD_COAT(Math.min(1, u + 0.02 * L / (_inLen(_inSub(q, p)) || L)), a / Math.PI);      // (as long on the sheet as it is: painted as what it lies over, it shows at the outline and nowhere else)
     const ia = _bdPut(P, _bdAdd(root, across, w), n, x, v - 0.004, gloss), ib = _bdPut(P, _bdAdd(root, across, -w), n, x, v + 0.004, gloss), ic = _bdPut(P, tip, n, x2, v2, gloss);
     P.idx.push(ia, ib, ic, ib, ia, ic);
   }
@@ -180,13 +188,12 @@ function bdFluff(P, skin, flying, look, many, seed, bare) {
 
 // The small feathers that run forward over the root of its bill, so that the bill comes out of the face and is not set on it.
 function bdBristles(P, skin, flying, look) {
-  const b = look.bill, roll = inDice(5), n = b.bristles == null ? 13 : b.bristles, dip = b.dip || 0;
+  const b = look.bill, h = look.head[2], roll = inDice(5), n = b.bristles == null ? 34 : b.bristles, dip = b.dip || 0, S = [0.85, 0];
   for (let i = 0; i < n; i++) for (const side of [1, -1]) {
-    const a = (i + 0.5) / n * Math.PI, u = 0.012 + 0.012 * roll(), p = skin.point(u, a, flying, side), m = skin.normal(u, a, flying, side), L = (Math.min(b.long, 1.3 * b.deep) * (0.13 + 0.08 * roll()) + 0.06 * look.head[2]) * (a < 1.9 ? 1.1 : 0.85), w = look.head[2] * 0.09;
-    const d = _inUnit([-p[0] * 0.55 / (L || 1), -Math.sin(dip) + (a < 1.5 ? -0.3 : 0.2), -Math.cos(dip)]), e = _inUnit(_inCross(d, m), [1, 0, 0]), root = _bdAdd(_bdAdd(p, m, 0.01 * look.head[2]), d, -0.6 * L), from = P.pos.length / 3, [x, v] = _BD_COAT(0.02 + 0.03 * roll(), a / Math.PI), S = [0.85, 0];
-    for (const t of [0, 0.55]) for (const q of [-1, 1]) _bdPut(P, _bdAdd(_bdAdd(root, d, L * 1.6 * t), e, w * q * (1 - 0.2 * t)), m, x + 0.01 * t, v, S);
-    const tip = _bdPut(P, _bdAdd(root, d, L * 1.6), m, x, v, S);
-    _bdQuad(P, from, from + 1, from + 2, from + 3); _bdFace(P, from + 2, from + 3, tip);
+    const a = (i + 0.2 + 0.6 * roll()) / n * Math.PI, u = 0.008 + 0.022 * roll(), p = skin.point(u, a, flying, side), m = skin.normal(u, a, flying, side), [x, v] = _BD_COAT(u, a / Math.PI);      // (each in the colour of where it grows)
+    const L = (Math.min(b.long, 1.3 * b.deep) * 0.17 + 0.06 * h) * (a < 1.9 ? 1.1 : 0.85) * (0.7 + 0.6 * roll()), w = h * 0.036;
+    const d = _inUnit([-p[0] * 0.55 / (L || 1), -Math.sin(dip) + (a < 1.5 ? -0.3 : 0.2), -Math.cos(dip)]), e = _inUnit(_inCross(d, m), [1, 0, 0]), root = _bdAdd(p, m, -0.015 * h);
+    _bdFace(P, _bdPut(P, _bdAdd(root, e, -w), m, x, v, S), _bdPut(P, _bdAdd(root, e, w), m, x, v, S), _bdPut(P, _bdAdd(_bdAdd(p, m, 0.02 * h), d, 1.15 * L), m, x, v, S));
   }
 }
 // The ridge over a hawk's eye: a roof of feathers from before it to behind it. `look.eye.brow`: how far it stands out, in heads.

@@ -149,20 +149,39 @@ function bdLegs(P, C, skin, look, stem, one, dyed) {
   }
   return top;
 }
+// Wood as thick as a pencil has bark: ridges down it that break off and begin again, dark between them. The cracks go in and
+// nothing stands out of its round, so that what holds it holds it. Where an end is `broken` it is jagged, and pale inside.
+function bdBark(P, pts, rs, c, roll, broken) {
+  const n = pts.length, k = rs[Math.floor(n / 2)] > 0.8 ? 18 : 12, born = Array.from({ length: k }, roll), wood = inMix(c, [0.56, 0.42, 0.27], 0.7), deep = [], rings = [], ways = [];
+  let u = Math.abs(pts[1][1] - pts[0][1]) > 0.7 * _inLen(_inSub(pts[1], pts[0])) ? [1, 0, 0] : [0, 1, 0];
+  for (let i = 0; i < n; i++) {
+    const t = _inUnit(_inSub(pts[Math.min(n - 1, i + 1)], pts[Math.max(0, i - 1)]), [0, 1, 0]), out = i === 0 && broken[0] ? -1 : i === n - 1 && broken[1] ? 1 : 0;
+    u = _inUnit(_bdAdd(u, t, -_bdDot(u, t)), [1, 0, 0]);
+    const v = _inCross(t, u);
+    deep.push(born.map((b, j) => (j % 2 && (i + Math.floor(b * 5)) % 5 ? 0.4 + 0.6 * b : 0))); ways.push([t, out]);
+    rings.push(born.map((b, j) => { const a = (j + 0.6 * (roll() - 0.5)) / k * Math.PI * 2, r = rs[i] * (1 - 0.09 * deep[i][j] - 0.02 * roll()); return _bdAdd(_bdAdd(_bdAdd(pts[i], u, Math.cos(a) * r), v, Math.sin(a) * r), t, out * rs[i] * 0.8 * roll()); }));
+  }
+  bdLoft(P, rings, (i, j) => inShade(c, (1.08 - 0.5 * deep[i][j]) * (0.9 + 0.2 * born[j])), IN_MATT, true);
+  for (const i of [0, n - 1]) if (ways[i][1]) {
+    const way = inShade(ways[i][0], ways[i][1]), m = _bdAdd(pts[i], way, 0.1 * rs[i]), from = P.pos.length / 3, mid = _inPut(P, m, way, inShade(wood, 0.8), IN_MATT);
+    for (const [to, tone] of [[0.55, 1], [0, 0.72]]) rings[i].forEach((p) => _inPut(P, _bdAdd(p, _inSub(m, p), to), way, inShade(wood, tone * (0.9 + 0.2 * roll())), IN_MATT));
+    for (let j = 0; j < k; j++) { const q = (j + 1) % k; _bdFace(P, mid, from + 1 + j, from + 1 + q); _bdQuad(P, from + 1 + j, from + 1 + q, from + 1 + k + j, from + 1 + k + q); }
+  }
+}
 // Its twig comes up out of the plant at one end, runs level under its feet, and thins out to a bud at the other.
 function bdTwig(P, look, stem) {
   const q = look.perch, [f, y] = look.legs.foot, L = q.long, t = Math.tan(q.tilt || 0), c = inRgb(q.c), roll = inDice(23), pts = [], rs = [], cs = [], low = [[-0.26, 0], [-0.52, 0], [-0.76, -0.1], [-1.06, -0.48]];
   const put = (p, r) => { pts.push(p); rs.push(q.r * r); cs.push(inShade(c, 0.9 + 0.16 * roll())); }, at = (x, d, back) => [x * L, y - q.r + t * x * L + d * L, -f + back * L];
   const bow = (k) => { const m = 1 - k, a = (i) => m * m * m * low[0][i] + 3 * m * m * k * low[1][i] + 3 * m * k * k * low[2][i] + k * k * k * low[3][i]; return [a(0), a(1)]; };
-  if (stem) for (let i = 0; i <= 14; i++) { const k = -1.5 + 2.4 * i / 14, up = Math.max(0, k - 0.3), p = stem.at(k * L, 0, -stem.r); put([0.07 * L * up * up, p[1], p[2]], i === 14 ? 0.3 : (1 - 0.34 * _plSoft(0.2, 0.9, k) + 0.12 * _plSoft(-0.8, -1.5, k)) * (k > -0.9 && k < 0.3 ? 1 : 0.95 + 0.1 * roll())); }
+  if (stem) for (let i = 0; i <= 19; i++) { const k = -1.5 + 2.4 * i / 19, up = Math.max(0, k - 0.3), p = stem.at(k * L, 0, -stem.r); put([0.07 * L * up * up, p[1], p[2]], (1 - 0.34 * _plSoft(0.2, 0.9, k) + 0.12 * _plSoft(-0.8, -1.5, k)) * (k > -0.9 && k < 0.3 ? 1 : 0.95 + 0.1 * roll())); }
   else {
     for (let i = 8; i >= 1; i--) { const [x, d] = bow(i / 8); put(at(x, d, 0.16 * (i / 8) * (i / 8)), i === 8 ? 0.7 : 1 + 0.1 * (roll() - 0.5)); }
     for (let i = 0; i <= 3; i++) put(at(-0.26 + 0.52 * i / 3, 0, 0), 1);                                          // (straight and even where it is held)
     for (let i = 1; i <= 6; i++) { const k = i / 6; put(at(0.26 + 0.74 * k, 0.1 * k * k + 0.012 * (i % 2), -0.08 * k * k), 1 - 0.68 * Math.pow(k, 1.2)); }
   }
-  inLimb(P, pts, rs, 9, cs, IN_MATT);
+  if (stem || q.r > 0.4) bdBark(P, pts, rs, c, roll, [true, !!stem]); else inLimb(P, pts, rs, 9, cs, IN_MATT);
   const bud = (p, d, r) => inLimb(P, [_bdAdd(p, d, -r), _bdAdd(p, d, 0.9 * r), _bdAdd(p, d, 2.4 * r), _bdAdd(p, d, 3.6 * r)], [0.75 * r, 1.15 * r, 0.8 * r, 0.1 * r], 6, inShade(inMix(c, [0.16, 0.05, 0.03], 0.45), 0.9), IN_SILK);
-  for (const [i, x, up, back, long] of stem ? [[11, 0.34, 0.5, -0.8, 0.28], [2, -0.8, 0.5, 0.2, 0.22]] : [[14, 0.8, 0.42, -0.35, 0.3], [16, 0.75, -0.25, 0.5, 0.16], [4, -0.85, 0.3, 0.3, 0.2]]) {
+  for (const [i, x, up, back, long] of stem ? [[15, 0.34, 0.5, -0.8, 0.28], [3, -0.8, 0.5, 0.2, 0.22]] : [[14, 0.8, 0.42, -0.35, 0.3], [16, 0.75, -0.25, 0.5, 0.16], [4, -0.85, 0.3, 0.3, 0.2]]) {
     const a = pts[i], d = _inUnit([x, up, back]), r = Math.min(rs[i] * 0.62, q.r * 0.5), e = _bdAdd(_bdAdd(a, d, long * L), [0, 1, 0], 0.16 * long * L);
     inLimb(P, [a, _bdAdd(a, d, long * L * 0.5), e], [r, r * 0.8, r * 0.55], 6, inShade(c, 0.95), IN_MATT); bud(e, _inUnit(_inSub(e, a)), r * 0.62);
   }
