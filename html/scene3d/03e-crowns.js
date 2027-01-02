@@ -221,7 +221,8 @@ function _crownPlan(d, quality, p) {
   // in the yard comes with its own share and is drawn at its full height's (`tier` 1).
   const clear = d.clear * (row && row.tier ? _wdClamp((tier - 0.25) / 0.6, 0.15, 1) : needles ? 1 : Math.max(0, tier - 0.1) / 0.9)
     + (needles ? 0 : YOUNG_TREE.bare * young);
-  const outline = (row && row.tier && row.tier.shape) || null, env = crownOutline({ outline, form: d.form, base: clear });
+  const hb = !needles && window.woodyHabitFor ? woodyHabitFor(p) : null;                          // 22h-habit.js, a linden's own egg (V5.39)
+  const outline = (row && row.tier && row.tier.shape) || (hb && hb.shape) || null, env = crownOutline({ outline, form: d.form, base: clear });
   // The crown's shell: its side, band by band, and half its top.
   let area = 0;
   for (let i = 0; i < 24; i++) {

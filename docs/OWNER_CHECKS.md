@@ -1202,6 +1202,29 @@ Before and now, drawn without a graphics card, of made-up yards: [the picture](p
   - Wrong if: anything of it is another size or in another place, or its name has changed.
   - From: [V5.37](plans/V5.37-a-driveway.md) (F581)
 
+### The trees of an Edmonton street (V5.39)
+
+The trees a town plants most are drawn as themselves since V5.39, where each was an aspen or a White Spruce. Before and now, drawn
+without a graphics card, of a made-up street: [the picture](plans/V5.39/before-and-now.jpg). All eight stand round one house in
+[`walks/the-trees-of-the-street.perma.geojson`](walks/the-trees-of-the-street.perma.geojson): File → Open… → Browse…
+
+- [ ] **That yard → 3D window → 👁 Look → Reset view, which shows all of them at once → Season: May, then July, September and January. Then From the street.**
+  - Should see: on the left of the walk a tall ash on a heavy, forking trunk, a small crabapple, deep pink in May, and a blue spruce, blue beside everything green; behind the house a narrow larch; on the right a white crabapple, a linden like an egg on a stick, three thin columns at the corner of the house, and a pine, orange high on its trunk. In September gold, orange and, on the pink one, dark purple. In January bare trees, the ash with brown bunches, and the larch without its needles.
+  - Wrong if: two of them look like the same tree, the blue spruce is green, or the larch is green in January.
+  - From: [V5.39](plans/V5.39-the-trees-of-the-street.md) (F585)
+- [ ] **The same, July → ⚙ → Detail: Lifelike → 🚶 Walk → up to each trunk, and look up.**
+  - Should see: the ash's leaves of seven leaflets, the linden's small hearts with pale strips and cream stars among them, the aspen's round ones, the pine's long needles in pairs and the larch's in tufts; each bark its own.
+  - Wrong if: leaves hang clear of their twigs, a crown has a bald side or a hole through it, or leaves, bark or cones are the wrong size beside the person.
+  - From: [V5.39](plans/V5.39-the-trees-of-the-street.md) (F585)
+- [ ] **Your own street: a yard you scanned before (or Scan this area in Edmonton) → 3D window → From the street.** Then go outside and look.
+  - Should see: the boulevard trees as the ones that stand there. Nothing has to be scanned again.
+  - Wrong if: one is another kind than the real one. Right-click it on the map → *Tree details…* and say what its name is there, and what it really is.
+  - From: [V5.39](plans/V5.39-the-trees-of-the-street.md) (F585)
+- [ ] **That yard, if its street has many kinds of tree: does the 3D open and turn as quickly as it did?** Ctrl+Shift+F shows the frames a second.
+  - Should see: about what it was. Without a graphics card it opened two seconds later with eleven kinds of tree than with five.
+  - Wrong if: it stutters where it did not before. Say how many frames a second, and the Detail it was at.
+  - From: [V5.39](plans/V5.39-the-trees-of-the-street.md) (F585)
+
 ### The Fly door
 
 - [ ] **3D window → 🐝 Fly → look at where you start → fly at the house wall → press E.**

@@ -201,11 +201,12 @@ class ABranchEnd(unittest.TestCase):
 
     def test_the_rows_name_what_they_say_they_do(self):
         """Every row is for a species or a genus the catalogue has, or a fruit
-        tree of the yard (V5.21): a name spelt wrong is a row nobody reads."""
-        data = pathlib.Path(ROOT) / "data"
-        rows = (json.loads((data / "plants_master.json").read_text(encoding="utf-8"))
-                + json.loads((data / "fruit_trees.json").read_text(encoding="utf-8"))["trees"])
-        species = {" ".join(r["scientific_name"].split()[:2]).lower() for r in rows}
+        tree of the yard (V5.21) or a town tree (V5.39): a name spelt wrong is
+        a row nobody reads."""
+        from src.existing_trees import records
+        from src.scene_contract import _species_of
+        rows = json.loads((pathlib.Path(ROOT) / "data" / "plants_master.json").read_text(encoding="utf-8")) + list(records())
+        species = {_species_of(r) for r in rows}
         got = run_node(_builder() + "console.log(JSON.stringify([Object.keys(LEAF_BY_SPECIES), Object.keys(LEAF_BY_GENUS)]));")
         self.assertEqual([s for s in got[0] if s not in species], [])
         self.assertEqual([g for g in got[1] if g not in {s.split()[0] for s in species}], [])

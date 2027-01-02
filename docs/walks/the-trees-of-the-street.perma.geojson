@@ -1,0 +1,442 @@
+{
+  "type": "FeatureCollection",
+  "properties": {
+    "schema_version": "1.11",
+    "project_name": "The trees of an Edmonton street",
+    "created": "2027-01-02T03:03:57.296731",
+    "hardiness_zone": null,
+    "notes": "",
+    "site_config": {
+      "latitude": 53.5176206,
+      "longitude": -113.4750171,
+      "area_m2": null,
+      "hardiness_zone": null,
+      "soil_type": null,
+      "sun_exposure": null,
+      "wind_exposure": null,
+      "priorities": [],
+      "street_side": "south"
+    }
+  },
+  "features": [
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -113.4750171,
+              53.5176206
+            ],
+            [
+              -113.47430700309548,
+              53.5176206
+            ],
+            [
+              -113.47430700309548,
+              53.517899076464246
+            ],
+            [
+              -113.4750171,
+              53.517899076464246
+            ],
+            [
+              -113.4750171,
+              53.5176206
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "element_type": "property_boundary",
+        "boundary_id": "b_api_2a42ab5c",
+        "color": "green",
+        "show_lengths": true,
+        "show_area": true
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -113.47474514799401,
+              53.51777331289975
+            ],
+            [
+              -113.47454873821191,
+              53.51777331289975
+            ],
+            [
+              -113.47454873821191,
+              53.51786314401725
+            ],
+            [
+              -113.47474514799401,
+              53.51786314401725
+            ],
+            [
+              -113.47474514799401,
+              53.51777331289975
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "kind": "building",
+        "building": "house",
+        "height_m": 6.2,
+        "element_type": "canopy_footprint",
+        "shape_type": "Building",
+        "fill_color": "#8d6e63",
+        "stroke_color": "#5d4037",
+        "fill_opacity": 0.3,
+        "dash_array": "",
+        "cast_shade": true,
+        "shape_id": "shape_api_1",
+        "label": "",
+        "area_m2": 130.0,
+        "canopy_radius_m": 8.20058570273298
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -113.47465600816983,
+              53.5176206
+            ],
+            [
+              -113.47463787803609,
+              53.5176206
+            ],
+            [
+              -113.47463787803609,
+              53.51777241458858
+            ],
+            [
+              -113.47465600816983,
+              53.51777241458858
+            ],
+            [
+              -113.47465600816983,
+              53.5176206
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "kind": "path",
+        "surface": "flagstone",
+        "element_type": "custom_shape",
+        "shape_type": "Pathway",
+        "fill_color": "#8d6e63",
+        "stroke_color": "#5d4037",
+        "fill_opacity": 0.35,
+        "dash_array": "8 4",
+        "shape_id": "shape_api_2",
+        "label": "",
+        "area_m2": 20.3
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -113.4747391046161,
+              53.51775175343155
+            ],
+            [
+              -113.47466960577013,
+              53.51775175343155
+            ],
+            [
+              -113.47466960577013,
+              53.5177679230327
+            ],
+            [
+              -113.4747391046161,
+              53.5177679230327
+            ],
+            [
+              -113.4747391046161,
+              53.51775175343155
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "kind": "bed",
+        "now": "lawn",
+        "raised_cm": 0,
+        "covered": "wood_chips",
+        "element_type": "custom_shape",
+        "shape_type": "Garden Bed",
+        "fill_color": "#4caf50",
+        "stroke_color": "#2e7d32",
+        "fill_opacity": 0.25,
+        "dash_array": "",
+        "shape_id": "shape_api_3",
+        "label": "",
+        "area_m2": 8.3
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -113.47472701786027,
+          53.5177571432986
+        ]
+      },
+      "properties": {
+        "element_type": "plant",
+        "plant_id": 198,
+        "common_name": "Three Flowered Avens (Prairie Smoke, Old Man's Whiskers)",
+        "feature_id": "pf_6f48a9921c8c",
+        "quantity": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -113.47471342025997,
+          53.51776163485447
+        ]
+      },
+      "properties": {
+        "element_type": "plant",
+        "plant_id": 134,
+        "common_name": "Harebell",
+        "feature_id": "pf_996ea1ff1b0a",
+        "quantity": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -113.47469982265967,
+          53.517756244987424
+        ]
+      },
+      "properties": {
+        "element_type": "plant",
+        "plant_id": 34,
+        "common_name": "Blanketflower",
+        "feature_id": "pf_5394fb85b3be",
+        "quantity": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -113.4746847142149,
+          53.51776163485447
+        ]
+      },
+      "properties": {
+        "element_type": "plant",
+        "plant_id": 43,
+        "common_name": "Boreal Yarrow",
+        "feature_id": "pf_58f8df53c19d",
+        "quantity": 1
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -113.47492644933133,
+          53.51766102400288
+        ]
+      },
+      "properties": {
+        "element_type": "existing_tree",
+        "struct_id": "existing_tree",
+        "label": "Green Ash",
+        "height_m": 12.5,
+        "canopy_radius_m": 4.3,
+        "tree_foliage": "deciduous"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -113.47479651670625,
+          53.51766910880345
+        ]
+      },
+      "properties": {
+        "element_type": "existing_tree",
+        "struct_id": "existing_tree",
+        "label": "Crabapple",
+        "height_m": 4.6,
+        "canopy_radius_m": 2.2,
+        "tree_foliage": "deciduous"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -113.47454118398952,
+          53.5176709054258
+        ]
+      },
+      "properties": {
+        "element_type": "existing_tree",
+        "struct_id": "existing_tree",
+        "label": "Siberian Crabapple",
+        "height_m": 6.2,
+        "canopy_radius_m": 2.2,
+        "tree_foliage": "deciduous"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -113.47441276220891,
+          53.51766192231405
+        ]
+      },
+      "properties": {
+        "element_type": "existing_tree",
+        "struct_id": "existing_tree",
+        "label": "Littleleaf Linden",
+        "height_m": 9.5,
+        "canopy_radius_m": 3.4,
+        "tree_foliage": "deciduous"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -113.47494155777612,
+          53.517764329788
+        ]
+      },
+      "properties": {
+        "element_type": "existing_tree",
+        "struct_id": "existing_tree",
+        "label": "Colorado Spruce",
+        "height_m": 13.0,
+        "canopy_radius_m": 3.1,
+        "tree_foliage": "evergreen"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -113.47484184204059,
+          53.517841584549046
+        ]
+      },
+      "properties": {
+        "element_type": "existing_tree",
+        "struct_id": "existing_tree",
+        "label": "Siberian Larch",
+        "height_m": 16.0,
+        "canopy_radius_m": 3.2,
+        "tree_foliage": "deciduous"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -113.47438254531936,
+          53.51779127912325
+        ]
+      },
+      "properties": {
+        "element_type": "existing_tree",
+        "struct_id": "existing_tree",
+        "label": "Scots Pine",
+        "height_m": 13.5,
+        "canopy_radius_m": 3.8,
+        "tree_foliage": "evergreen"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -113.47450945625549,
+          53.5177319905857
+        ]
+      },
+      "properties": {
+        "element_type": "existing_tree",
+        "struct_id": "existing_tree",
+        "label": "Swedish Columnar Aspen",
+        "height_m": 9.5,
+        "canopy_radius_m": 0.9,
+        "tree_foliage": "deciduous"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -113.47450945625549,
+          53.517755346676246
+        ]
+      },
+      "properties": {
+        "element_type": "existing_tree",
+        "struct_id": "existing_tree",
+        "label": "Swedish Columnar Aspen",
+        "height_m": 10.0,
+        "canopy_radius_m": 0.95,
+        "tree_foliage": "deciduous"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -113.47450945625549,
+          53.5177787027668
+        ]
+      },
+      "properties": {
+        "element_type": "existing_tree",
+        "struct_id": "existing_tree",
+        "label": "Swedish Columnar Aspen",
+        "height_m": 9.0,
+        "canopy_radius_m": 0.9,
+        "tree_foliage": "deciduous"
+      }
+    }
+  ]
+}

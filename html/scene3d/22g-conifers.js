@@ -62,13 +62,14 @@
 // young, whatever it grows into; `whorl` over what share of a gap one whorl's
 // limbs leave, less for limbs in layers with the sky between them; `crest` how
 // much closer its side branches stand toward the top, where limbs are short and
-// a trunk showed through (a fir's steeple). `low`: the same for a juniper's
+// a trunk showed through (a fir's steeple); `stout` how thick a limb is for
+// its length, by a spruce's. `low`: the same for a juniper's
 // (`_wdLow`), with how many `limbs`, how high its `edge` stands to its middle,
 // how many lie along the ground (`skirt`), how steeply a limb sets out
 // (`rise`), how far its wood lies under its leaves (`sink`, metres), and the
 // share of a limb from the root that shows any (`wood`).
 
-const TIER_BASE = { whorl: 0.7, gap: 0.36, each: 5, low: -0.24, high: 0.85, sag: 0.09, lift: 0.17, bare: 0.08, wide: 0.36, side: 1.0, hang: 0.16, uneven: 0.34, flat: 0.7, up: 0.75, climb: 0.45, per: 2.2 };
+const TIER_BASE = { stout: 1, whorl: 0.7, gap: 0.36, each: 5, low: -0.24, high: 0.85, sag: 0.09, lift: 0.17, bare: 0.08, wide: 0.36, side: 1.0, hang: 0.16, uneven: 0.34, flat: 0.7, up: 0.75, climb: 0.45, per: 2.2 };
 const NEEDLE_BASE = {
   aspect: 0.7, stalk: 0, side: 0.022, angle: 0.85, taper: 0.8, sub: 0.03, plane: 0.45, climb: 0.15, least: 5, clump: 0.022,
   back: [1, 1, 1], flip: 0, gloss: 0.3, through: 0.22, open: 1, dark: 0.42, inner: 0.22, tint: [1.62, 1.36, 1.25],
@@ -125,6 +126,24 @@ const NEEDLE_BY_SPECIES = {
     dark: 0.5, inner: 0.32, winter: [1.05, 0.88, 0.62], aspect: 0.6, side: 0.02, angle: 0.62, taper: 0.6, sub: 0.013, plane: 0.8, climb: 0.25, clump: 0.016, through: 0.24, gloss: 0.2,
     needle: { borne: 'scale', long: 0.5, wide: 0.0012, per: 1900, stand: 0.36, sweep: 0, bow: 0, held: 1, new: 0.3 },
     twig: { col: '#8f9a72', old: '#8a6a4a', r: 0.0008, zig: 0.03 }, bud: { len: 0 } },
+  // V5.39, the three that are planted in town. Stiff and thick, all round an orange-tan twig and bent on toward its tip, powder
+  // blue at its newest, on level limbs in shelves from the lawn up with the dark between them (143549745, 119227370, 106777035).
+  'picea pungens': { aspect: 0.66, taper: 0.62, side: 0.036, angle: 0.84, plane: 0.62, climb: 0.2, sub: 0.046, clump: 0.042, tint: [1.8, 1.72, 1.74], inner: 0.2, gloss: 0.35,
+    needle: { wide: 0.0016, per: 1250, stand: 0.98, sweep: 0.3, bow: 0.28, new: 0.5 },
+    tier: { gap: 0.56, each: 7, low: -0.06, high: 0.72, sag: 0.06, lift: 0.06, bare: 0.06, wide: 0.42, hang: 0.08, uneven: 0.26, flat: 0.7, up: 0.8, whorl: 0.34, crest: 0.4, shape: [0.95, 1, 0.91, 0.79, 0.66, 0.52, 0.37, 0.21, 0.05] },
+    twig: { col: '#b87a4a', old: '#8a7058', r: 0.0021, zig: 0.01 }, bud: { len: 0.009, wid: 0.006, col: '#b07040' } },
+  // Pairs as long as a finger, stiff and twisted, grey-green with the blue of their wax; heavy limbs from low down, each
+  // ending in a cloud of its own with the sky between them, and a round top (116441667, 126862245, 116139232).
+  'pinus sylvestris': { tier: { stout: 1.8, gap: 0.95, each: 5, low: -0.05, high: 0.95, sag: 0.08, lift: 0.2, bare: 0.42, wide: 0.55, side: 0.95, hang: -0.15, uneven: 0.6, flat: 1.2, up: 0.5, per: 2.5, whorl: 0.75, cone: 1, shape: [0.78, 0.95, 1, 0.98, 0.93, 0.85, 0.72, 0.53, 0.22] },
+    aspect: 0.95, ring: { year: 0.14, many: 3, share: 0.84 }, angle: 0.9, plane: 1, climb: 0.55, clump: 0.036, open: 1, through: 0.2, gloss: 0.35, tint: [1.66, 1.64, 1.42],
+    needle: { borne: 'pair', long: 1.1, wide: 0.0014, per: 430, stand: 0.95, sweep: 0.2, bow: 0.3, held: 0.24, new: 0.3, vee: 0.3 },
+    twig: { col: '#a98a5c', old: '#8a6a50', r: 0.0028, zig: 0.02 }, bud: { len: 0.011, wid: 0.0045, col: '#9a5a3a' } },
+  // The Tamarack's kin, its needles longer by half and more to a spur, on straw-coloured twigs, its level limbs a little up at
+  // their ends: a broad open spire (35229675, 132499867, 69880822).
+  'larix sibirica': { tier: { gap: 0.5, each: 5, low: -0.06, high: 0.68, sag: 0.05, lift: 0.15, wide: 0.44, hang: 0.14, uneven: 0.4, flat: 1.0, up: 0.6, whorl: 0.45, crest: 0.3, shape: [0.9, 1, 0.93, 0.82, 0.69, 0.55, 0.4, 0.23, 0.06] },
+    aspect: 0.8, side: 0.055, angle: 1.0, taper: 0.7, sub: 0.066, plane: 0.7, climb: 0.05, clump: 0.045, open: 0.8, through: 0.3, gloss: 0.15, tint: [1.46, 1.28, 1.36],
+    needle: { borne: 'rosette', long: 1.25, wide: 0.001, per: 66, many: 26, stand: 0.9, sweep: 0.2, bow: 0.2, held: 1, new: 0 },
+    twig: { col: '#c9ab7c', old: '#7c6853', r: 0.0014, zig: 0.02 }, bud: { len: 0.003, wid: 0.003, col: '#5a4434' } },
 };
 
 const _NEEDLE_ROWS = new Map();
@@ -311,7 +330,7 @@ function _crTiers(G, trunks) {
     }
   }
   for (const q of limbs) {
-    q.r = (1 - 0.6 * few) * Math.max(0.004, Math.min(_crTaper(tr.r, q.y / tr.y1) * 0.5, 0.004 + 0.009 * q.l));
+    q.r = (1 - 0.6 * few) * Math.max(0.004, Math.min(_crTaper(tr.r, q.y / tr.y1) * 0.5, 0.004 + 0.009 * T.stout * q.l));
     if (G.joints) G.joints.push({ tr, t: q.y / tr.y1, a: q.a, r: q.r });
   }
   _crClothe(G, limbs, few ? Object.assign({}, T, { hang: T.hang * (1 - few) }) : T);

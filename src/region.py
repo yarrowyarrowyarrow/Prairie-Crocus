@@ -70,7 +70,7 @@ EXAMPLE_POLYGONS = {
 }
 EXAMPLE_POINTS = {
     "existing_tree": ("label", "height_m", "canopy_radius_m", "tree_foliage",
-                      "tree_species", "to_plant"),
+                      "tree_species", "tree_like", "to_plant"),
     "existing_building": ("label", "height_m", "canopy_radius_m"),
     # A pergola's and a cabana's width is asked for with their length (V5.21).
     "structure": ("struct_id", "name", "size_m", "width_m", "bearing_deg",

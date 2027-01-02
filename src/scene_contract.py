@@ -209,6 +209,7 @@ from src.project_store import plant_record_from_feature
 from src import scene_drives, scene_memo, scene_parts, scene_structures
 from src import yard_kinds
 from src.scene3d import first_summer, plant_3d_state
+from src.taxon_names import two_words
 
 SCENE_VERSION = 1
 
@@ -279,10 +280,10 @@ def _species_of(plant: dict) -> str:
     a flat petiole, the poplar's ovate and half again as long on a much broader
     tree — so the viewer needs the epithet to tell them apart. Cultivars are
     dropped deliberately: 'Goodland' and 'Norland' apples are the same tree to
-    a renderer.
+    a renderer. One that is another tree to look at (a purple chokecherry) says
+    so in its record (``drawn_species``), and a hybrid's ``x`` is no epithet.
     """
-    parts = (plant.get("scientific_name") or "").replace("'", " ").split()
-    return " ".join(parts[:2]).lower() if len(parts) >= 2 else ""
+    return two_words(plant.get("drawn_species") or plant.get("scientific_name") or "")
 
 def still_there(plant_id, lat, lng, share: float) -> bool:
     """Whether this one plant of a short-lived kind still stands when ``share``

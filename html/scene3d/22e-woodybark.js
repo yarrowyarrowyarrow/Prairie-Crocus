@@ -436,6 +436,79 @@ const WOODY_BARKS = {
       { sheet: 'furrow', from: [0.045, 0.110], face: ['#9b9084', '#756b60'], under: '#7c6652', mark: '#2b241e' },
     ],
   },
+  // V5.39, the town's. 137954140 and 10908474 (close ridges, ash grey, that part and join in a net of narrow diamonds), 6944975
+  // (a stout grey-brown twig).
+  'fraxinus pennsylvanica': {
+    lift: 1.3,
+    twig: ['#8d8271', 0.0048, 0.0110],
+    looks: [
+      { sheet: 'smooth', face: ['#98907f', '#787062'], under: '#a69c8a', mark: '#463e35' },
+      { sheet: 'ridge', from: [0.032, 0.080], grow: 0.55, face: ['#a19b91', '#756d64'], under: '#6b5a4c', mark: '#2a241f' },
+    ],
+  },
+  // 35912104 (an old bole, thin grey scales with rust beneath), 96865534 (an orange-tan twig).
+  'picea pungens': {
+    lift: 1.3,
+    twig: ['#a07652', 0.0028, 0.0080],
+    looks: [
+      { sheet: 'smooth', face: ['#8d8076', '#6f645c'], under: '#a38a76', mark: '#453a31' },
+      { sheet: 'plates', from: [0.035, 0.080], face: ['#928a83', '#716860'], under: '#97705a', mark: '#372f29' },
+    ],
+  },
+  // 116139189 and 114954203: bright orange in thin flakes up the trunk and along the limbs, and at the foot grey-brown in deep plates.
+  'pinus sylvestris': {
+    lift: 1.3,
+    twig: ['#a98a5c', 0.0050, 0.0120],
+    looks: [
+      { sheet: 'strips', face: ['#c99a72', '#a97a55'], under: '#dcae86', mark: '#6b4a35' },
+    ],
+    foot: { sheet: 'plates', from: [0.050, 0.100], up: 5.5, face: ['#8f8073', '#6a5b50'], under: '#a86a48', mark: '#31261f' },
+  },
+  // 13250424 (grey-brown scales, rosy beneath), 69880822 (straw-coloured twigs).
+  'larix sibirica': {
+    lift: 1.3,
+    twig: ['#c6a777', 0.0035, 0.0090],
+    looks: [
+      { sheet: 'smooth', face: ['#98866f', '#7b6a59'], under: '#ad957a', mark: '#4a3d32' },
+      { sheet: 'plates', from: [0.035, 0.080], face: ['#948478', '#70625a'], under: '#a8735c', mark: '#382d27' },
+    ],
+  },
+  // 125859274 (orange-brown, grey flakes and lines of pale pores on it), 76450936 (a wine-red twig).
+  'malus adstringens': {
+    lift: 1.28,
+    twig: ['#67403d', 0.0026, 0.0062],
+    looks: [
+      { sheet: 'smooth', face: ['#91817a', '#73645e'], under: '#a08c80', mark: '#433633' },
+      { sheet: 'plates', from: [0.030, 0.070], grow: 0.5, face: ['#90847b', '#766860'], under: '#8c6c58', mark: '#53463f' },
+    ],
+  },
+  'malus baccata': {
+    lift: 1.28,
+    twig: ['#7c5743', 0.0026, 0.0062],
+    looks: [
+      { sheet: 'smooth', face: ['#9a8570', '#7d6957'], under: '#ab8d70', mark: '#4c3f34' },
+      { sheet: 'plates', from: [0.030, 0.070], grow: 0.5, face: ['#988775', '#7e6b5b'], under: '#a27550', mark: '#55463b' },
+    ],
+  },
+  // 9947162 (a young bole, smooth and lead grey); an old one's long narrow ridges are from its kin: no photograph here is of one near.
+  'tilia cordata': {
+    lift: 1.3,
+    twig: ['#7c5245', 0.0030, 0.0080],
+    looks: [
+      { sheet: 'smooth', face: ['#8b8a85', '#6e6c68'], under: '#9b968c', mark: '#433f3b' },
+      { sheet: 'ridge', from: [0.055, 0.125], grow: 0.6, face: ['#96928b', '#6d6963'], under: '#6a5b4f', mark: '#2b2723' },
+    ],
+  },
+  // 95627296 and 113524318 (green-grey to cream, dark pores and scars), 69006241 (a grey one).
+  'populus tremula': {
+    lift: 1.32,
+    twig: ['#8b7a64', 0.0045, 0.0120],
+    looks: [
+      { sheet: 'smooth', face: ['#bcbda9', '#9a9c88'], under: '#c4c3b0', mark: '#3a3933' },
+      { sheet: 'aspen', from: [0.022, 0.050], face: ['#cccdbc', '#a9ab97'], under: '#7d7767', mark: '#2b2925' },
+    ],
+    brow: '#3a3731',
+  },
   // 50770905 (stems smooth and grey, paler where lichen is on them), 261281036 and 389907835 (dark red shoots).
   'acer glabrum': {
     lift: 1.25,

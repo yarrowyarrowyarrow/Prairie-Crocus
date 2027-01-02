@@ -40,6 +40,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
 
+from src.taxon_names import two_words  # noqa: E402
 from tests._support import run_node, skip_without_node, slow  # noqa: E402
 from tests.test_hand_models import _STUBS  # noqa: E402  (the layer evaluates under the herbs' own stubs)
 
@@ -144,7 +145,7 @@ def _catalogue():
     """Every body the layer may draw: the catalogue's plants and an orchard's trees (V5.21)."""
     import model_references as mr
     rows = mr.rows_by_name().values()
-    return {" ".join(r["scientific_name"].replace("'", " ").split()[:2]).lower(): r for r in rows}
+    return {two_words(r["scientific_name"]): r for r in rows}
 
 
 def _months(row):
@@ -613,8 +614,13 @@ console.log(JSON.stringify(out));
         """The owner, of the plants that carry male and female apart: *"get
         both sexes made and mix them"*. Whatever a willow's or a poplar's year,
         her seed is hers alone, and it comes after her flowers."""
-        two = {name.rsplit("|", 1)[0] for name in self.got if name.endswith("|male")}
+        males = {name.rsplit("|", 1)[0] for name in self.got if name.endswith("|male")}
+        # (A garden's own tree may be one male many times over: the Swedish Columnar Aspen, V5.39.)
+        two = {name for name in males if f"{name}|female" in self.got}
         self.assertTrue(two, "no model with two sexes")
+        for name in males:
+            for look in ("leafy", "bare"):
+                self.assertFalse({"green", "turn", "fruit", "held"} & set(self.got[f"{name}|male"][look]), name)
         for key in {name.split("|")[0] for name in two}:
             # Her seed may be a part of its own, as a Manitoba Maple's keys are (V5.17).
             hers = [row for name, row in self.got.items() if name.startswith(f"{key}|") and name.endswith("|female")]
@@ -630,7 +636,6 @@ console.log(JSON.stringify(out));
             with self.subTest(name):
                 male, female = self.got[f"{name}|male"], self.got[f"{name}|female"]
                 for look in ("leafy", "bare"):
-                    self.assertFalse({"green", "turn", "fruit", "held"} & set(male[look]))
                     # In flower they are out together.
                     for k in range(1, 13):
                         if _within(k, months["bloom_start"], months["bloom_end"]):
@@ -1007,7 +1012,7 @@ class TheTools(unittest.TestCase):
         """V5.02: fourteen numbers written from memory were nobody's, and the
         next reader would have looked for them in vain."""
         found = {}
-        for name in ("photo_candidates", "fruit_tree_photos"):      # the second an orchard's trees, V5.21
+        for name in ("photo_candidates", "fruit_tree_photos", "town_tree_photos"):      # an orchard's trees, V5.21; a street's, V5.39
             found.update(json.loads((pathlib.Path(ROOT) / "data" / "fetched" / f"{name}.json").read_text(encoding="utf-8")))
         for name in list(found):                   # the viewer knows a variety's model by its two-word name (V5.24)
             found.setdefault(" ".join(name.split()[:2]), found[name])
@@ -1019,7 +1024,7 @@ class TheTools(unittest.TestCase):
                 self.assertEqual([n for n in row["refs"] if n not in have], [])
 
     def test_every_model_has_a_row_and_every_row_a_model(self):
-        have = {" ".join(sci.split()[:2]).lower() for sci in self.plan}
+        have = {two_words(sci) for sci in self.plan}
         self.assertEqual(have, set(_models()), "tools/hand_models/woody_shots.json: a row with the model")
 
     def test_a_row_asks_only_for_views_there_are(self):
@@ -1158,7 +1163,7 @@ LYING = {"how": "along", "back": 1, "share": 0.3, "most": 300}
 
 
 def _key(sci):
-    return " ".join(sci.split()[:2]).lower()
+    return two_words(sci)
 
 
 def _scenes():

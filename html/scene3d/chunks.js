@@ -445,6 +445,7 @@ window.SCENE3D_CHUNKS = [
   'scene3d/22zd-woodland.js',  // V5.18: the Thimbleberry's, the Fragrant Sumac's and the Creeping Oregon Grape's flowers and fruit
   'scene3d/22ze-mountain.js',  // V5.18: the Western Mountain Ash's domes and berries, the Alder-leaved Buckthorn's stars and berries, the Birch-leaved Spirea's flat heads, the False Box's small red flowers
   'scene3d/22zf-drybrush.js',  // V5.19: the Rabbitbrush's and the Broomweed's flat tops of small heads, and the Winterfat's wands of cotton
+  'scene3d/22zg-linden.js',  // V5.39: the Littleleaf Linden's pale bracts, its stars in July and its nutlets
   // V2.90: the pond (F175) — floating leaves on a pond's water, submerged
   // plants showing what reaches the surface, broad leaves on stalks.
   'scene3d/23-pond.js',

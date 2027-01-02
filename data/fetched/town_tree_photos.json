@@ -1,0 +1,666 @@
+{
+ "Fraxinus pennsylvanica": {
+  "found": true,
+  "fetched": "2027-01-02",
+  "note": "looked at, never copied: what the tree's model in the 3D preview was read from (V5.39)",
+  "groups": {
+   "whole": [
+    {
+     "photo": 6944973,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/6944973/medium.jpeg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/6944973/small.jpeg",
+     "license": "cc-by-nc",
+     "observer": 439308
+    },
+    {
+     "photo": 134159425,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/134159425/medium.jpeg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/134159425/small.jpeg",
+     "license": "cc-by-nc",
+     "observer": 1936091
+    },
+    {
+     "photo": 51819513,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/51819513/medium.jpeg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/51819513/small.jpeg",
+     "license": "cc-by-nc",
+     "observer": 1442888
+    },
+    {
+     "photo": 82539592,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/82539592/medium.jpg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/82539592/small.jpg",
+     "license": "cc-by-nc",
+     "observer": 3283528
+    }
+   ],
+   "leaf": [
+    {
+     "photo": 140307032,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/140307032/medium.jpeg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/140307032/small.jpeg",
+     "license": "cc-by-nc",
+     "observer": 1936091
+    },
+    {
+     "photo": 85870746,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/85870746/medium.jpeg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/85870746/small.jpeg",
+     "license": "cc-by-nc",
+     "observer": 1936091
+    },
+    {
+     "photo": 137954140,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/137954140/medium.jpg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/137954140/small.jpg",
+     "license": "cc-by-nc",
+     "observer": 3469018
+    },
+    {
+     "photo": 97958336,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/97958336/medium.jpeg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/97958336/small.jpeg",
+     "license": "cc-by-nc",
+     "observer": 1936091
+    }
+   ],
+   "flower": [
+    {
+     "photo": 72545776,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/72545776/medium.jpeg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/72545776/small.jpeg",
+     "license": "cc-by-nc",
+     "observer": 1936091
+    },
+    {
+     "photo": 10455959,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/10455959/medium.jpg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/10455959/small.jpg",
+     "license": "cc-by-nc",
+     "observer": 439308
+    },
+    {
+     "photo": 10455964,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/10455964/medium.jpg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/10455964/small.jpg",
+     "license": "cc-by-nc",
+     "observer": 439308
+    }
+   ],
+   "fruit": [
+    {
+     "photo": 140036696,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/140036696/medium.jpeg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/140036696/small.jpeg",
+     "license": "cc-by-nc",
+     "observer": 1936091
+    },
+    {
+     "photo": 112736793,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/112736793/medium.jpeg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/112736793/small.jpeg",
+     "license": "cc-by-nc",
+     "observer": 1936091
+    },
+    {
+     "photo": 111747773,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/111747773/medium.jpeg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/111747773/small.jpeg",
+     "license": "cc-by-nc",
+     "observer": 1936091
+    },
+    {
+     "photo": 61578750,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/61578750/medium.jpeg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/61578750/small.jpeg",
+     "license": "cc-by-nc",
+     "observer": 1936091
+    },
+    {
+     "photo": 111825615,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/111825615/medium.jpeg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/111825615/small.jpeg",
+     "license": "cc-by-nc",
+     "observer": 1936091
+    }
+   ],
+   "winter": [
+    {
+     "photo": 6944975,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/6944975/medium.jpeg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/6944975/small.jpeg",
+     "license": "cc-by-nc",
+     "observer": 439308
+    }
+   ]
+  }
+ },
+ "Picea pungens": {
+  "found": true,
+  "fetched": "2027-01-02",
+  "note": "looked at, never copied: what the tree's model in the 3D preview was read from (V5.39)",
+  "groups": {
+   "whole": [
+    {
+     "photo": 106777035,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/106777035/medium.jpeg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/106777035/small.jpeg",
+     "license": "cc-by-nc",
+     "observer": 3236983
+    },
+    {
+     "photo": 143549745,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/143549745/medium.jpeg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/143549745/small.jpeg",
+     "license": "cc-by-nc",
+     "observer": 4363567
+    },
+    {
+     "photo": 119227370,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/119227370/medium.jpg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/119227370/small.jpg",
+     "license": "cc-by-nc",
+     "observer": 3958511
+    }
+   ],
+   "leaf": [
+    {
+     "photo": 105695054,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/105695054/medium.jpeg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/105695054/small.jpeg",
+     "license": "cc-by-nc",
+     "observer": 1936091
+    },
+    {
+     "photo": 70831032,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/70831032/medium.jpg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/70831032/small.jpg",
+     "license": "cc-by-nc",
+     "observer": 2524624
+    }
+   ],
+   "fruit": [
+    {
+     "photo": 96865534,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/96865534/medium.jpg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/96865534/small.jpg",
+     "license": "cc-by-nc",
+     "observer": 3585537
+    }
+   ]
+  }
+ },
+ "Malus x adstringens": {
+  "found": true,
+  "fetched": "2027-01-02",
+  "note": "looked at, never copied: what the tree's model in the 3D preview was read from (V5.39)",
+  "groups": {
+   "whole": [
+    {
+     "photo": 39851763,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/39851763/medium.jpg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/39851763/small.jpg",
+     "license": "cc-by-nc",
+     "observer": 1786191
+    },
+    {
+     "photo": 91683144,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/91683144/medium.jpeg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/91683144/small.jpeg",
+     "license": "cc-by-nc",
+     "observer": 3487784
+    },
+    {
+     "photo": 91683130,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/91683130/medium.jpeg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/91683130/small.jpeg",
+     "license": "cc-by-nc",
+     "observer": 3487784
+    }
+   ],
+   "leaf": [
+    {
+     "photo": 76450936,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/76450936/medium.jpg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/76450936/small.jpg",
+     "license": "cc-by-nc",
+     "observer": 246110
+    }
+   ],
+   "flower": [
+    {
+     "photo": 45053785,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/45053785/medium.jpeg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/45053785/small.jpeg",
+     "license": "cc-by-nc",
+     "observer": 1992153
+    },
+    {
+     "photo": 75386731,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/75386731/medium.jpg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/75386731/small.jpg",
+     "license": "cc-by-nc",
+     "observer": 3069712
+    }
+   ],
+   "fruit": [
+    {
+     "photo": 9671932,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/9671932/medium.jpeg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/9671932/small.jpeg",
+     "license": "cc-by-nc",
+     "observer": 439308
+    },
+    {
+     "photo": 47440527,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/47440527/medium.jpg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/47440527/small.jpg",
+     "license": "cc-by-nc",
+     "observer": 1834340
+    }
+   ]
+  }
+ },
+ "Malus baccata": {
+  "found": true,
+  "fetched": "2027-01-02",
+  "note": "looked at, never copied: what the tree's model in the 3D preview was read from (V5.39)",
+  "groups": {
+   "whole": [
+    {
+     "photo": 131625556,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/131625556/medium.jpg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/131625556/small.jpg",
+     "license": "cc-by-nc",
+     "observer": 2025102
+    },
+    {
+     "photo": 130177903,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/130177903/medium.jpg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/130177903/small.jpg",
+     "license": "cc-by-nc",
+     "observer": 1786191
+    },
+    {
+     "photo": 75842764,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/75842764/medium.jpg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/75842764/small.jpg",
+     "license": "cc-by-nc",
+     "observer": 2067344
+    },
+    {
+     "photo": 98464117,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/98464117/medium.jpg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/98464117/small.jpg",
+     "license": "cc-by-nc",
+     "observer": 3596021
+    }
+   ],
+   "leaf": [
+    {
+     "photo": 9947911,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/9947911/medium.jpeg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/9947911/small.jpeg",
+     "license": "cc-by-nc",
+     "observer": 439308
+    }
+   ],
+   "flower": [
+    {
+     "photo": 74598083,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/74598083/medium.jpg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/74598083/small.jpg",
+     "license": "cc-by-nc",
+     "observer": 2653449
+    },
+    {
+     "photo": 76816519,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/76816519/medium.jpeg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/76816519/small.jpeg",
+     "license": "cc-by-nc",
+     "observer": 1087911
+    },
+    {
+     "photo": 125859274,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/125859274/medium.jpeg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/125859274/small.jpeg",
+     "license": "cc-by-nc",
+     "observer": 1087911
+    }
+   ],
+   "fruit": [
+    {
+     "photo": 89328503,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/89328503/medium.jpeg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/89328503/small.jpeg",
+     "license": "cc-by-nc",
+     "observer": 3167007
+    }
+   ]
+  }
+ },
+ "Tilia cordata": {
+  "found": true,
+  "fetched": "2027-01-02",
+  "note": "looked at, never copied: what the tree's model in the 3D preview was read from (V5.39)",
+  "groups": {
+   "whole": [
+    {
+     "photo": 1133152,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/1133152/medium.jpg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/1133152/small.jpg",
+     "license": "cc-by-nc",
+     "observer": 52399
+    },
+    {
+     "photo": 10789312,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/10789312/medium.jpg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/10789312/small.jpg",
+     "license": "cc-by-nc",
+     "observer": 648259
+    },
+    {
+     "photo": 130587532,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/130587532/medium.jpeg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/130587532/small.jpeg",
+     "license": "cc-by-nc",
+     "observer": 1398748
+    },
+    {
+     "photo": 1151706,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/1151706/medium.jpg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/1151706/small.jpg",
+     "license": "cc-by-nc",
+     "observer": 52893
+    },
+    {
+     "photo": 139616762,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/139616762/medium.jpg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/139616762/small.jpg",
+     "license": "cc-by-nc",
+     "observer": 2524624
+    }
+   ],
+   "leaf": [
+    {
+     "photo": 9945616,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/9945616/medium.jpeg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/9945616/small.jpeg",
+     "license": "cc-by-nc",
+     "observer": 439308
+    },
+    {
+     "photo": 9947139,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/9947139/medium.jpeg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/9947139/small.jpeg",
+     "license": "cc-by-nc",
+     "observer": 439308
+    }
+   ],
+   "flower": [
+    {
+     "photo": 43472948,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/43472948/medium.jpeg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/43472948/small.jpeg",
+     "license": "cc-by-nc",
+     "observer": 1620326
+    },
+    {
+     "photo": 97962373,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/97962373/medium.jpeg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/97962373/small.jpeg",
+     "license": "cc-by-nc",
+     "observer": 255040
+    },
+    {
+     "photo": 46931082,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/46931082/medium.jpeg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/46931082/small.jpeg",
+     "license": "cc-by-nc",
+     "observer": 446096
+    }
+   ],
+   "fruit": [
+    {
+     "photo": 7259814,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/7259814/medium.jpeg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/7259814/small.jpeg",
+     "license": "cc-by-nc",
+     "observer": 439308
+    },
+    {
+     "photo": 2437310,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/2437310/medium.JPG",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/2437310/small.JPG",
+     "license": "cc-by-nc",
+     "observer": 133389
+    }
+   ],
+   "winter": [
+    {
+     "photo": 7259819,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/7259819/medium.jpeg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/7259819/small.jpeg",
+     "license": "cc-by-nc",
+     "observer": 439308
+    },
+    {
+     "photo": 7259805,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/7259805/medium.jpeg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/7259805/small.jpeg",
+     "license": "cc-by-nc",
+     "observer": 439308
+    },
+    {
+     "photo": 7524557,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/7524557/medium.jpeg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/7524557/small.jpeg",
+     "license": "cc-by-nc",
+     "observer": 439308
+    }
+   ]
+  }
+ },
+ "Pinus sylvestris": {
+  "found": true,
+  "fetched": "2027-01-02",
+  "note": "looked at, never copied: what the tree's model in the 3D preview was read from (V5.39)",
+  "groups": {
+   "whole": [
+    {
+     "photo": 116441667,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/116441667/medium.jpg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/116441667/small.jpg",
+     "license": "cc-by-nc",
+     "observer": 4117787
+    },
+    {
+     "photo": 126862245,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/126862245/medium.jpeg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/126862245/small.jpeg",
+     "license": "cc-by-nc-nd",
+     "observer": 4364030
+    },
+    {
+     "photo": 116139232,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/116139232/medium.jpeg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/116139232/small.jpeg",
+     "license": "cc-by-nc",
+     "observer": 3905765
+    }
+   ],
+   "leaf": [
+    {
+     "photo": 121412824,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/121412824/medium.jpeg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/121412824/small.jpeg",
+     "license": "cc-by-nc",
+     "observer": 1936091
+    },
+    {
+     "photo": 116139189,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/116139189/medium.jpeg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/116139189/small.jpeg",
+     "license": "cc-by-nc",
+     "observer": 3905765
+    }
+   ],
+   "fruit": [
+    {
+     "photo": 136508288,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/136508288/medium.jpeg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/136508288/small.jpeg",
+     "license": "cc-by-nc",
+     "observer": 4582017
+    }
+   ]
+  }
+ },
+ "Larix sibirica": {
+  "found": true,
+  "fetched": "2027-01-02",
+  "note": "looked at, never copied: what the tree's model in the 3D preview was read from (V5.39)",
+  "groups": {
+   "whole": [
+    {
+     "photo": 35229675,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/35229675/medium.jpeg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/35229675/small.jpeg",
+     "license": "cc-by-nc",
+     "observer": 608898
+    },
+    {
+     "photo": 132499867,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/132499867/medium.jpeg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/132499867/small.jpeg",
+     "license": "cc-by",
+     "observer": 1761104
+    },
+    {
+     "photo": 90010595,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/90010595/medium.jpeg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/90010595/small.jpeg",
+     "license": "cc-by-nc",
+     "observer": 825722
+    }
+   ],
+   "leaf": [
+    {
+     "photo": 121048909,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/121048909/medium.jpg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/121048909/small.jpg",
+     "license": "cc-by-nc",
+     "observer": 4226090
+    },
+    {
+     "photo": 26156360,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/26156360/medium.jpg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/26156360/small.jpg",
+     "license": "cc-by",
+     "observer": 542836
+    }
+   ],
+   "fruit": [
+    {
+     "photo": 69880822,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/69880822/medium.jpeg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/69880822/small.jpeg",
+     "license": "cc-by-nc",
+     "observer": 1674726
+    }
+   ]
+  }
+ },
+ "Populus tremula": {
+  "found": true,
+  "fetched": "2027-01-02",
+  "note": "looked at, never copied: what the tree's model in the 3D preview was read from (V5.39)",
+  "groups": {
+   "whole": [
+    {
+     "photo": 92603451,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/92603451/medium.jpeg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/92603451/small.jpeg",
+     "license": "cc-by-nc",
+     "observer": 1526735
+    },
+    {
+     "photo": 41493024,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/41493024/medium.jpg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/41493024/small.jpg",
+     "license": "cc-by-nc",
+     "observer": 1831260
+    },
+    {
+     "photo": 71523421,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/71523421/medium.jpg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/71523421/small.jpg",
+     "license": "cc-by-nc",
+     "observer": 2284779
+    },
+    {
+     "photo": 69006218,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/69006218/medium.jpeg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/69006218/small.jpeg",
+     "license": "cc-by-nc",
+     "observer": 2715035
+    }
+   ],
+   "leaf": [
+    {
+     "photo": 41198295,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/41198295/medium.jpg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/41198295/small.jpg",
+     "license": "cc-by-nc",
+     "observer": 1816656
+    },
+    {
+     "photo": 85167686,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/85167686/medium.jpeg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/85167686/small.jpeg",
+     "license": "cc-by-nc",
+     "observer": 3350007
+    },
+    {
+     "photo": 90002131,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/90002131/medium.jpeg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/90002131/small.jpeg",
+     "license": "cc-by-nc",
+     "observer": 745026
+    },
+    {
+     "photo": 41493005,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/41493005/medium.jpg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/41493005/small.jpg",
+     "license": "cc-by-nc",
+     "observer": 1831260
+    },
+    {
+     "photo": 41198335,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/41198335/medium.jpg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/41198335/small.jpg",
+     "license": "cc-by-nc",
+     "observer": 1816656
+    }
+   ],
+   "fall": [
+    {
+     "photo": 97396390,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/97396390/medium.jpg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/97396390/small.jpg",
+     "license": "cc-by-nc",
+     "observer": 3536664
+    }
+   ],
+   "bark": [
+    {
+     "photo": 113524318,
+     "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/113524318/medium.jpeg",
+     "thumb": "https://inaturalist-open-data.s3.amazonaws.com/photos/113524318/small.jpeg",
+     "license": "cc-by-nc",
+     "observer": 3950716
+    }
+   ]
+  }
+ }
+}

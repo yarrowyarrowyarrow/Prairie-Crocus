@@ -12,17 +12,19 @@ every unknown one as a spruce. The scan now reads the canopy-height map in
 installed copies (``canopy_tiff``); this module is the other half, the person's
 word:
 
-* **What it is**, one list: *Not sure*, *A conifer*, *A broadleaf tree*, or one
-  of the catalogue's trees by name. A named tree sets conifer or broadleaf from
-  the catalogue, so the shade (a conifer shades all year), the map's colour and
-  the 3D follow from one answer. Stored as ``tree_foliage`` (as since V2.13)
-  and ``tree_species``, the scientific name (ids change with a reseed).
+* **What it is**, one list: *Not sure*, *A conifer*, *A broadleaf tree*, or a
+  tree by name: the catalogue's, the fruit trees and, since V5.39, the trees
+  people plant in town (``src/town_trees.py``). A named tree sets conifer or
+  broadleaf from its record, so the shade (a conifer shades all year), the map's
+  colour and the 3D follow from one answer. Stored as ``tree_foliage`` (as since
+  V2.13) and ``tree_species``, the scientific name (ids change with a reseed).
 * **Its height**, which the canopy-height map measures to about 3 m.
 
 How it is drawn in 3D (``scene_contract``'s ``_existing_tree``): a named tree with its species' own
-crown (``tree_habit``, V3.50) at the measured height and width; a conifer or a
-broadleaf tree with a **stand-in's** crown, White Spruce or Trembling Aspen,
-and its card says so; a tree nobody has said as **neither**, a plain rounded
+crown (``tree_habit``, V3.50) at the measured height and width; one whose own
+kind has no crown here as the kind **nearest** to it (``tree_like``, V5.39); a
+conifer or a broadleaf tree with a **stand-in's** crown, White Spruce or
+Trembling Aspen, and its card says so; a tree nobody has said as **neither**, a plain rounded
 crown in a neutral colour that keeps its leaves all year, which is what the
 shade model assumes of it (year-round shade), and its card says to tell the app
 what it is. Until V3.81 an unknown tree was drawn as a spruce.
@@ -38,9 +40,9 @@ from __future__ import annotations
 import math
 from typing import Optional
 
-from src import fruit_trees
+from src import fruit_trees, town_trees
 
-#: The list's first three answers; the rest are catalogue trees by name.
+#: The list's first three answers; the rest are trees by name.
 NOT_SURE = ""
 CONIFER = "conifer"
 BROADLEAF = "broadleaf"
@@ -89,12 +91,20 @@ def catalogue_trees() -> list:
     return [(r[0], r[1], (r[2] or "").lower()) for r in rows if r[0]]
 
 
+def records() -> tuple:
+    """The trees a yard can hold that are in no catalogue of native plants, as
+    catalogue rows: the fruit trees and the trees people plant in town."""
+    return tuple(fruit_trees.trees()) + town_trees.trees()
+
+
 def named_trees(trees: Optional[list] = None) -> list:
-    """Every tree a yard's may be said to be: the catalogue's (``trees``, or
-    read here), then the fruit trees, which are in no catalogue of native
-    plants (V5.21, F527). A scan's own match is the catalogue's alone."""
-    return ((catalogue_trees() if trees is None else list(trees))
-            + fruit_trees.catalogue())
+    """Every tree a yard's may be said to be, by name: the catalogue's
+    (``trees``, or read here), the fruit trees (V5.21, F527) and the trees
+    people plant in town (V5.39, F585), which are in no catalogue of native
+    plants."""
+    return sorted((catalogue_trees() if trees is None else list(trees))
+                  + fruit_trees.catalogue() + town_trees.catalogue(),
+                  key=lambda t: t[1].lower())
 
 
 def choices(trees: Optional[list] = None) -> list:
@@ -105,9 +115,11 @@ def choices(trees: Optional[list] = None) -> list:
 
 
 def choice_of(props: dict) -> str:
-    """The list's value for a tree as stored."""
-    if props.get("tree_species"):
-        return props["tree_species"]
+    """The list's value for a tree as stored: the kind it is said to be, or
+    the one its label names."""
+    sci, how = drawn_as(props)
+    if how == "named":
+        return sci
     fol = (props.get("tree_foliage") or "").lower()
     return {"evergreen": CONIFER, "deciduous": BROADLEAF}.get(fol, NOT_SURE)
 
@@ -122,20 +134,23 @@ def apply_choice(props: dict, choice: str, *, height_m: Optional[float] = None,
     Returns whether anything changed."""
     before = dict(props)
     if choice in _FOLIAGE_OF:
-        props.pop("tree_species", None)
-        fol = _FOLIAGE_OF[choice]
-        if fol:
-            props["tree_foliage"] = fol
-        else:
-            props.pop("tree_foliage", None)
-        if before.get("tree_species"):
-            props["label"] = PLAIN_LABEL
+        if choice != choice_of(before):
+            how = drawn_as(before)[1]
+            for key in ("tree_species", "tree_like", "tree_foliage"):
+                props.pop(key, None)
+            if _FOLIAGE_OF[choice]:
+                props["tree_foliage"] = _FOLIAGE_OF[choice]
+            if how == "named" or (how == "kin" and (
+                    choice == NOT_SURE or drawn_as(props)[1] != "kin")):
+                props["label"] = PLAIN_LABEL       # it named a tree this is not
     else:
         found = next((t for t in named_trees(trees) if t[0] == choice), None)
         if found is None:
             return False
+        if town_trees.by_label(props.get("label")) != (found[0], "named"):
+            props["label"] = found[1]          # (one that says so already stays)
         props["tree_species"] = found[0]
-        props["label"] = found[1]
+        props.pop("tree_like", None)
         if found[2] in ("evergreen", "deciduous"):
             props["tree_foliage"] = found[2]
     if props.get(fruit_trees.MARK) and fruit_trees.to_plant(props) is None:
@@ -262,23 +277,42 @@ def plain_look(foliage: str, x: float, y: float, height_m: float,
 
 def drawn_as(props: dict) -> tuple:
     """``(scientific_name or None, how)``: the species whose crown draws this
-    tree, and ``"named"``, ``"stand_in"`` or ``"unknown"``."""
+    tree, and ``"named"``, ``"kin"`` (the nearest to a kind with none of its
+    own), ``"stand_in"`` or ``"unknown"``. One named in words alone, scanned
+    before V5.39 or labelled by hand, goes by its label."""
     if props.get("tree_species"):
         return props["tree_species"], "named"
+    if props.get("tree_like"):
+        return props["tree_like"], "kin"
     fol = (props.get("tree_foliage") or "").lower()
+    said = town_trees.by_label(props.get("label"), fol)
+    if said:
+        return said
     if fol in STAND_INS:
         return STAND_INS[fol], "stand_in"
     return None, "unknown"
 
 
+def name_of(scientific_name: str) -> str:
+    """What a tree is called in the list, by its scientific name."""
+    for sci, name, _foliage in town_trees.catalogue() + fruit_trees.catalogue():
+        if sci == scientific_name:
+            return name
+    return (plant_by_name(scientific_name) or {}).get(
+        "common_name") or scientific_name
+
+
 def drawn_words(props: dict) -> str:
     """How the tree is drawn in 3D, in a sentence (the form says it)."""
-    _sci, how = drawn_as(props)
+    sci, how = drawn_as(props)
     if fruit_trees.to_plant(props):
         return ("One to plant: the height and the crown are its size when it "
                 "is grown, and in 3D it starts small.")
     if how == "named":
         return "In 3D it is drawn as its kind, at the height given here."
+    if how == "kin":
+        return (f"In 3D it is drawn as the nearest kind the app knows, "
+                f"{name_of(sci)}, at the height given here.")
     if how == "stand_in":
         kind = ("a White Spruce's" if props.get("tree_foliage") == "evergreen"
                 else "a Trembling Aspen's")
@@ -294,7 +328,8 @@ _by_name: tuple = (None, {})
 
 
 def plant_by_name(scientific_name: str) -> Optional[dict]:
-    """The catalogue row for a scientific name, or ``None``.
+    """The catalogue row for a scientific name, or the record of a fruit
+    tree's or a town tree's; ``None`` for any other.
 
     Read from the catalogue the app keeps in memory, as ``get_plant`` is
     (F340, V4.38). The 3D window asks once per existing tree at every tick of
@@ -317,4 +352,5 @@ def plant_by_name(scientific_name: str) -> Optional[dict]:
             return plants.get_plant(pid)
     except Exception:                                      # noqa: BLE001
         pass
-    return fruit_trees.record(scientific_name)
+    return (fruit_trees.record(scientific_name)
+            or town_trees.record(scientific_name))

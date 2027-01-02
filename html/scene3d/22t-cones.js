@@ -56,6 +56,17 @@
 // 359531306): crowds of dusty blue berries, 5 to 7 mm. A juniper is one sex or
 // the other; all three kinds are drawn with berries, as they were.
 //
+// Three in V5.39 (F585), planted in every street. **The Colorado Blue Spruce**,
+// *Picea pungens* (105695054, 97183607, 2462663, 70831032): 7 to 10 cm, long,
+// hanging from the top of the tree, their thin scales wavy at the edge, a pale
+// pinkish tan, brown and grey with the years. **The Scots Pine**, *Pinus
+// sylvestris* (121412824, 136508288): egg-shaped and turned back along the
+// branch, a dull grey-tan while shut, dark maroon within when open, each scale
+// pale at its end; a crowd of small yellow pollen cones in June. **The Siberian
+// Larch**, *Larix sibirica* (90010595, 90010179, 119245545, 121048909): twice
+// the Tamarack's and egg-shaped, some thirty broad round scales, tan at the
+// summer's end, dark brown and crowding the bare tree for years after.
+//
 // **Through the year** by woodyYear. A cone stays on its tree for years and a
 // juniper's berry takes two or three, so they are `lasting`: there in every
 // month, and what changes is how old this year's are, said by how long it is
@@ -227,6 +238,33 @@ function woodyCone(B, at, axis, K, L, turn, size, bow, shield) {
       looks: { flower: { open: 0.1, small: 0.8, foot: '#4a1026', face: '#7c2340', edge: '#97405a' }, green: { open: 0.16, foot: '#b8404c', face: '#cb7d60', edge: '#c9a27c' },
                fruit: { open: 0.62, foot: '#5c2c18', face: '#b56c40', edge: '#d1976a' }, held: { open: 0.7, foot: '#3a2a20', face: '#876550', edge: '#a4866c' } },
       sit: { most: 500, share: 0.3, back: 1, ends: 0.24, twig: 'beside' },
+    },
+    'picea pungens': {
+      len: 0.125, wid: 0.27, hangs: true, over: 0.62, young: 0.35,
+      cone: { len: 0.079, rad: 0.0122, scales: 54, few: 21, skew: 0.96, blunt: 0.4, plate: [2.15, 1.35] },
+      crowd: [[[-0.014, 0.1, 1, 0.2], [-0.036, -0.75, 0.92, 1.7], [-0.062, 0.65, 1.03, 3.1], [-0.094, -0.4, 0.95, 4.4, 1]],
+              [[-0.015, -0.3, 1.03, 0.9], [-0.044, 0.7, 0.95, 2.6], [-0.08, -0.6, 1, 4.1, 1]],
+              [[-0.013, 0.4, 0.95, 5.1], [-0.034, -0.6, 1.03, 0.4], [-0.07, 0.3, 1, 2.2, 1], [-0.104, -0.5, 0.96, 3.8, 1]]],
+      looks: { green: { open: 0.08, foot: '#73705a', face: '#a09a7e', edge: '#c9b596' }, fruit: { open: 0.3, foot: '#7d5a40', face: '#b9957a', edge: '#d5b79b' },
+               held: { open: 0.6, foot: '#523a2b', face: '#a07c5e', edge: '#bf9b7c' } },
+      sit: { most: 420, share: 0.5 },
+    },
+    'pinus sylvestris': {
+      len: 0.078, wid: 0.11, shields: true, young: 0.2, spread: 1, lean: -0.5,
+      cone: { len: 0.045, rad: 0.0122, scales: 54, few: 22, skew: 0.68, blunt: 0.62, plate: [2.3, 1.6] },
+      crowd: [[[0, 0.9, 1, 'tan'], [0.003, 3.8, 0.94, 'tan']], [[0, 2.4, 1.02, 'gaping']], [[0, -0.6, 1.04, 'gaping'], [0.002, 2.2, 0.95, 'gaping']], [[0, 4.2, 0.98, 'tan']], [[0, 1.2, 0.95, 'grey']]],
+      looks: { tan: { foot: '#665642', face: '#a5987e', edge: '#bdb097' }, grey: { foot: '#544c45', face: '#9c9388', edge: '#b9b0a5' },
+               gaping: { open: 1.0, foot: '#33191a', face: '#663c33', edge: '#c0a68c' } },
+      sit: { most: 320, share: 0.22, back: 1.2, ends: 0.2 },
+      pollen: { len: 0.036, wid: 0.044, egg: [0.0075, 0.0029], many: [18, 13, 22], from: 0.1, rise: 0.7, hue: ['#c29a34', '#e0c04e', '#dcae62'], sit: { most: 420, share: 0.34, back: 1, ends: 0.34 } },
+    },
+    'larix sibirica': {
+      len: 0.12, wid: 0.1, young: 0.25, spread: 1, along: true,
+      cone: { len: 0.031, rad: 0.0116, scales: 28, few: 12, skew: 0.8, blunt: 0.5, plate: [1.9, 1.6] },
+      crowd: [[[0.018, 0.3, 1], [0.052, -0.5, 0.92], [0.09, 0.4, 1.04]], [[0.03, -0.4, 1.04], [0.072, 0.4, 0.95]], [[0.014, 0.5, 0.94], [0.044, -0.3, 1.04], [0.082, 0.2, 1]]],
+      looks: { flower: { open: 0.1, small: 0.5, foot: '#5a2a3a', face: '#a2485f', edge: '#c98d86' }, green: { open: 0.12, foot: '#6f6a44', face: '#a39a68', edge: '#c6a982' },
+               fruit: { open: 0.34, foot: '#63402a', face: '#b58055', edge: '#d2a57b' }, held: { open: 0.55, foot: '#2a1f19', face: '#574439', edge: '#75624f' } },
+      sit: { most: 560, share: 0.3, back: 1, ends: 0.2, twig: 'beside' },
     },
     'juniperus communis': {
       len: 0.09, wid: 0.035, spread: 1, young: 0.35, berry: 0.0038, many: [11, 8, 14], ripe: [0.62, 0.8, 0.5], early: 0.28,

@@ -10,9 +10,10 @@ once and both answered in under a second:
 * **The tree inventory**: every tree the city looks after (boulevards, parks,
   not private yards), each with its species, trunk and planting date. The scan
   gives each such tree its **own crown** (``lidar_features`` never merges two
-  of them) and **its name**: the catalogue's tree when its scientific name is
-  one of ours (so it is drawn and shaded as itself), else the city's common
-  name, "Ash, Green" said "Green Ash", and whether it keeps its needles. A
+  of them) and **its name**: the city's common name, "Ash, Green" said "Green
+  Ash", and its kind, the catalogue's tree or the town's (``town_trees``) when
+  its scientific name is one the app knows, so that it is drawn as itself; else
+  the kind nearest to it, where there is one, and whether it keeps its needles. A
   city tree no crown was measured for (planted since the survey, or under 2 m)
   is added at a size **estimated from its trunk**, and says so.
 * **The canopy map**: the city's classes of its canopy, public and private,
@@ -34,6 +35,7 @@ import math
 import urllib.parse
 from typing import Callable, Optional
 
+from src import fruit_trees, town_trees
 from src.log import get_logger
 
 log = get_logger(__name__)
@@ -192,10 +194,13 @@ def foliage_of_genus(genus: str, trees: list) -> Optional[str]:
 def names_for(record: dict, trees: list) -> dict:
     """The properties a city's tree gives the tree drawn for it: the
     catalogue's species when its scientific name is ours, else the city's
-    common name and its genus's foliage. ``trees``:
+    common name, with the town tree or the fruit tree it is (V5.39), or the one
+    it is nearest to, and its genus's foliage. ``trees``:
     ``existing_trees.catalogue_trees()``."""
-    from src.taxon_names import binomial
+    from src.taxon_names import binomial, is_infraspecific
     name = binomial(record.get("botanical") or "")
+    if is_infraspecific(name):       # a variety of a tree is that tree
+        name = " ".join(name.split()[:2])
     found = next((t for t in trees if t[0] == name), None) if name else None
     if found is not None:
         props = {"tree_species": found[0], "label": found[1]}
@@ -204,7 +209,16 @@ def names_for(record: dict, trees: list) -> dict:
         return props
     props = {"label": plain_common(record.get("common") or "")
              or (name or "Tree")}
-    fol = foliage_of_genus(record.get("genus") or name.split(" ", 1)[0], trees)
+    genus = record.get("genus") or name.split(" ", 1)[0]
+    fruit = fruit_trees.record(name)
+    sci, how = ((name, town_trees.NAMED) if fruit else town_trees.known_as(
+        record.get("botanical") or "", genus) or ("", ""))
+    if how == town_trees.NAMED:
+        return dict(props, tree_species=sci, tree_foliage=(
+            fruit or town_trees.record(sci))["deciduous_evergreen"])
+    if sci:
+        props["tree_like"] = sci
+    fol = foliage_of_genus(genus, trees)
     if fol:
         props["tree_foliage"] = fol
     return props
@@ -229,19 +243,27 @@ def record_words(record: dict, owner_words: str = "a city tree") -> str:
 # sapling 3 m), and said as an estimate on the tree's form. It only sizes a
 # tree the survey did not see, which is a young one or one planted since.
 
-def size_from_trunk(trunk_cm: Optional[float]) -> tuple:
+def size_from_trunk(trunk_cm: Optional[float],
+                    species: Optional[str] = None) -> tuple:
     """``(height_m, radius_m)`` estimated from a trunk's width at breast
-    height; a sapling's when the trunk is not recorded."""
+    height; a sapling's when the trunk is not recorded. One of a ``species``
+    that grows as a column is one from the start, as wide for its height as
+    its kind is (V5.39)."""
     d = trunk_cm if trunk_cm and trunk_cm > 0 else 5.0
     height = min(20.0, 1.5 + 0.33 * d)
     radius = min(8.0, max(0.6, 0.11 * d))
+    grown = town_trees.record(species)
+    if grown and 4 * grown["mature_canopy_m"] < grown["mature_height_meters"]:
+        radius = min(radius, height / 2 * grown["mature_canopy_m"]
+                     / grown["mature_height_meters"])
     return round(height, 1), round(radius, 1)
 
 
 def unmeasured_item(record: dict, trees: list, owner_words: str) -> dict:
     """A city tree as a scan item, its size estimated from its trunk."""
-    height, radius = size_from_trunk(record.get("trunk_cm"))
     extra = names_for(record, trees)
+    height, radius = size_from_trunk(record.get("trunk_cm"),
+                                     extra.get("tree_species"))
     extra["tree_record"] = record_words(record, owner_words)
     return {"kind": "tree", "lat": record["lat"], "lng": record["lng"],
             "height_m": height, "radius_m": radius,

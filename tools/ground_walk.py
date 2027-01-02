@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """
 tools/ground_walk.py: a yard with every ground there is and a street, one with
-every hedge, fence and raised bed, one to go through the year in, and one with
-one of everything on the Yard list.
+every hedge, fence and raised bed, one to go through the year in, one with
+one of everything on the Yard list, and one under the trees of a town's street.
 
     python tools/ground_walk.py [OUT]               # docs/walks/ where it is not said
 
@@ -27,6 +27,11 @@ leaves and snow. ``tests/test_yard_year.py`` draws it.
 everything Placement → Yard offers, each where a yard would have it, along a
 path from the street to the door. ``tests/test_yard_things.py`` fails when one
 is missing and ``tests/test_yard_things_drawn.py`` draws it.
+
+``docs/walks/the-trees-of-the-street.perma.geojson`` (V5.39) is a fifth: a house
+among the trees of ``data/town_trees.json``, each with the City's words for it and
+nothing else, as a yard scanned before there were any. ``tests/test_town_trees.py``
+fails when one is missing.
 """
 from __future__ import annotations
 
@@ -131,6 +136,17 @@ THINGS_STAND = (("Monarda fistulosa", 15.3, 15.9), ("Liatris punctata", 16.0, 15
 PLACED = (("bench", 11.2, 16.9), ("fire_pit", 21.6, 13.6), ("compost_bin", 20.0, 18.6), ("rain_barrel", 19.9, 21.3), ("brush_pile", 3.4, 20.4),
           ("snag", 3.2, 23.6), ("bee_log", 6.9, 5.4), ("bee_hotel", 11.4, 7.6), ("pergola", 3.2, 28.2, 90.0), ("cabana", 22.8, 27.4, 90.0), ("door", 13.2, 21.75), ("downspout", 19.2, 21.75), ("spigot", 6.95, 24.0))
 
+STREET = "the-trees-of-the-street.perma.geojson"
+STREET_M = (47.0, 31.0)
+STREET_LAID = (("building", {"building": "house", "height_m": 6.2}, 18.0, 17.0, 31.0, 27.0), ("path", {}, 23.9, 0.0, 25.1, 16.9),
+               ("bed", {}, 18.4, 14.6, 23.0, 16.4))
+STREET_STANDS = (("Geum triflorum", 19.2, 15.2), ("Campanula rotundifolia", 20.1, 15.7), ("Gaillardia aristata", 21.0, 15.1), ("Achillea borealis", 22.0, 15.7))
+#: (the City's words for it, its leaves, where, how tall, how far its crown reaches from its trunk), in metres.
+TREES = (("Green Ash", "deciduous", 6.0, 4.5, 12.5, 4.3), ("Crabapple", "deciduous", 14.6, 5.4, 4.6, 2.2), ("Siberian Crabapple", "deciduous", 31.5, 5.6, 6.2, 2.2),
+         ("Littleleaf Linden", "deciduous", 40.0, 4.6, 9.5, 3.4), ("Colorado Spruce", "evergreen", 5.0, 16.0, 13.0, 3.1), ("Siberian Larch", "deciduous", 11.6, 24.6, 16.0, 3.2),
+         ("Scots Pine", "evergreen", 42.0, 19.0, 13.5, 3.8), ("Swedish Columnar Aspen", "deciduous", 33.6, 12.4, 9.5, 0.9),
+         ("Swedish Columnar Aspen", "deciduous", 33.6, 15.0, 10.0, 0.95), ("Swedish Columnar Aspen", "deciduous", 33.6, 17.6, 9.0, 0.9))
+
 
 def _yard(name: str, wide: float, deep: float):
     """An empty yard with its street to the south, on the open ground walk.py's
@@ -233,10 +249,24 @@ def things() -> dict:
     line("swale", [(25.0, 9.6), (22.4, 9.9), (19.6, 11.0)], width_m=1.8)
     lat, lng = ll(9.4, 2.3)
     yard["features"].append({"type": "Feature", "geometry": {"type": "Point", "coordinates": [lng, lat]}, "properties": fruit_trees.props_for("apple", 4.5, 4.5)})
-    lat, lng = ll(4.4, 7.4)
-    yard["features"].append({"type": "Feature", "geometry": {"type": "Point", "coordinates": [lng, lat]}, "properties": {
-                                 "element_type": "existing_tree", "struct_id": "existing_tree", "label": "Tree", "height_m": 8.0, "canopy_radius_m": 3.0,
-                                 "tree_foliage": "deciduous"}})
+    yard["features"].append(_there(ll, "Tree", "deciduous", 4.4, 7.4, 8.0, 3.0))
+    return yard
+
+
+def _there(ll, label: str, leaves: str, x: float, y: float, tall: float, reach: float) -> dict:
+    """A tree that is there already, as the map keeps one."""
+    lat, lng = ll(x, y)
+    return {"type": "Feature", "geometry": {"type": "Point", "coordinates": [lng, lat]}, "properties": {
+                "element_type": "existing_tree", "struct_id": "existing_tree", "label": label, "height_m": tall, "canopy_radius_m": reach,
+                "tree_foliage": leaves}}
+
+
+def street() -> dict:
+    """The yard under the town's own trees, as a saved design's document."""
+    proj, *at = _yard("The trees of an Edmonton street", *STREET_M)
+    _lay(proj, *at, STREET_LAID, (), STREET_STANDS)
+    yard = proj.as_dict()
+    yard["features"] += [_there(at[0], *tree) for tree in TREES]
     return yard
 
 
@@ -258,6 +288,8 @@ def main(argv=None) -> int:
     print(f"{out / YEAR}: a pond, and a yard through the year")
     save_project(things(), str(out / THINGS))
     print(f"{out / THINGS}: one of everything on the Yard list")
+    save_project(street(), str(out / STREET))
+    print(f"{out / STREET}: {len(TREES)} trees a town plants")
     return 0
 
 

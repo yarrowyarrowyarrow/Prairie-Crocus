@@ -34,6 +34,8 @@ for _p in (str(ROOT), str(ROOT / "scripts"), str(ROOT / "tools" / "hand_models")
     if _p not in sys.path:
         sys.path.insert(0, _p)
 
+from src.taxon_names import two_words          # noqa: E402
+
 # Every chunk but the one asked for may be half written while several hands are at work: one that does not parse is left out.
 _JS = """
 const CHUNKS = %(chunks)s;
@@ -55,7 +57,7 @@ def built(name: str, stages: list, variant: int = 0) -> dict:
     import check
     from tests import test_hand_models as models
     from tests._support import run_node
-    key = " ".join(name.split()[:2]).lower()
+    key = two_words(name)
     high, wide = check.sizes([name])[key][:2]
     got = run_node(models._STUBS + models._js("15j-byhand.js") + _JS % {
         "chunks": json.dumps([[n, models._js(n)] for n in models._model_chunks()]), "key": json.dumps(key),

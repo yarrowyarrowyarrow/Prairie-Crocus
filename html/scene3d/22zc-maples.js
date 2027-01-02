@@ -6,7 +6,7 @@
 // Design principle P13 (a native planting has to be loved to survive: beauty
 // is the mechanism) and P5 — see docs/DESIGN_PHILOSOPHY.md
 //
-// ── The Manitoba Maple and the Douglas Maple (V5.17, F402) ──────────────────
+// ── The Manitoba Maple and the Douglas Maple (V5.17, F402); the Green Ash (V5.39, F585) ──
 //
 // The owner, 28 December 2026: *"Do the wild landscapes and the other crude
 // trees"*. What stands on these two through the year:
@@ -27,6 +27,16 @@
 //     of its bud still round their foot;
 //   * **its keys**, four to seven pairs in a bunch, smaller and wider apart,
 //     gold when they are ripe, a few of them kept into winter.
+//
+// **The Green Ash** is no maple, and is a row here because what it carries stands
+// as theirs does: out of paired buds on a bare twig, a male's and a female's on
+// trees of their own. His are tight golden-brown balls and then loose brown
+// tassels (72545776, 10455959, 10455964); hers, an ESTIMATE, looser and greener.
+// Her keys hang by the dozen, each one seed with its wing on beyond it like a
+// paddle's blade (`one`: 140307032, 85870746), light green all summer, tan in
+// September and straw-brown on the bare tree until spring (112736793, 111747773,
+// 61578750). Most ashes on a street are garden kinds chosen for having none:
+// `females`, about one in three, an ESTIMATE.
 //
 // The flowers hang plumb from a length of their twig whatever way it runs, as
 // a hazel's do (22x-catkins.js: woodySlopes, woodyTwig).
@@ -87,6 +97,32 @@
           held: { share: 0.7, stem: '#7d4a3a', nut: '#93733f', wing: '#c3a573', edge: '#8f6d42', blush: '#a5845a', rose: 0.35 },
         },
         sit: { share: { green: 0.2, fruit: 0.2, late: 0.2, held: 0.07 }, most: 320, ends: { green: 0.26, fruit: 0.26, late: 0.26, held: 0.1 } },
+      },
+    },
+    'fraxinus pennsylvanica': {
+      young: 0.3, sexes: true, females: 0.34, one: true,
+      twig: { len: 0.16, wid: 0.14, at: [0.27, 0.58, 0.88], rad: [0.0034, 0.0029], a: '#928b7e', b: '#8a8474', tone: [0.35, 0.85, 0.6, 0.2], ring: '#a89f8f', scale: '#5a3d2c', rim: '#8f6c4a', scales: [4, 0.0075] },
+      male: {
+        bud: { many: [22, 25, 19, 23], len: [0.003, 0.0105], open: [0.1, 1.45], hang: 0.08, size: 0.95 },
+        flower: { many: [25, 28, 22, 26], len: [0.008, 0.027], open: [0.1, 1.3], hang: 0.5, size: 0.9 },
+        thread: ['#a9a35e', '#98894f'], cup: '#8f7f48', anther: ['#96733a', '#7f4f3a', '#a5853f'], spent: ['#4d3527', '#6d4c35'], old: { bud: 0.08, flower: 0.5 },
+      },
+      female: {
+        bud: { many: [14, 17, 12, 16], len: [0.005, 0.017], open: [0.1, 1.1], hang: 0.1, size: 0.5 },
+        flower: { many: [16, 19, 13, 17], len: [0.016, 0.042], open: [0.12, 0.8], hang: 0.75, size: 0.78 },
+        thread: ['#abb067', '#a3a95e'], ovary: '#8fa04c', wing: '#a9b860', stigma: '#8f4f50',
+      },
+      leaf: { len: [0.018, 0.03], stem: 0.9, wide: 0.34, lobes: [[0, 1, 1], [0.75, 0.72, 0.85], [-0.75, 0.72, 0.85], [0.85, 0.36, 0.7], [-0.85, 0.36, 0.7]], from: 'flower', face: '#93a856', rib: '#b6bd78', back: '#a9b66e', blush: '#9a8a52' },
+      sit: { share: 0.55, most: 760, ends: 0.6 },
+      keys: {
+        len: 0.175, wid: 0.15, axis: [0.055, 0.09], many: [22, 25, 18, 27, 21], stalk: [0.012, 0.03], part: 0, nut: [0.0165, 0.0013], wing: [0.0335, 0.0066],
+        looks: {
+          green: { share: 1, stem: '#9fae60', nut: '#8fa84e', wing: '#a9bf66', edge: '#98ae58', blush: '#b7bf74', rose: 0.3 },
+          fruit: { share: 1, stem: '#a3ab64', nut: '#9aa957', wing: '#b6c272', edge: '#a5b162', blush: '#c2bd78', rose: 0.35 },
+          late: { share: 0.95, stem: '#9a8556', nut: '#a08650', wing: '#c6af77', edge: '#ab9159', blush: '#b99a62', rose: 0.35 },
+          held: { share: 0.8, stem: '#78644c', nut: '#7f6647', wing: '#b39f80', edge: '#8f795a', blush: '#97836a', rose: 0.4 },
+        },
+        sit: { share: { green: 0.5, fruit: 0.5, late: 0.48, held: 0.36 }, most: 640, ends: { green: 0.5, fruit: 0.5, late: 0.48, held: 0.46 } },
       },
     },
   };
@@ -254,6 +290,17 @@
     }
   }
 
+  // An ash's key: one seed, long and thin, and its wing on from half way up it, widest near its round end.
+  const PADDLE = handOutline(0.66, 0.24, 0.5, 0.85);
+  function paddle(B, p, d, S, L, q) {
+    const z = 0.86 + 0.28 * q(), side = handRing(d, q() * 6.283, 1.5708).r, face = _hdCross(side, d), own = 0.86 + 0.28 * q(), rose = L.rose * (0.5 + q());
+    const nut = _hdMul(rgb(L.nut), own), wing = _hdMul(rgb(L.wing), own), edge = _hdMul(rgb(L.edge), own), blush = _hdMul(rgb(L.blush), own), from = _hdAdd(p, _hdMul(d, S.nut[0] * 0.45 * z));
+    if (!B.whole()) { handKite(B.pig, p, d, side, (S.nut[0] * 0.45 + S.wing[0]) * z, S.wing[1] * 1.2 * z, 0.7, handLit(handMix(nut, wing, 0.5), 0.45), handLit(handMix(wing, blush, 0.5 * rose), 0.6)); return; }
+    handLathe(B.pig, p, d, handEgg(S.nut[0] * z, S.nut[1] * z, 4, 0.9, 0.7), 5, (k, a) => handLit(_hdMul(nut, 0.86 + 0.2 * Math.abs(Math.sin(a * 2 + k))), 0.25));
+    handSheet(B.pig, from, d, face, { len: S.wing[0] * z, wid: S.wing[1] * z, rows: 7, cols: 2, profile: PADDLE, bend: [0, 0.5 * (q() - 0.5)], cup: 0.25, twist: (x) => 0.7 * (own - 1) * 5 * x,
+      col: (x, u) => handLit(handMix(handMix(wing, edge, 0.25 + 0.6 * (1 - Math.min(1, Math.abs(u) * 2))), blush, Math.min(1, rose * Math.max(0, 1.5 * x - 0.35))), 0.6) });
+  }
+
   // A bunch of them on its stem, hung (+y is down).
   function keys(B, o, T) {
     const own = woodyOwn(o), S = T.keys, L = S.looks[o.stage] || S.looks.fruit, r = own(0), n = Math.max(2, Math.round(S.many[o.v % S.many.length] * L.share)), a = r() * 6.283, stem = handLit(rgb(L.stem), 0.3);
@@ -264,7 +311,7 @@
       const ped = handPath(at.at, f.t, _hdUnit(_hdAdd(_hdMul(f.t, 0.22), [jit(), 1, jit()])), span(S.stalk, q()), B.n(4, 1), 0.65), end = handAlong(ped, 1);
       if (B.whole()) handTube(B.pig, ped, 0.0004, 3, stem);
       else handSliver(B.pig, at.at, _hdUnit(_hdSub(end.at, at.at)), _hdPerp(end.dir), _hdLen(_hdSub(end.at, at.at)), 0.0009, 1, stem, stem);
-      pair(B, end.at, B.whole() ? end.dir : _hdUnit(_hdAdd(end.dir, [0, 0.6, 0])), S, L, q);
+      (T.one ? paddle : pair)(B, end.at, B.whole() ? end.dir : _hdUnit(_hdAdd(end.dir, [0, 0.6, 0])), S, L, q);
     }
   }
 
@@ -298,5 +345,6 @@
       ],
     };
     if (T.sexes) WOODY_MODELS[key].kinds = ['female', 'male'];
+    if (T.females) WOODY_MODELS[key].kindOf = (p, h) => (h < T.females ? 'female' : 'male');
   }
 })();

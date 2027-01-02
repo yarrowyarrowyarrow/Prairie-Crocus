@@ -166,17 +166,34 @@ class TheNames(unittest.TestCase):
                                "label": "American Elm",
                                "tree_foliage": "deciduous"})
 
+    def test_a_variety_of_a_tree_is_that_tree(self):
+        got = ct.names_for({"botanical": "Picea glauca var. albertiana",
+                            "common": "Spruce, White"}, CATALOGUE)
+        self.assertEqual(got, {"tree_species": "Picea glauca",
+                               "label": "White Spruce",
+                               "tree_foliage": "evergreen"})
+
     def test_a_tree_not_ours_keeps_the_citys_name(self):
-        got = ct.names_for({"botanical": "Fraxinus pennsylvanica",
+        """It is its own kind where the app knows that (V5.39, F585:
+        ``town_trees``), else the kind nearest to it, else neither."""
+        got = ct.names_for({"botanical": "Fraxinus pennsylvanica Patmore",
                             "common": "Ash, Green", "genus": "Fraxinus"},
                            CATALOGUE)
         self.assertEqual(got, {"label": "Green Ash",
+                               "tree_species": "Fraxinus pennsylvanica",
                                "tree_foliage": "deciduous"})
-        self.assertNotIn("tree_species", got)
+        got = ct.names_for({"botanical": "Prunus cerasus Evans",
+                            "common": "Cherry, Sour"}, CATALOGUE)
+        self.assertEqual(got["tree_species"], "Prunus cerasus")
         # No common name: the scientific one; no genus field: the name's.
         got = ct.names_for({"botanical": "Picea abies"}, CATALOGUE)
         self.assertEqual(got, {"label": "Picea abies",
+                               "tree_like": "Picea glauca",
                                "tree_foliage": "evergreen"})
+        got = ct.names_for({"botanical": "Acer saccharinum",
+                            "common": "Maple, Silver"}, CATALOGUE)
+        self.assertEqual(got, {"label": "Silver Maple",
+                               "tree_foliage": "deciduous"})
         self.assertEqual(ct.names_for({}, CATALOGUE)["label"], "Tree")
 
     def test_what_the_card_says(self):
@@ -196,6 +213,18 @@ class TheUnmeasured(unittest.TestCase):
         small, big = ct.size_from_trunk(10), ct.size_from_trunk(40)
         self.assertLess(small[0], big[0])
         self.assertLess(small[1], big[1])
+
+    def test_a_column_is_as_narrow_as_its_kind(self):
+        aspen = {"lat": 53.5005, "lng": -113.519, "genus": "Populus",
+                 "common": "Aspen, Swedish Columnar", "trunk_cm": 30.0,
+                 "botanical": "Populus tremula Erecta"}
+        item = ct.unmeasured_item(aspen, CATALOGUE, "a City tree")
+        self.assertEqual((item["height_m"], item["radius_m"]), (11.4, 1.1))
+        self.assertEqual(ct.unmeasured_item({**aspen, "trunk_cm": None},
+                                            CATALOGUE, "")["radius_m"], 0.3)
+        # Every other kind keeps the rule's own.
+        for name in ("Tilia cordata", "Picea pungens", "Ulmus americana", ""):
+            self.assertEqual(ct.size_from_trunk(30, name), (11.4, 3.3), name)
 
     def test_a_city_tree_no_crown_was_measured_for(self):
         item = ct.unmeasured_item(

@@ -759,8 +759,8 @@ def validate_all() -> tuple[list[str], list[str]]:
         warnings.extend(w)
 
     # The fruit trees a yard can hold (V5.21) are in no plant catalogue.
-    from src import fruit_trees
-    errors.extend(fruit_trees.faults())
+    from src import fruit_trees, town_trees
+    errors.extend(fruit_trees.faults() + town_trees.faults())
 
     # Fauna data spine: the bee attributes (F37) and fauna photo-licence
     # compliance (A1). Both read shipped data/*.json the app reseeds from.

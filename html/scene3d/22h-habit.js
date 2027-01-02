@@ -81,6 +81,9 @@
 //   off     how near its trunk a leafy end may be, a share of the crown's radius:
 //           at the foot of a round crown, where the outline comes in to it, the
 //           lowest limb's were a nest of twigs on the bark (V5.02)
+//   shape   its crown's outline from its lowest leaf to its top, shares of its widest at even
+//           steps, where none of the catalogue's words is it: a linden's egg (V5.39;
+//           `_crownPlan` in 03e-crowns.js, as a conifer's `tier.shape`)
 //   split   of one with no leader, an elm: where its trunk divides, from here to
 //           here up the tree, into arms that are as good as trunks. Its leaves
 //           hang lower than its arms leave. A young one still runs up to its
@@ -165,6 +168,20 @@ const HABITS = {
                         limbs: 6, limb: [0.7, 1.12], bole: 0.1, sway: 0.012, off: 0.2 },
   'prunus cerasus': { split: [0.2, 0.3], thick: 1.2, stout: 0.45, per: 5, uneven: 0.5, first: 0.28, fork: [0.4, 0.52], share: [0.34, 0.46], angle: 0.5, part: 0.45, crook: 0.12, up: 0.7, droop: 0.12, fill: 0.62, lobe: 0.1, clump: 0.1, jut: 0.2, wand: 0.06,
                       limbs: 4, limb: [0.85, 1.15], bole: 0.1, sway: 0.01, off: 0.18 },
+  // V5.39, planted in town. A straight trunk that forks at a third into a few heavy limbs climbing steeply (6944973, 134159425);
+  // a low one into several under a round head, and the white one's taller and straighter (39851763, 91683144; 131625556, 130177903); a dense
+  // egg, pointed, of many limbs off one straight trunk, the low ones level and turned up, its twigs hanging (1133152, 130587532,
+  // 7259819); and a column, its every limb climbing beside its trunk (92603451, 41493024, 71523421).
+  'fraxinus pennsylvanica': { pair: true, thick: 1.35, stout: 0.5, per: 5, uneven: 0.6, limbs: 11, limb: [0.7, 1.12], top: 0.64, bole: 0.18, first: 0.3, fork: [0.4, 0.52], share: [0.34, 0.46], angle: 0.5, part: 0.45, crook: 0.14, curve: [2, 0.04], up: 0.75, fill: 0.58, lobe: 0.14, clump: 0.14, jut: 0.26, wand: 0.05, sway: 0.008, off: 0.16,
+                              shape: [0.6, 0.86, 0.98, 1, 0.98, 0.91, 0.79, 0.58, 0.24] },
+  'malus adstringens': { split: [0.14, 0.26], thick: 1.3, stout: 0.55, per: 5, uneven: 0.6, first: 0.24, fork: [0.36, 0.5], share: [0.34, 0.46], angle: 0.62, part: 0.5, crook: 0.2, curve: [2, 0.03], up: 0.85, fill: 0.62, lobe: 0.14, clump: 0.1, jut: 0.24, wand: 0.12,
+                         limbs: 6, limb: [0.6, 1.1], bole: 0.1, sway: 0.012, off: 0.2 },
+  'malus baccata': { split: [0.16, 0.26], thick: 1.25, stout: 0.55, per: 5, uneven: 0.6, first: 0.26, fork: [0.38, 0.5], share: [0.32, 0.44], angle: 0.48, part: 0.42, crook: 0.13, curve: [2, 0.03], up: 1.05, droop: 0.1, fill: 0.62, lobe: 0.14, clump: 0.1, jut: 0.24, wand: 0.12,
+                     limbs: 6, limb: [0.8, 1.2], bole: 0.1, sway: 0.01, off: 0.18 },
+  'tilia cordata': { thick: 1.3, stout: 0.3, per: 5, uneven: 0.5, limbs: 30, limb: [0.08, 0.95], top: 0.9, bole: 0.2, angle: 0.55, crook: 0.1, share: [0.32, 0.44], up: 0.2, droop: 0.45, fill: 0.55, lobe: 0.09, clump: 0.1, jut: 0.15, wand: 0.02, sway: 0.005,
+                     shape: [0.66, 0.9, 1, 1, 0.94, 0.82, 0.65, 0.42, 0.12] },
+  'populus tremula': { thick: 0.95, per: 4, uneven: 0.45, limbs: 34, limb: [1.2, 1.42], top: 0.93, bole: 0.16, angle: 0.24, part: 0.3, crook: 0.06, share: [0.26, 0.4], up: 1.5, fill: 0.7, lobe: 0.06, clump: 0.05, jut: 0.14, wand: 0.08, sway: 0.004, open: 0.6,
+                       shape: [0.66, 0.9, 1, 1, 0.97, 0.9, 0.77, 0.55, 0.14] },
   'vaccinium uliginosum': { stems: 1.4, foot: 0.58, uneven: 0.7, thick: 0.65, rise: 0.2, first: 0.15, share: [0.34, 0.46], angle: 0.7, part: 0.5, crook: 0.2, up: 0.9, fill: 0.5, lobe: 0.24, clump: 0.17, jut: 0.2, wand: 0.1, open: 0.75 },
   'paxistima myrsinites': { stems: 1.15, pair: true, foot: 0.7, uneven: 0.45, thick: 0.6, rise: 0.05, first: 0.1, share: [0.4, 0.5], angle: 0.65, crook: 0.1, up: 0.85, droop: 0.2, fill: 0.4, lobe: 0.14, clump: 0.14, jut: 0.14, wand: 0.05 },
   rosa: { foot: 0.5, rise: 0.8, share: [0.22, 0.34], angle: 0.8, up: 0.7, droop: 0.25, fill: 0.6, clump: 0.12, jut: 0.3, wand: 0.2 },

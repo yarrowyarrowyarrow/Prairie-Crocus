@@ -22,7 +22,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from tests._support import qapp, temp_db  # noqa: E402
 from src import existing_trees as et  # noqa: E402
-from src import fruit_trees  # noqa: E402
+from src import fruit_trees, town_trees  # noqa: E402
 from src import tree_habit  # noqa: E402
 
 _ROOT = Path(__file__).resolve().parent.parent
@@ -41,10 +41,13 @@ class TestTheAnswers(unittest.TestCase):
     def test_the_list_starts_with_the_general_answers(self):
         values = [v for v, _w in et.choices(_TREES)]
         self.assertEqual(values[:3], ["", "conifer", "broadleaf"])
-        # The catalogue's trees, then the fruit trees, which are in no
-        # catalogue of native plants (V5.21, F527).
-        self.assertEqual(values[3:], [t[0] for t in _TREES]
-                         + [t["scientific_name"] for t in fruit_trees.trees()])
+        # Then every tree by name, the catalogue's among the fruit trees
+        # (V5.21, F527) and the trees people plant in town (V5.39, F585).
+        self.assertEqual(sorted(values[3:]), sorted(
+            [t[0] for t in _TREES] + [t["scientific_name"] for t in
+                                      fruit_trees.trees() + town_trees.trees()]))
+        names = [w.lower() for _v, w in et.choices(_TREES)][3:]
+        self.assertEqual(names, sorted(names))
 
     def test_only_a_fruit_tree_stays_one_to_plant(self):
         """V5.21, F527: *Tree details…* on a planted apple. Another fruit is
@@ -386,7 +389,8 @@ class TestTreeDetailsFromTheMap(unittest.TestCase):
         self.assertTrue(text.startswith("A City tree (boulevard), trunk "
                                         "12 cm. Its height and crown are "
                                         "estimated"), text)
-        self.assertIn("Trembling Aspen", text)     # and how it is drawn
+        self.assertIn("drawn as its kind", text)   # and how it is drawn
+        self.assertEqual(form.what.currentText(), "Green Ash")
 
     def test_switching_a_named_tree_s_foliage_forgets_its_name(self):
         from src import tree_edit_flow

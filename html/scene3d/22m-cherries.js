@@ -7,7 +7,8 @@
 //
 // ── The rose family's blossom and berries, made by hand: the Chokecherry ────
 //    (V4.57, F369); the Saskatoon Berry, the Pin Cherry and the Round-leaved
-//    Hawthorn (V4.62); an orchard's apple, pear, plum and sour cherry (V5.21)
+//    Hawthorn (V4.62); an orchard's apple, pear, plum and sour cherry (V5.21);
+//    the crabapples of a street, the pink and the white (V5.39)
 //
 // *Prunus virginiana*. The owner, on the reference page, 21 December 2026:
 // *"The flowers appear in large dense clusters. The berries are also in
@@ -315,6 +316,38 @@
       petal: '#fbfbf8', shade: '#e3e8d6', cup: '#b9bf62', pistil: '#9db250', anther: '#e3c659', green: '#8aa65a', bud: '#f4f4ea',
       unripe: '#9cb858', pale: '#d8c86a', turning: '#dd7a3c', crimson: '#cc2a2a', wine: '#7c0f1c', ripe: '#b8141e', ground: '#d8a24a', rust: '#7c0f1c',
       sky: '#f0a89c', glint: '#fff6f2', stalk1: '#93a04c', stalk2: '#5b4636', dried: '#3c1a1c', sepal: '#94ae62', scale: '#7a4a34', rod: '#5f3f38',
+    },
+    // The crabapples of a street (V5.39, F585). The pink: deep rose petals, paler where they narrow, out of crimson buds (45053785,
+    // 75386731), and cherry-sized fruit, purple-red under a dull bloom, much of it kept into the winter (9671932, 47440527). The white:
+    // every limb clothed from end to end (131625556), petals narrower and a little apart on long green stalks (74598083, 76816519), fruit
+    // like a cherry's (9947911, 89328503). More than half of those the City lists are `Spring Snow`, which sets none: `bears`.
+    'malus adstringens': {
+      len: 0.17, wid: 0.165, spread: 0.9, form: 'umbel', back: 0.5,
+      knots: [[[0.12, 5, 0.012], [0.42, 4, 0.01], [0.74, 6]], [[0.16, 4, 0.01], [0.46, 6, 0.012], [0.76, 5]], [[0.08, 5, 0.011], [0.36, 5, 0.012], [0.7, 5]]],
+      sway: [0.12, 0.22, 0.05], buds: 0.2, flower: 0.037, stalk: 0.023, thread: 0.0008, shut: [0.0125, 0.0052],
+      open: { shape: 'claw', wid: 0.86, lean: 1.22, loose: 0.8, bend: [0.36, -0.2], hollow: 0.55, edge: 0.14, cup: 0.12, rows: 5, cols: 3,
+              wave: 0.1, sepal: [0.34, 0.15, 2.0], stamens: 14, stamen: 0.38, spread: [0.12, 0.45], head: [0.075, 0.036], styles: 0.32 },
+      last: 0.16, held: [3, 2, 3], berry: 0.0085, turned: 'apple', sides: 13, round: [4, 6], glare: 0.3, dust: 0.3, glow: 0.1,
+      hung: [[[-0.006, 0.034, 3], [0.01, -0.036, 3]], [[0, 0.004, 4]], [[-0.004, 0.032, 2], [0.012, -0.03, 4]]],
+      hangs: 0.026, mix: [[0, 0.16], [0.05, 0.25], [0, 0.2]], crown: [0.34, 0.24, 0.6],
+      carry: { bud: [0.66, 900, 0.56], flower: [0.8, 900, 0.68], late: [0.8, 900, 0.68], green: [0.42, 560, 0.3], turn: [0.42, 560, 0.3], fruit: [0.42, 560, 0.3], held: [0.24, 320, 0.2] },
+      petal: '#cf4f80', shade: '#eebacb', cup: '#c98a8e', pistil: '#b9657a', anther: '#eddc94', green: '#7c4a42', bud: '#a92449',
+      unripe: '#76603e', pale: '#8a5f48', turning: '#8d3b41', crimson: '#842b3c', wine: '#561a2d', ripe: '#7a2436', ground: '#8a5a4a', rust: '#4f2b28',
+      sky: '#b6a3bd', glint: '#f4e9ef', stalk1: '#7a3a3e', stalk2: '#57403a', dried: '#57202a', sepal: '#8a5550', crown1: '#5d3a34', crown2: '#3b2523', withered: '#7a5650', scale: '#5f3532', rod: '#5f4640',
+    },
+    'malus baccata': {
+      len: 0.19, wid: 0.185, spread: 0.85, form: 'umbel', back: 0.5, bears: 0.4,
+      knots: [[[0.07, 4, 0.012], [0.28, 5, 0.01], [0.5, 4, 0.012], [0.71, 6]], [[0.12, 5, 0.01], [0.35, 4, 0.012], [0.56, 5, 0.01], [0.73, 5]], [[0.05, 5, 0.012], [0.25, 4, 0.01], [0.47, 5, 0.012], [0.7, 6]]],
+      sway: [0.14, 0.24, 0.06], buds: 0.14, flower: 0.036, stalk: 0.031, thread: 0.00065, shut: [0.0115, 0.0046],
+      open: { shape: 'claw', wid: 0.68, lean: 1.16, loose: 0.7, bend: [0.4, -0.26], hollow: 0.66, edge: 0.12, cup: 0.12, rows: 5, cols: 2,
+              sepal: [0.36, 0.13, 2.1], stamens: 14, stamen: 0.42, spread: [0.14, 0.5], head: [0.08, 0.04], styles: 0.36 },
+      last: 0.14, held: [2, 3, 2], berry: 0.0062, turned: 'apple', sides: 12, round: [4, 6], glare: 0.85, glow: 0.2,
+      hung: [[[-0.008, 0.036, 4], [0.012, -0.038, 3]], [[0, 0.004, 5]], [[-0.004, 0.034, 3], [0.014, -0.034, 4]]],
+      hangs: 0.037, mix: [[0, 0.22], [0.06, 0.3], [0, 0.26]], cheek: [0.62, 1.1, 0.1],
+      carry: { bud: [0.74, 900, 0.66], flower: [0.9, 900, 0.84], late: [0.9, 900, 0.84], green: [0.42, 560, 0.3], turn: [0.42, 560, 0.3], fruit: [0.42, 560, 0.3], held: [0.16, 220, 0.14] },
+      petal: '#fffdf3', shade: '#ecedd6', cup: '#c8c66c', pistil: '#a9ba58', anther: '#ebce5c', green: '#8fac5c', bud: '#f4dfe0',
+      unripe: '#93ad55', pale: '#bdb45a', turning: '#c98a3c', crimson: '#bf5230', wine: '#8f2f26', ripe: '#b3432b', ground: '#cf9a46', rust: '#8a5a34',
+      sky: '#ecc9a6', glint: '#fdf3ea', stalk1: '#8f9a50', stalk2: '#6a5140', dried: '#7a3424', sepal: '#94ae62', scale: '#7a5040', rod: '#6f5a4e',
     },
   });
   // The outlines they are turned from, foot (the stalk's end) to eye, in radii of the fruit: [along, across]. The
@@ -765,7 +798,11 @@
   }
 
   // Its year, from the plant's own months (22k-woodyparts.js woodyYear).
-  function stage(p, month) {
+  function stage(p, month, kind) {
+    const st = staged(p, month);
+    return kind === 'barren' && HANGS[st] ? '' : st;                 // a tree that sets no fruit (`bears`)
+  }
+  function staged(p, month) {
     if ((p.opacity == null ? 1 : p.opacity) < 0.25) return '';       // nearly gone, it carries none
     const y = woodyYear(p, month), within = (x) => x !== null && x >= 0 && x <= 1;
     if (within(y.bloom)) return y.bloom < 1 ? 'flower' : 'late';
@@ -789,6 +826,8 @@
         build: (B, o) => { T = K; build(B, o); },
       }],
     };
+    // (Which trees of it bear, by where each stands: the share the City's list gives, V5.39.)
+    if (K.bears) Object.assign(WOODY_MODELS[key], { kinds: ['bearing', 'barren'], kindOf: (p, h) => (h < K.bears ? 'bearing' : 'barren') });
   }
   if (typeof module !== 'undefined') module.exports = { stage: stage, KINDS: KINDS };
 })();

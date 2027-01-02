@@ -59,3 +59,17 @@ def is_infraspecific(name: str) -> bool:
     *species* rank is the V2.80 failure, and it is visible in the name.
     """
     return any(f" {marker} " in f" {name} " for marker in RANK_MARKERS)
+
+
+def two_words(name: str) -> str:
+    """Genus and species alone, in lower case: what the 3D viewer knows a plant's model by.
+
+    A cultivar's and an author's words go, and a hybrid's ``x``, which is no epithet.
+
+    >>> two_words("Malus x adstringens 'Thunderchild'")
+    'malus adstringens'
+    >>> two_words("Tilia")
+    ''
+    """
+    parts = [w for w in (name or "").replace("'", " ").split() if w not in ("x", "\u00d7")]
+    return " ".join(parts[:2]).lower() if len(parts) >= 2 else ""

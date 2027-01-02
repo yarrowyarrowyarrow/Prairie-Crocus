@@ -22,6 +22,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
+from src.taxon_names import two_words          # noqa: E402
+
 SKY, LAWN, WOOD, FRAME = (205, 222, 240), (150, 170, 110), (110, 70, 50, 220), (200, 60, 60, 160)
 
 _GROW = """
@@ -96,7 +98,7 @@ def jobs_of(words: list) -> list:
         if w.startswith("{"):
             jobs[-1] = (jobs[-1][0], json.loads(w))
         else:
-            jobs.append((" ".join(w.split()[:2]).lower(), {}))
+            jobs.append((two_words(w), {}))
     return jobs
 
 

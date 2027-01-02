@@ -34,6 +34,8 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
 sys.path.insert(0, str(HERE))
 
+from src.taxon_names import two_words          # noqa: E402
+
 _FONTS = ("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
           "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
           "C:/Windows/Fonts/arialbd.ttf", "/System/Library/Fonts/Supplemental/Arial Bold.ttf")
@@ -250,7 +252,7 @@ def table(names: list) -> str:
     got = check.built(t._STUBS + t._js("15j-byhand.js"), [[n, t._js(n)] for n in t._model_chunks()], check.sizes(names))
     lines = ["| Plant | Whole | Light |", "|---|---|---|"]
     for sci in names:
-        most = max(got[" ".join(sci.split()[:2]).lower()]["builds"], key=lambda b: b["whole"]["tris"])
+        most = max(got[two_words(sci)]["builds"], key=lambda b: b["whole"]["tris"])
         lines.append(f"| {rows[sci]['common_name'].split(' (')[0]} | {most['whole']['tris']:,.0f} | {most['light']['tris']:,.0f} |")
     return "\n".join(lines)
 

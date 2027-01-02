@@ -89,18 +89,19 @@ def _drawn(conifers=False):
     """{species: its plant as the scene has it} for every read tree and shrub
     whose limbs this chunk grows: not a conifer (``22g``), not one that lies flat.
     ``conifers``: those that stand up, and no others."""
-    from src import shrub_habit, tree_habit
+    from src import shrub_habit, town_trees, tree_habit
+    from src.scene_contract import _species_of
     out = {}
-    for row in json.loads((pathlib.Path(ROOT) / "data" / "plants_master.json").read_text(encoding="utf-8")):
+    for row in json.loads((pathlib.Path(ROOT) / "data" / "plants_master.json").read_text(encoding="utf-8")) + list(town_trees.trees()):
         if row["plant_type"] not in ("tree", "shrub"):
             continue
-        tall = float(row["mature_height_m"])
+        tall = float(row.get("mature_height_m") or row["mature_height_meters"])
         wide = float(row.get("mature_canopy_m") or row.get("spacing_m") or tall) * (1.5 if row["plant_type"] == "shrub" else 1)
         p = dict(row, height_m=tall, canopy_m=wide, mature_height_m=tall, mature_canopy_m=wide, x=0, y=0)
         shrub_habit.apply_shrub_habits([p])
         tree_habit.apply_tree_habits([p])
         d = p.get("drawn")
-        sci = " ".join(row["scientific_name"].split()[:2]).lower()
+        sci = _species_of(row)
         if not d or d["body"] not in ("woody", "crown") or d["form"] == "mat" or (d["leaf_shape"] in ("needle", "awl", "scale")) != conifers or sci in WHOLE:
             continue
         out[sci] = {"species": sci, "genus": sci.split()[0], "drawn": d}
@@ -187,9 +188,10 @@ HABIT_FORMS.off = true; got.off = of('rosa woodsii', 'thicket'); delete HABIT_FO
 console.log(JSON.stringify([HABIT_FORMS, HABITS, got]));""")
 
     def test_every_row_is_a_plant_of_the_catalogue(self):
-        from src import fruit_trees
-        rows = json.loads((pathlib.Path(ROOT) / "data" / "plants_master.json").read_text(encoding="utf-8")) + list(fruit_trees.trees())
-        names = {" ".join(r["scientific_name"].split()[:2]).lower() for r in rows if r["plant_type"] in ("tree", "shrub")}
+        from src.existing_trees import records
+        from src.scene_contract import _species_of
+        rows = json.loads((pathlib.Path(ROOT) / "data" / "plants_master.json").read_text(encoding="utf-8")) + list(records())
+        names = {_species_of(r) for r in rows if r["plant_type"] in ("tree", "shrub")}
         genera = {n.split()[0] for n in names}
         self.assertEqual([k for k in self.rows if k not in (names if " " in k else genera)], [])
         for name in ASKED:
@@ -199,15 +201,15 @@ console.log(JSON.stringify([HABIT_FORMS, HABITS, got]));""")
         """A knob with a typing mistake in its name does nothing, silently."""
         told = set(re.findall(r"^//   (\w+)  ", self.head, re.M)) | {"droop"}
         self.assertGreater(len(told), 20)
-        # (`open` is read where a crown's leaf is worked out, before it is branched.)
-        body = self.chunk[self.chunk.index("const HABIT_PER_END"):] + _js("03d-woody.js")
+        # (`open` and `shape` are read where a crown is laid out, before it is branched.)
+        body = self.chunk[self.chunk.index("const HABIT_PER_END"):] + _js("03d-woody.js") + _js("03e-crowns.js")
         for name, row in {**self.forms, **self.rows}.items():
             for knob in row:
                 with self.subTest(f"{name}: {knob}"):
                     self.assertIn(knob, told)
                     self.assertRegex(body, r"\bhb\.%s\b" % knob)
         # (These are a species' or a genus's own, and no growth form has them.)
-        own = {"stems", "pair", "open", "per", "roof", "stout", "arch", "split", "curve", "off", "brush", "sky"}
+        own = {"stems", "pair", "open", "per", "roof", "stout", "arch", "split", "curve", "off", "brush", "sky", "shape"}
         self.assertEqual(told - {k for r in self.forms.values() for k in r} - own, set(), "a knob no form has")
 
     def test_a_species_is_over_its_genus_over_its_form(self):

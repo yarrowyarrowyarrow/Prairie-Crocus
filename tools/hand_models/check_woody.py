@@ -46,6 +46,8 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
 sys.path.insert(0, str(HERE))
 
+from src.taxon_names import two_words          # noqa: E402
+
 #: Triangles: a hundred lighter builds are themselves at once, a handful of full ones.
 LIGHT_MOST, FULL_MOST = 600, 6000
 #: The words a stage may be.
@@ -131,7 +133,7 @@ def plants(names: list) -> dict:
             p = next((q for q in scene["plants"] if (q.get("species") or "").lower() == sci.lower()),
                      None) or mr._subject(scene, rows[sci])
             looks.append((p.get("season") or {}).get("look") or "")
-        out[" ".join(sci.split()[:2]).lower()] = {
+        out[two_words(sci)] = {
             "months": {k: p.get(k) or 0 for k in ("bloom_start", "bloom_end", "fruit_start", "fruit_end",
                                                   "fruit_held_until")},
             "looks": looks, "height": float(p.get("height_m") or 0), "width": float(p.get("canopy_m") or 0)}

@@ -36,6 +36,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
 
+from src import town_trees  # noqa: E402
+from src.taxon_names import two_words  # noqa: E402
 from tests._support import run_node, skip_without_node, slow  # noqa: E402
 from tests.test_woody_sprays import _builder, _function, _js, _measure  # noqa: E402
 
@@ -47,7 +49,15 @@ KINDS = {
     "juniperus communis": ("awl", 0.012, 0.22), "juniperus horizontalis": ("scale", 0.005, 0.12),
     "pinus contorta": ("needle", 0.05, 0.5), "pseudotsuga menziesii": ("needle", 0.025, 0.34), "abies balsamea": ("needle", 0.02, 0.3),
     "juniperus scopulorum": ("scale", 0.006, 0.12),        # (recorded 2 mm: a branch end is built of none under 6, 22d-woodysprays.js)
+    # What a street's are (V5.39, data/town_trees.json).
+    "picea pungens": ("needle", 0.025, 0.34), "pinus sylvestris": ("needle", 0.055, 0.5), "larix sibirica": ("needle", 0.029, 0.4),
 }
+
+
+def _rows() -> dict:
+    """Each conifer's row: the catalogue's, or the town's."""
+    return {two_words(r["scientific_name"]): r for r in json.loads(
+        (pathlib.Path(ROOT) / "data" / "plants_master.json").read_text(encoding="utf-8")) + list(town_trees.trees())}
 
 
 def _code():
@@ -178,8 +188,7 @@ class ABranchEndOfNeedles(unittest.TestCase):
         self.assertEqual(self.got["picea glauca"]["ends"][0]["white"], 0)
 
     def test_the_rows_name_plants_and_every_number_in_one_is_read(self):
-        rows = json.loads((pathlib.Path(ROOT) / "data" / "plants_master.json").read_text(encoding="utf-8"))
-        species = {" ".join(r["scientific_name"].split()[:2]).lower() for r in rows}
+        species = _rows()
         keys = run_node(_code() + """
 const keys = new Set(), rows = [NEEDLE_BASE, { tier: TIER_BASE }].concat(Object.values(NEEDLE_BY_SPECIES));
 for (const row of rows) for (const [k, v] of Object.entries(row)) {
@@ -230,6 +239,7 @@ console.log(JSON.stringify({
   pine: limbs('pinus banksiana', 'irregular', 15, 2.25, 0.4, 1), young: limbs('pinus banksiana', 'irregular', 4, 0.8, 0.1, 0.4),
   lodgepole: limbs('pinus contorta', 'oval', 25, 3, 0.35, 1), sapling: limbs('pinus contorta', 'oval', 4, 0.7, 0.1, 0.4), douglas: limbs('pseudotsuga menziesii', 'conical', 30, 3.75, 0.1, 1),
   fir: limbs('abies balsamea', 'conical', 20, 3.75, 0.02, 1), rocky: limbs('juniperus scopulorum', 'conical', 8, 2.25, 0.02, 1),
+  blue: limbs('picea pungens', 'conical', 16, 4, 0.02, 1), scots: limbs('pinus sylvestris', 'irregular', 13, 4.5, 0.2, 1), siberian: limbs('larix sibirica', 'conical', 18, 4.25, 0.1, 1),
   common: limbs('juniperus communis', 'mat', 1.5, 1.125, 0, 1), creeping: limbs('juniperus horizontalis', 'mat', 0.3, 1.125, 0, 1) }));
 """
 
@@ -316,6 +326,20 @@ class HowTheirLimbsAreBorne(unittest.TestCase):
                 self.assertGreater(min(rings[:6]), 0.05, rings)
                 self.assertLess(max(rings), 0.33, rings)
 
+    def test_a_streets_own_three_keep_to_theirs(self):
+        """A Colorado Blue Spruce is a broad cone to the grass, a Siberian Larch a
+        narrower one, and a Scots Pine no cone but a broad head on a bare trunk."""
+        out = {name: [v or 0 for v in self.got[name]["out"]] for name in ("blue", "siberian", "scots")}
+        for name in ("blue", "siberian"):
+            with self.subTest(name):
+                self.assertGreater(max(out[name][:3]), 0.75)
+                self.assertLess(out[name][8], 0.5)
+                # (Its lowest limbs are short ones, at the foot of its crown.)
+                for low, high in zip(out[name][1:], out[name][4:]):
+                    self.assertLess(high, low + 0.05)
+        self.assertEqual(out["scots"][0], 0, "needles down to the grass")
+        self.assertGreater(out["scots"][7], 0.55, "a cone")
+
     def test_it_is_darker_within(self):
         for name, g in self.got.items():
             with self.subTest(name):
@@ -337,8 +361,7 @@ class InTheRealViewer(unittest.TestCase):
         if render_yard.find_chromium() is None:
             raise unittest.SkipTest("no Chromium")
         render_yard.use_throwaway_database()
-        rows = {" ".join(r["scientific_name"].split()[:2]).lower(): r for r in json.loads(
-            (pathlib.Path(ROOT) / "data" / "plants_master.json").read_text(encoding="utf-8"))}
+        rows = _rows()
         scenes = {f"{name}|{month}": {"scene": mr.scene_for(rows[name], 1, month, by_rule=True), "sizes": [400, 60],
                                       "round": 8 if month == months[0] else 0} for name, months in SEEN.items() for month in months}
         plants = [mr._subject(mr.scene_for(rows[name], 1, 7), rows[name]) for name in KINDS]

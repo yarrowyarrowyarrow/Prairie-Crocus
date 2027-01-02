@@ -1,6 +1,6 @@
 # The feature ID ledger
 
-**Next free ID: F584.** Take it from here, never from memory, and move this pointer in
+**Next free ID: F586.** Take it from here, never from memory, and move this pointer in
 the same commit that claims it. Feature IDs are one sequence across the whole project
 (F1 on) so "let's do F70" means one thing.
 
@@ -445,6 +445,8 @@ is derived from it.
 | **F581** | A driveway: an area of its own in the Yard list, on the map, in 3D and in the run-off, kept clear by a plan | ✅ **V5.37** ([plan](plans/V5.37-a-driveway.md), [word for word](feedback/2027-01-01-start-on-the-house.txt)) |
 | **F582** | In 3D a duck and a goose swim on a pond one draws | Found in V5.38 ([plan](plans/V5.38-birds-with-feathers.md#left-alone)); in the backlog |
 | **F583** | In 3D a month that brings new animals does not stop the picture: they are made between the frames, while it is on its way | ✅ **V5.38** ([plan](plans/V5.38-birds-with-feathers.md)) |
+| **F584** | In 3D a bird that perches sits where one can see it, on the end of a real shoot of its plant, and on the ground where the plant is too low to sit in | In hand on 2 January 2027, by the second agent; planned for V5.40 |
+| **F585** | The trees a town plants are drawn as themselves in 3D: Green Ash, blue spruce, two crabapples, linden, Scots Pine, Siberian Larch and columnar aspen | ✅ **V5.39** ([plan](plans/V5.39-the-trees-of-the-street.md)) |
 | **F394** | Snow, fallen leaves and a pond's water in 3D, made to look like what they are; from F393, for the rest of the year | ✅ **V4.83** ([plan](plans/V4.83-five-more-of-their-own-kinds.md#the-soil-the-snow-the-leaves-and-the-water-f393-f394)): snow a solid layer over the ground, shovelled off what people walk on (`html/scene3d/02j-snow.js`); leaves where they fell, in their own shrub's or hedge's colour (`02k-litter.js`); water that is dark near and a mirror far, in a band of stones (`02l-water.js`). Left: snow along the top of a fence and a wall, and drifts by the wind (`src/snow_microsite.py` knows where); pads and reeds on a pond made by hand; leaves coming off a few at a time |
 | **F393** | The lawn, the beds and the road in 3D, made to look like what they are: the owner, 23 December 2026, "Lawn, beds and road" | ✅ **V4.81** ([plan](plans/V4.81-lawn-beds-and-road.md)): each ground built of its own pieces and photographed once a session (`html/scene3d/02g-ground.js`), lit near and far (`02h-groundlook.js`), with grass over its edges. **V4.82** ([plan](plans/V4.82-daisies-and-mints.md)): raised beds' boards, fences, walls and hedges by the same means (`html/scene3d/02i-uprights.js`). **V4.83** ([plan](plans/V4.83-five-more-of-their-own-kinds.md#the-soil-the-snow-the-leaves-and-the-water-f393-f394)): soil under shrubs that overlap, black since V4.81, set by photographs. Left: a lilac or a caragana hedge in flower, rock, a plain path or patio. The ground outside the outline is F405 |
 | **F181** | The design generator has no rule that seats a vine beside a tree or shrub, so under V2.89's rule a generated vine climbs only by chance | ✅ **V2.90** — each vine seated at the base of a tree or shrub the generator planted, sunny side first; with none, placed anyway and named in the design notes (the owner's option c), the check being the 3D scene's own answer |

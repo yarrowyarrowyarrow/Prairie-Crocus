@@ -215,6 +215,11 @@ function woodyCob(part, line, rad, sides, rings, deep, col) {
     },
   };
 
+  // The Swedish Columnar Aspen (V5.39, F585): a garden's own aspen, and one male tree many times over. His tassels are half as long again.
+  const ASPEN = KINDS['populus tremuloides'].fur;
+  KINDS['populus tremula'] = { young: 0.3, sexes: ['male'], fur: Object.assign({}, ASPEN, { twigA: '#8f8a7c', twigB: '#6f5d48', scale: '#4a2a1a', rim: '#8a5a34',
+    male: Object.assign({}, ASPEN.male, { len: [0.04, 0.068], core: 0.0031, fur: 0.0062, red: '#8a3a44' }) }) };
+
   // Nearly gone, or too young to bear any.
   const none = (p, T) => (p.opacity == null ? 1 : p.opacity) < 0.25 || !!(p.drawn && p.drawn.mature_h && p.height_m < T.young * p.drawn.mature_h);
 
@@ -586,6 +591,6 @@ function woodyCob(part, line, rad, sides, rings, deep, col) {
     if (T.nuts) parts.push({ name: 'nuts', len: T.nuts.len, wid: T.nuts.wid, variants: 5, tile: 128, stage: nutYear(T), sit: sit(T.nuts, 'hang', 0), build: (B, o) => nuts(B, o, T.nuts) });
     if (T.fur) parts.push({ name: 'catkins', len: T.fur.len, wid: T.fur.wid, variants: 2 * SLOPES, slopes: RISE, tile: 192, stage: aspenYear(T), alike: ['rest'],
                             sit: sit(T.fur, 'along', 1, (s) => (s === 'rest' ? '' : 'whole')), build: (B, o) => aspen(B, o, T.fur) });
-    WOODY_MODELS[key] = Object.assign({ key: key, makes: { flowers: true, fruit: true }, spread: 1, parts: parts }, T.fur ? { kinds: ['female', 'male'] } : {});
+    WOODY_MODELS[key] = Object.assign({ key: key, makes: { flowers: true, fruit: true }, spread: 1, parts: parts }, T.fur ? { kinds: T.sexes || ['female', 'male'] } : {});
   }
 })();

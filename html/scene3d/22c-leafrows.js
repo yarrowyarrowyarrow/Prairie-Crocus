@@ -134,6 +134,10 @@ const _LR_LACUSTRE = _lrLobed([
 const _LR_TRISTE = _lrLobed([
   [[0.012, 0], [0.07, -0.09], [0.19, -0.13], [0.33, -0.09], [0.45, 0.01], [0.52, 0.14], [0.565, 0.28], [0.575, 0.42], [0.56, 0.54]],
   [[0.56, 0.54], [0.47, 0.57], [0.385, 0.6]], [[0.385, 0.6], [0.36, 0.7], [0.28, 0.81], [0.16, 0.91], [0.002, 1]]], 0.085, 0.035);
+// Littleleaf Linden (V5.39): a heart as broad as it is long, run out to a slender point, fine sharp teeth (9945616, 9947139).
+const _LR_LINDEN = _lrLobed([
+  [[0.012, 0], [0.07, -0.05], [0.17, -0.085], [0.29, -0.07], [0.39, -0.01], [0.455, 0.08], [0.49, 0.2], [0.485, 0.33], [0.445, 0.46], [0.375, 0.59], [0.285, 0.7],
+   [0.185, 0.795], [0.1, 0.865], [0.05, 0.92], [0.002, 1]]], 0.075, 0.03);
 // Northern Black: broader than long, three shallow pointed lobes, sharp uneven teeth (286793047, 291027407).
 const _LR_HUDSON = _lrLobed([
   [[0.012, 0], [0.07, -0.1], [0.2, -0.14], [0.35, -0.09], [0.47, 0.02], [0.54, 0.16], [0.6, 0.32], [0.63, 0.47], [0.625, 0.61]],
@@ -490,6 +494,26 @@ const LEAF_BY_SPECIES = {
                                stalkCol: '#96805a', ribCol: '#8d7f58', back: [1.35, 1.3, 1.5], parts: { pairs: [[0.32, 1.12, 1], [0.68, 1.05, 0.88]], len: 0.37, end: 0.76, last: 1.16 },
                                leaf: { shape: _LR_VIRGINS, ruled: 0.4, vein: 'pinnate', veins: 4, pale: 0.3, quilt: 0.06, sunk: 0.1, droop: 0.4, fold: 0.22 },
                                twig: { col: '#a58f6c', old: '#93816a', green: '#8d6a5a', r: 0.0012 }, bud: { len: 0.004, wid: 0.0024, col: '#8c745a', lean: 0.5 } },
+  // V5.39, five that are planted in town. Seven leaflets on a stout pale rib, in pairs along a stout grey shoot (140307032, 6944973);
+  // a dusky purple oval, its midrib and its stalk pink (9671932, 76450936); a bright green one, longer and pointed (9947911); a
+  // heart uneven at its foot, run out to a slender point, in two rows along a zigzag shoot (9945616, 9947139, 7259805); and an
+  // aspen's, with a few coarse blunt waves for teeth, bronze as it opens (41198295, 85167686, 41198335).
+  'fraxinus pennsylvanica': { gap: 0.062, side: 0.19, angle: 0.72, aspect: 0.95, least: 1.5, stalk: 0.1, lean: 1.0, weight: 0.85, light: 0.95, stray: 0.7, flat: 0.5, flip: 0.1, gloss: 0.4, back: [1.5, 1.45, 1.65], stalkCol: '#a3a767', ribCol: '#a8ac70',
+    early: 0.2, parts: { pairs: [[0.36, 1.1, 0.82], [0.58, 1.1, 0.96], [0.8, 1.0, 1]], len: 0.42, end: 0.9, last: 1.1 },
+    leaf: { wide: 0.37, peak: 0.42, foot: 0.14, base: 0.85, tip: 0.95, point: 0.08, teeth: 11, bite: 0.014, from: 0.35, veins: 8, pale: 0.32, fine: 0.55, quilt: 0.06, sunk: 0.16, droop: 0.5, fold: 0.24, skew: 0.03 },
+    twig: { col: '#8f887b', old: '#85817a', green: '#8b9362', r: 0.0029, zig: 0.008 }, bud: { len: 0.005, wid: 0.0038, col: '#6e4f3a', lean: 0.12 } },
+  'malus adstringens': { early: 0.45, new: '#7c2233', gloss: 0.34, back: [1.5, 1.45, 1.45], stalkCol: '#8f4450', ribCol: '#9a5560',
+    leaf: { wide: 0.64, peak: 0.46, foot: 0.08, tip: 0.72, base: 0.6, point: 0.06, teeth: 20, bite: 0.018, veins: 7, pale: 0.3, quilt: 0.08, sunk: 0.16, fold: 0.26, droop: 0.4, cup: 0.1 },
+    twig: { col: '#6f4640', old: '#6e5c57', r: 0.0014 }, bud: { len: 0.005, wid: 0.0032, col: '#6a3430' } },
+  'malus baccata': { early: 0.42, stalk: 0.44, gloss: 0.36, back: [1.4, 1.35, 1.55], stalkCol: '#a3b06a',
+    leaf: { wide: 0.52, peak: 0.46, foot: 0.08, tip: 0.85, base: 0.65, point: 0.09, teeth: 22, bite: 0.012, veins: 7, pale: 0.3, quilt: 0.05, sunk: 0.12, fold: 0.26, droop: 0.45, cup: 0.08 },
+    twig: { col: '#7b685c', old: '#746b64', r: 0.0013 } },
+  'tilia cordata': { gap: 0.036, side: 0.1, angle: 0.8, aspect: 0.85, ranks: 2, flat: 0.75, stalk: 0.5, lean: 1.1, weight: 0.9, light: 0.95, stray: 0.7, flip: 0.12, gloss: 0.34, back: [1.5, 1.5, 1.8], stalkCol: '#a8b26c',
+    leaf: { shape: _LR_LINDEN, vein: 'palm', lobe: 0.85, veins: 7, pale: 0.3, fine: 0.45, quilt: 0.03, sunk: 0.1, droop: 0.35, fold: 0.14 },
+    twig: { col: '#74604f', old: '#736a60', green: '#8d9160', r: 0.0014, zig: 0.036 }, bud: { len: 0.0065, wid: 0.0042, col: '#8c4a3a', lean: 0.55 } },
+  'populus tremula': { stalk: 0.88, spur: 4, spurGap: 0.04, light: 0.6, stray: 1.3, flip: 0.24, stalkCol: '#a9ab7c', gloss: 0.34, back: [1.55, 1.5, 1.8], new: '#93704a', early: 0.3,
+    leaf: { wide: 1.02, peak: 0.46, foot: 0.22, tip: 0.42, base: 0.55, point: 0.02, teeth: 7, bite: 0.06, vein: 'palm', veins: 5, pale: 0.36, droop: 0.12, fold: 0.1, wave: 0.03 },
+    twig: { col: '#8c7a62', old: '#8f8a7c', r: 0.0015 }, bud: { len: 0.008, wid: 0.0032, col: '#6f4430', lean: 0.15 } },
   'ribes lacustre': { stalk: 0.7, gloss: 0.5, leaf: { shape: _LR_LACUSTRE, ruled: 1, pale: 0.36, quilt: 0.04, sunk: 0.18, net: 0.45, lobe: [0.9, 1.7], veins: 6 }, twig: { col: '#a98a60', old: '#8a7862',
     prickles: { every: 0.0022, len: [0.002, 0.0065], wide: 0.00045, col: '#8c5f34' }, spines: { each: 3, len: 0.0075, wide: 0.0005, col: '#8c5f34' } } },
 };
@@ -511,6 +535,7 @@ const LEAF_TINTS = {
   'endotropis alnifolia': [1.13, 1, 1.7], 'mahonia repens': [1.11, 1, 1.76], 'paxistima myrsinites': [1.03, 1, 1.13], 'rhus aromatica': [1.03, 1, 2.2],
   'rubus parviflorus': [0.88, 1, 2.3], 'sorbus scopulina': [1.1, 1, 1.53], 'vaccinium uliginosum': [1.08, 1, 2.28],
   'spiraea betulifolia': [1.7, 1.35, 1.95],                       // (nobody has photographed it in summer: two thirds of the way to its kin's green, Spiraea alba's)
+  'fraxinus pennsylvanica': [1.11, 1, 1.67], 'malus adstringens': [1.5, 1.5, 2.14], 'malus baccata': [1.25, 1, 1.6], 'populus tremula': [0.98, 1, 1.44], 'tilia cordata': [1.17, 1, 1.62],
   'lonicera dioica': [1.09, 1, 1.28], 'lonicera involucrata': [1.29, 1, 1.85], 'pinus banksiana': [1.68, 1.45, 2.6],
   'pinus contorta': [1.5, 1.7, 2.95], 'pseudotsuga menziesii': [1.72, 1.74, 2.4],
   'populus angustifolia': [1.04, 1, 1.21], 'populus balsamifera': [1.43, 1, 1.1], 'populus deltoides': [1.02, 1, 1.64], 'populus tremuloides': [1.3, 1, 1.09],

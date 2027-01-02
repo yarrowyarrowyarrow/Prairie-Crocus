@@ -60,9 +60,10 @@ def _chunks():
 
 
 def _catalogue():
-    from src import fruit_trees
-    rows = json.loads((pathlib.Path(ROOT) / "data" / "plants_master.json").read_text(encoding="utf-8")) + list(fruit_trees.trees())
-    return {" ".join(r["scientific_name"].replace("'", " ").split()[:2]).lower(): r for r in rows}
+    from src.existing_trees import records
+    from src.scene_contract import _species_of
+    rows = json.loads((pathlib.Path(ROOT) / "data" / "plants_master.json").read_text(encoding="utf-8")) + list(records())
+    return {_species_of(r): r for r in rows}
 
 
 @skip_without_node
@@ -179,7 +180,8 @@ class TheSpecies(unittest.TestCase):
                     last = a
                 if spec.get("foot"):
                     self.assertLess(spec["foot"]["from"][0], spec["foot"]["from"][1])
-                    self.assertTrue(0 < spec["foot"]["up"] < 3)
+                    # (A Scots Pine is grey-brown to a third of its height, and orange above: V5.39.)
+                    self.assertTrue(0 < spec["foot"]["up"] < (6 if key == "pinus sylvestris" else 3))
 
     def test_the_five_classes_are_the_catalogues_five_words(self):
         said = {(r.get("bark_texture") or "").lower() for r in _catalogue().values()} - {""}
