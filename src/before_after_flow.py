@@ -73,7 +73,7 @@ def _take(win, panels: list) -> None:
     from src import scene3d_flyover_flow as flyover_flow
     from src.before_after import page_caption
     from src.scene3d_edit_flow import _say
-    home = flyover_flow._moment(win)
+    home = flyover_flow.moment(win)
     win._ba_btn.setEnabled(False)
     win.viewer.set_camera_preset("here")
 

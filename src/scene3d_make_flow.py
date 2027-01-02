@@ -524,6 +524,7 @@ def show(win, made: Made, *, now: bool = False) -> None:
     """A scene, at the hour the slider says, to the viewer: shown when it is
     ready, the newest first, or built at once with ``now``; and what of the
     window goes with it."""
+    from src import scene3d_play_flow as play_flow
     from src import scene3d_rain_flow as rain_flow
     from src import scene3d_settle_flow as settle_flow
     from src import scene3d_stops as stops
@@ -532,9 +533,10 @@ def show(win, made: Made, *, now: bool = False) -> None:
     more = _light(win, made.brief)
     # The year moved since the last push: the viewer grows the plants
     # from the size they were shown at (V4.12, F311, 05b-grow.js). Only
-    # then: a probe or a still gets the scene as it is.
-    if getattr(win, "_pushed_year", None) not in (None, year):
-        more["ease_growth"] = True
+    # then: a probe or a still gets the scene as it is. And a moment that is
+    # played, or was chosen by its name, melts in (V5.43).
+    grows = getattr(win, "_pushed_year", None) not in (None, year)
+    more.update(play_flow.how_shown(win, made.moment, grows, now=now))
     win._pushed_year = year
     # Keep the origin and the built scene for the creature list, the
     # tour and In this garden.

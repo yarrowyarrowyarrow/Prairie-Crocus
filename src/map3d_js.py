@@ -50,10 +50,11 @@ def parsed(text: str) -> str:
     return "JSON.parse('" + text.replace("\\", "\\\\").replace("'", "\\'") + "')"
 
 
-#: What of a scene its hour decides (``scene_contract.light_at``), and how a
-#: change of year is shown: said with where it lies, for it was written out at
-#: some other hour of its month.
-LIGHT = ("sun", "is_night", "ease_growth")
+#: What of a scene its hour decides (``scene_contract.light_at``), and how it
+#: comes in (``scene3d_play_flow.how_shown``: the plants' growth, and the time
+#: in which the one before melts into it): said with where it lies, for it was
+#: written out at some other hour of its month.
+LIGHT = ("sun", "is_night", "ease_growth", "soft")
 
 
 def _scene_arg(scene: dict) -> str:
@@ -360,6 +361,13 @@ def set_cinematic(on: bool) -> str:
     ``window.permaSetCinematic``."""
     return ("window.permaSetCinematic && window.permaSetCinematic("
             f"{json.dumps(bool(on))});")
+
+
+def set_play(says: Optional[dict]) -> str:
+    """JS to say what is played through in the picture (V5.43, F284,
+    ``html/scene3d/28ea-play.js``): ``scene3d_play_flow.Play.says``, or
+    ``None`` when nothing is. Guarded with ``&&``."""
+    return f"window.permaSetPlay && window.permaSetPlay({json.dumps(says)});"
 
 
 def set_cinematic_caption(big: str, sub: str = "") -> str:

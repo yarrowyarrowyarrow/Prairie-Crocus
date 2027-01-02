@@ -9,7 +9,9 @@ page would (``test_scene3d_window``). This drives the two at once: the real
 3D page in a real ``Scene3DWindow``, a bar of *In this garden* clicked, the
 window's Season moved, and the month's drawer pushed back to the page. Then
 *Save a picture › This view…*, and the file it wrote is read (F485): each part of
-that had a test while the whole of it had never worked.
+that had a test while the whole of it had never worked. And the seasons are played
+(V5.43, F284): the window goes on when the page says that a month stands, and the
+player's buttons in the page hold it and stop it.
 
 The page needs WebGL, which Chromium draws without a graphics card only with
 switches the suite does not otherwise use: ``tests/__init__.py`` gives every
@@ -152,6 +154,26 @@ def _child():
                                 for y in range(0, h, 97)})
         found["caption"] = getattr(win._main, "_presentation_still",
                                    (None, ""))[1]
+
+        # The seasons played: ▶ in the Season list, and the player in the page.
+        def while_(still, seconds):
+            end = time.monotonic() + seconds
+            while still() and time.monotonic() < end:
+                spin(50)
+        season = win.when_bar._lists["month"][0]
+        season.may_play(True)
+        season.setCurrentIndex(season.findData("play"))
+        season.activated.emit(season.currentIndex())
+        found["plays"] = until("document.body.classList.contains('playing')", 10)
+        while_(lambda: win._month.value() == want, 20)
+        found["next"] = until(f"lastSceneObj.month === {want + 1}", 40)
+        ask("document.getElementById('play-go').click(); true")
+        while_(lambda: not win._play.held, 10)
+        found["held"] = [win._play.held, win._play_timer.isActive()]
+        ask("document.getElementById('play-stop').click(); true")
+        while_(lambda: win._play is not None, 10)
+        found["over"] = [win._play is None, until("!document.body.classList.contains('playing')", 10)]
+        found["stays"] = [win._month.value() - want, ask("lastSceneObj.month") - want]
     print(_MARK + json.dumps(found), flush=True)
     win.close()
     app.processEvents()
@@ -194,6 +216,13 @@ class AMonthGoesRoundTest(unittest.TestCase):
                          "the view was not saved, or not as large as it is said")
         self.assertGreater(r["colours"], 30, "a picture of nothing")
         self.assertEqual(r["caption"], f"Fifth summer, {name}.")
+        self.assertTrue(r["plays"], "▶ Play the seasons, and no player in the page")
+        self.assertTrue(r["next"], "the next month never stood: the page said nothing, or the window did not hear it")
+        self.assertEqual(r["held"], [True, False], "Pause, and it goes on")
+        self.assertEqual(r["over"], [True, True], "✕, and it is not over")
+        stays, stands = r["stays"]
+        self.assertEqual(stays, stands, "it ends where it is")
+        self.assertGreaterEqual(stays, 1)
 
 
 if __name__ == "__main__":

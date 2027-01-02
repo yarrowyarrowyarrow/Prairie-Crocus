@@ -38,6 +38,7 @@ from src import scene3d_creature_list as creature_list
 from src import scene3d_edit_flow as edit_flow
 from src import scene3d_journal_flow as journal_flow
 from src import scene3d_lights_flow as lights_flow
+from src import scene3d_play_flow as play_flow
 from src.scene3d_doors import (DROP, FLY, KEEP, LOOK, TOOL_STYLE, WALK,
                                DoorStrip)
 
@@ -166,7 +167,9 @@ def enter(win, door: str) -> None:
 
 def back_to_look(win) -> None:
     """Esc in the picture (``Scene3DBridge.backToLook``): the Flyover
-    stops, and Walk or Fly goes back to Look."""
+    stops, and Walk or Fly goes back to Look. Whatever calls it is about to
+    have the window for itself, so nothing plays on (V5.43)."""
+    play_flow.stop(win)
     _off(win._fly_btn)
     enter(win, LOOK)
 

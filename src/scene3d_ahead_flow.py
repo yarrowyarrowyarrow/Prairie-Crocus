@@ -27,7 +27,8 @@ through again from there, which for one that is ready is a look.
 What there is no room for is mostly the photographs of another month's plants.
 Another year of this month has the same ones, so those are gone on with when the
 rest is given up (:func:`foreseen`). While the Flyover plays it is its next beats
-that are made ready (V5.13).
+that are made ready (V5.13), and while the years or the seasons do, their next
+two (V5.43).
 
 Both are done beside the window (``scene3d_make_flow``), after whatever a slider
 asks for and what follows a picture. Until V4.86 they were done on the window's
@@ -47,6 +48,7 @@ from PyQt6.QtCore import QTimer
 
 from src import scene3d_flyover_flow as flyover_flow
 from src import scene3d_make_flow as make_flow
+from src import scene3d_play_flow as play_flow
 from src import scene_memo, time_track
 
 #: How long the sliders rest before the work starts.
@@ -119,7 +121,9 @@ def _start(win) -> None:
         win._ahead_first = False
         gc.freeze()
     maker, here = win._maker, make_flow.moment_of(win)
-    beats = flyover_flow.to_come(win)     # (while the Flyover plays, nobody moves a slider)
+    beats = flyover_flow.to_come(win)     # (while the Flyover or a list plays, nobody moves a slider)
+    if beats is None:
+        beats = play_flow.to_come(win)
     win._ahead_todo, win._ahead_given = to_come(*here, win._ahead_from) if beats is None else beats, [here]
     if here in maker.kept:
         maker.kept.move_to_end(here)      # (what is made from here on goes after it, and what was there before goes first)

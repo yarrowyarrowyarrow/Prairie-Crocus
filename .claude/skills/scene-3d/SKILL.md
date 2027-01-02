@@ -341,6 +341,12 @@ anything you add to it:
   (`when_bar.set_time(..., quiet=True)` in `_update_labels`). A list never
   names a stop the picture is not at: off a stop it gains one entry that says
   where it is ("Seventh summer").
+- **The years and the seasons play in any view** (V5.43, F284; `src/scene3d_play_flow.py`,
+  `28ea-play.js`, `28eb-melt.js`; their row in `modules.md`). A step waits for its picture
+  and for its photographs: a month that may come before them asks `playRuns()` first. What
+  a person does with the moment that stands calls `play_flow.rest(win)`, and what moves the
+  moment calls `play_flow.stop(win)`. `soft` and a number for `ease_growth` are said by
+  `play_flow.how_shown` alone.
 - **It opens on `scene3d_stops.OPENING`** (the owner's D5: fifth summer, July,
   15:00, from the street), once per design (`_on_new_design`, keyed on the
   scene's origin), never while Walk, a flight or the Flyover owns the camera.
@@ -937,6 +943,7 @@ carried untouched on save; nothing reads it (`tests/test_old_scan_designs.py`).
 | a plant made by hand (`15j-byhand.js` and the species' chunks `chunks.js` lists after it; the `hand-models` skill is the procedure), or a test that used one of those species for the general layers | `tests/test_hand_models.py` (every stage built whole and light under Node, inside the plant's size) and, with `--all`, `tests/test_hand_models_drawn.py` (each drawn near and far by the real viewer), then photograph it near, at a metre and from 7 m in each of its months |
 | how a plant that spreads fills its ground (`15ie-patch.js`, `src/scene3d.py patch_share`), or a model of one | `python tools/hand_models/patches.py` (three seconds: does the table still say what the models hide?), `tests/test_patches.py`, `tests/test_scene3d.py`, `tests/test_hand_models.py`, `tests/test_plant_age.py`; then the example yard's front bed in its first, third and fifth summer, and a wild walk, for a clump by itself |
 | how a scene comes to stand (`28g-ahead.js` to `28p-animals.js`, `22kb-partlist.js`, `html/scene3d_thread.js`, `15ic-photograph.js`, `15id-handgeo.js`), a builder that keeps something between two calls, or a sum made quicker | `tests/test_quick_scene.py` (the sums under Node; with `--all`, the live viewer by a real clock: a minute and a half), `tests/test_stands.py` (whose each name is, by reading the code; with `--all`, a dozen months put together beside another), `tests/test_detail.py` (with `--all`, another Detail made beside the one that stands), `tests/test_near.py` (with `--all`, what the eye comes near), `tests/test_waves.py` (with `--all`, a yard that fills in as it is opened, and all that may come in the middle of it), `tests/test_kept_months.py` and `tests/test_late_pictures.py` (with `--all`, months that are kept, and the month that stands before its pictures), `tests/test_new_animals.py` (with `--all`, the animals of a month made while it is on its way), `tests/test_scene3d_settle.py`, `tests/test_viewer_profile.py`; then the same scenes in the last release's viewer, picture by picture |
+| the play of the years and the seasons, or how one moment gives way to the next (`scene3d_play_flow.py`, `28ea-play.js`, `28eb-melt.js`, `05b-grow.js`) | `tests/test_scene3d_play.py` (three seconds; with `--all`, a play in the live viewer: half a minute), `tests/test_year_growth.py`, `tests/test_scene3d_overlays.py`, and with `--all` `tests/test_scene3d_round_trip.py`, which plays in the app's own window; then watch one through |
 | flora aspect / `mesh_ops.shape_to_aspect` | `tests/test_model_assets.py` (authored aspect + manifest↔geometry half_width) **and** `tests/test_scene3d_render.py` (real viewer in headless Chromium, measures what got built — the only guard that sees geometry × instance transform together) |
 
 ## Validation

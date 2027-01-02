@@ -85,6 +85,7 @@ from src import scene3d_garden_flow as garden_flow
 from src import scene3d_make_flow as make_flow
 from src import scene3d_picture_flow as picture_flow
 from src import scene3d_flyover_flow as flyover_flow
+from src import scene3d_play_flow as play_flow
 from src import scene3d_settle_flow as settle_flow
 
 #: While a slider moves, at most one scene push in this many milliseconds;
@@ -185,7 +186,8 @@ class Scene3DWindow(QWidget):
         # set them and follow them.
         self.when_bar = Scene3DToolBar(
             self, groups=(_WHEN,), year=self._year.value(),
-            month=self._month.value(), hour=self._hour.value())
+            month=self._month.value(), hour=self._hour.value(), plays=True)
+        play_flow.attach(self)        # the years and the seasons played (V5.43, F284)
         self.when_bar.year_changed.connect(self._year.setValue)
         self.when_bar.month_changed.connect(self._month.setValue)
         self.when_bar.hour_changed.connect(self._hour.setValue)
@@ -482,7 +484,8 @@ class Scene3DWindow(QWidget):
         """A slider moved. The labels follow at once; the scene is asked for
         at once too (``make_flow.slide``) unless one was in the last
         ``PUSH_EVERY_MS``, in which case that interval's end asks for whatever
-        the sliders say by then."""
+        the sliders say by then. What played is over: a hand has the years."""
+        play_flow.stop(self)
         self._update_labels()
         if self._push_timer.isActive():
             self._push_waiting = True
@@ -606,6 +609,8 @@ class Scene3DWindow(QWidget):
     # The viewer paces the tour since V4.01 (F319): it asks for the next month
     # when it has visited each kind in flower. The glue is scene3d_tour_flow.
     def _on_tour(self, on: bool):
+        if on:
+            play_flow.stop(self)
         tour_flow.on_tour(self, on)
 
     def _on_tour_next(self):
@@ -617,6 +622,8 @@ class Scene3DWindow(QWidget):
     # ── Cinematic "Flyover" (V2.13; src/scene3d_flyover_flow.py) ──────────
 
     def _on_flyover(self, on: bool):
+        if on:
+            play_flow.stop(self)
         flyover_flow.turn(self, on)
 
     def _on_flyover_paused(self, paused: bool):
@@ -750,6 +757,7 @@ class Scene3DWindow(QWidget):
         # with no buttons.
         if self._fly_btn.isChecked():
             self._fly_btn.setChecked(False)
+        play_flow.stop(self)
         self._push_timer.stop()
         make_flow.stop(self)
         settle_flow.stop(self)

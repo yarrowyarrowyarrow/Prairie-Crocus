@@ -24,6 +24,7 @@ V5.13 (F490) a month pressed on the Design tab asks in the same way.
 from __future__ import annotations
 
 from src import garden_list
+from src import scene3d_play_flow as play_flow
 from src import scene3d_settle_flow as settle_flow
 
 
@@ -44,6 +45,7 @@ def on_month(win, month: int) -> None:
     except (TypeError, ValueError):
         return
     if 1 <= month <= 12:
+        play_flow.picked(win, month=month)
         win._month.setValue(month)
 
 

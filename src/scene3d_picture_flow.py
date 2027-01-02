@@ -29,6 +29,7 @@ from typing import Callable
 
 from src import presentation_still as ps
 from src import scene3d_make_flow as make_flow
+from src import scene3d_play_flow as play_flow
 from src import scene3d_stops as stops
 
 #: How often to look whether the view is there, in ms, and how many times: a
@@ -89,6 +90,7 @@ def find_a_view(win) -> None:
 def save_view(win) -> None:
     """*This view…*: ask where to put it, and put it there."""
     from src import export_place
+    play_flow.rest(win)                   # the one that is seen, and not where the years have got to since
     words = stops.moment_words(*make_flow.moment_of(win))
     path = export_place.ask(
         win, "Save this view", export_place.file_name(

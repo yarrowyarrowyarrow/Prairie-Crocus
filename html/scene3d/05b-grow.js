@@ -18,6 +18,10 @@
 // eased to 1. The data never changes: `height_m` and `canopy_m` are the new
 // year's from the first frame (P9); only the drawing catches up.
 //
+// Where the years are played through (V5.43, src/scene3d_play_flow.py) the push
+// says how many ms it takes: there somebody is looking on to see them grow. It
+// begins slowly then, in the first frame that shows the new year, and ends slowly.
+//
 // Opt-in on purpose. The probes, the contact sheets and the stills push a
 // scene and measure or render it at once, and must get the scene as it is;
 // `permaSnapshot` finishes any growth before it renders (finishGrowth).
@@ -29,7 +33,7 @@
 const GROW_MS = 450;            // how long a year's growth takes on screen
 const GROW_MIN = 0.01;          // a size change smaller than this is not eased
 
-let _grow = null;               // {t0, items: [{mesh, own, from, base, sphere}], starts, at}
+let _grow = null;               // {t0, ms, no, items: [{mesh, own, from, base, sphere}], starts, at}; no: of one that is watched, the frames drawn before it
 let _growShown = null;          // planting key -> {h, c}: the size now drawn; null until somebody asks, of
 let _growOf = null;             // these: the plants of the scene that stands
 let _growOrigin = null;
@@ -64,9 +68,10 @@ function growStarts(shown, plants) {
   return out;
 }
 
-// Where a ratio is `k` of the way through (0..1), eased out.
-function grownRatio(r0, k) {
-  const e = 1 - Math.pow(1 - Math.max(0, Math.min(1, k)), 3);
+// Where a ratio is `k` of the way through (0..1), eased out; or eased in as well, where it is `watched`.
+function grownRatio(r0, k, watched) {
+  k = Math.max(0, Math.min(1, k));
+  const e = watched ? k * k * (3 - 2 * k) : 1 - Math.pow(1 - k, 3);
   return r0 + (1 - r0) * e;
 }
 
@@ -89,11 +94,11 @@ function _shownNow(t) {
     for (const p of _growOf || []) if (p.plant_id != null) _growShown.set(growKey(p), _sizeOf(p));
   }
   if (!_grow) return _growShown;
-  const k = (t - _grow.t0) / GROW_MS;
+  const k = (t - _grow.t0) / _grow.ms, watched = _grow.no != null;
   const out = new Map();
   for (const [key, s] of _growShown) {
     const st = _grow.starts.get(key);
-    out.set(key, st ? { h: s.h * grownRatio(st.rh, k), c: s.c * grownRatio(st.rc, k) } : s);
+    out.set(key, st ? { h: s.h * grownRatio(st.rh, k, watched), c: s.c * grownRatio(st.rc, k, watched) } : s);
   }
   return out;
 }
@@ -164,7 +169,8 @@ function _startGrowth(sc, starts) {
     const was = it.sphere = it.mesh.boundingSphere;
     if (was) { it.mesh.boundingSphere = was.clone(); it.mesh.boundingSphere.radius += at.far; }
   }
-  _grow = { t0: performance.now(), items: items, starts: starts, at: at };
+  const ms = Number(sc.ease_growth) > 1 ? Number(sc.ease_growth) : 0;      // (true: a slider's step, which has its own time)
+  _grow = { t0: performance.now(), ms: ms || GROW_MS, no: ms ? _viewNo : null, items: items, starts: starts, at: at };
   _applyGrowth(0);
 }
 
@@ -172,8 +178,8 @@ function _startGrowth(sc, starts) {
 // the height's. The meshes are at the origin of the scene (the plants group is), so the instance matrices are in
 // world metres, which is what the plantings' (x, ground, -y) are.
 function _applyGrowth(k) {
-  const at = _grow.at;
-  for (const j of at.who) { at.h[j] = grownRatio(at.rh[j], k); at.c[j] = grownRatio(at.rc[j], k); }
+  const at = _grow.at, watched = _grow.no != null;
+  for (const j of at.who) { at.h[j] = grownRatio(at.rh[j], k, watched); at.c[j] = grownRatio(at.rc[j], k, watched); }
   for (const { mesh, own, base } of _grow.items) {
     const out = mesh.instanceMatrix.array;
     for (let i = 0; i < own.length; i++) {
@@ -204,7 +210,8 @@ function growing() { return !!_grow; }
 // Each frame (08-modes.js, typeof-guarded).
 function stepGrowth(t) {
   if (!_grow) return;
-  const k = (performance.now() - _grow.t0) / GROW_MS;
+  if (_grow.no === _viewNo) _grow.t0 = performance.now();                  // (nobody has seen it yet)
+  const k = (performance.now() - _grow.t0) / _grow.ms;
   if (k >= 1) { finishGrowth(); return; }
   _applyGrowth(k);
 }
@@ -219,6 +226,7 @@ function stepGrowth(t) {
     finishGrowth();
     const out = setScene.apply(this, arguments);
     if (!sc || !sc.bounds) return out;
+    if (typeof playDressed === 'function') playDressed();                  // (28ea-play.js)
     const o = sc.origin || {};
     const same = _growOrigin && _growOrigin.lat === o.lat && _growOrigin.lng === o.lng;
     _growOrigin = { lat: o.lat, lng: o.lng };

@@ -1359,8 +1359,9 @@ class TestMainWindowSmoke(unittest.TestCase):
         self.addCleanup(setattr, year, "_picked", year._picked)
         for tabs in (win._side_tabs, win.analysis_panel._tabs):
             self.addCleanup(tabs.setCurrentIndex, tabs.currentIndex())
-        month = mock.Mock()
-        view = SimpleNamespace(_month=month, isVisible=lambda: True,
+        month = mock.MagicMock()
+        view = SimpleNamespace(_month=month, _year=mock.MagicMock(),
+                               isVisible=lambda: True,
                                isMinimized=lambda: False)
         with mock.patch.object(win, "_scene3d_window", view, create=True):
             win.overview_page.action_requested.emit("page:year:10")

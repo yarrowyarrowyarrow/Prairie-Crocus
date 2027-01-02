@@ -43,7 +43,7 @@ function _nmAt(sc, note, light) {
 }
 function _nmLight(note) {
   const light = {};
-  for (const k of ['sun', 'is_night', 'ease_growth']) if (k in note) light[k] = note[k];
+  for (const k of ['sun', 'is_night', 'ease_growth', 'soft']) if (k in note) light[k] = note[k];
   return light;
 }
 // One that has been read, if it has; it is asked for, so it stays. (A month that is kept has its own: 28k-kept.js.)

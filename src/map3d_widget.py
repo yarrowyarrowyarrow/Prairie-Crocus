@@ -97,6 +97,9 @@ class Scene3DBridge(QObject):
     #: (shown) — the field journal was closed in the page, by its × (V4.13,
     #: F329): the 📓 button follows. ``journalShown`` is the slot.
     journal_shown = pyqtSignal(bool)
+    #: ("hold" or "stop") — the player in the picture, by its buttons, Space or
+    #: Esc (V5.43, F284; ``src/scene3d_play_flow.py``). ``playAsked`` is the slot.
+    play_asked = pyqtSignal(str)
     #: The scene last handed over is on the screen (V4.86, F396): what follows
     #: a picture may be worked out (``src/scene3d_settle_flow.py``).
     #: ``sceneShown`` is the slot.
@@ -161,6 +164,10 @@ class Scene3DBridge(QObject):
     @pyqtSlot(bool)
     def journalShown(self, shown: bool):
         self.journal_shown.emit(bool(shown))
+
+    @pyqtSlot(str)
+    def playAsked(self, what: str):
+        self.play_asked.emit(str(what))
 
     @pyqtSlot()
     def sceneShown(self):
@@ -465,6 +472,10 @@ class Map3DWidget(QWebEngineView):
     def set_cinematic_caption(self, big: str, sub: str = ""):
         """Set the flyover's lower-third caption (V2.13)."""
         self.run_js(map3d_js.set_cinematic_caption(big, sub))
+
+    def set_play(self, says: dict | None):
+        """What is played through, for the player in the picture (V5.43)."""
+        self.run_js(map3d_js.set_play(says))
 
     def next_caption(self, year: int, month: int, big: str, sub: str = ""):
         """The caption that goes up with that moment's picture (V5.13)."""

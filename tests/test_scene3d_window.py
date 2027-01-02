@@ -688,7 +688,8 @@ class TestScene3DWindow(unittest.TestCase):
         win._push_timer.stop()
         win._year.setValue(0)
         self.assertEqual(box.currentText(), "Fully grown")
-        self.assertEqual(box.count(), 6, "the off-stop entry went with it")
+        self.assertEqual(box.count(), 6 + 2,               # (a line, and ▶: V5.43)
+                         "the off-stop entry went with it")
         season = win.when_bar._lists["month"][0]
         season.setCurrentIndex(season.findText("Winter"))
         win.when_bar._on_list("month")

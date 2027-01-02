@@ -511,6 +511,7 @@ class DoorStrip(QWidget):
         moment = self._moment
         if moment is None or not hasattr(moment, "moment_lists"):
             return
+        plays = moment.plays() if hasattr(moment, "plays") else {}
         for key, name, rows in moment.moment_lists():
             sub = menu.addMenu(name)
             group = QActionGroup(sub)
@@ -523,6 +524,11 @@ class DoorStrip(QWidget):
                     lambda _c=False, k=key, v=value: moment.set_time(**{k: v}))
                 group.addAction(act)
                 sub.addAction(act)
+            if key in plays:            # ▶, under a line, as in the lists (V5.43)
+                sub.addSeparator()
+                act = sub.addAction(plays[key][0])
+                act.triggered.connect(
+                    lambda _c=False, k=key: moment.play_requested.emit(k))
 
     # ── the ⚙ row ───────────────────────────────────────────────────────────
 

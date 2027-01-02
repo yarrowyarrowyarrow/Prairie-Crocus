@@ -21,7 +21,7 @@ iframe{width:960px;height:700px;border:0;display:block}
 
 const SIZES = [[960, 700], [1366, 728], [446, 531]];
 const OVERLAYS = ['hud', 'gfx-note', 'wild-speed', 'bee-hint', 'wild-roster',
-                  'inspect-card', 'garden'];
+                  'inspect-card', 'garden', 'player'];
 
 const HUD = '<b>Fifth summer</b> &nbsp;·&nbsp; July &nbsp;·&nbsp; 92 plants'
   + ' &nbsp;·&nbsp; year 2 of 5 of planting &nbsp;·&nbsp; 1,240 still to go in'
@@ -87,7 +87,12 @@ const CASES = {
   card: { hint: 'walk', speed: true, note: true, card: true },
   roster: { hint: 'walk', speed: true, note: false, roster: true },
   garden: { hint: 'walk', speed: true, note: true, garden: true },
+  // The player (V5.43, 28ea-play.js) stands where the hint does; with the longest words it says.
+  play: { hint: 'walk', speed: true, note: true, play: true },
+  playcard: { hint: 'walk', speed: true, note: true, card: true, play: true },
+  playgarden: { hint: 'walk', speed: true, note: true, garden: true, play: true },
 };
+const PLAYS = { key: 'month', steps: Array.from({ length: 13 }, (_x, i) => [5, (i + 6) % 12 + 1]), at: 4, held: false, ended: false };
 
 function rgba(text) {
   const m = String(text).match(/rgba?\(([^)]+)\)/);
@@ -172,6 +177,8 @@ function show(w, name) {
   d.body.classList.toggle('card-open', !!c.card);
   d.body.classList.toggle('roster-open', !!c.roster);
   if (open) {
+    w.permaSetPlay(c.play ? PLAYS : null);
+    if (c.play) $('play-says').textContent = 'Seventeenth summer';
     if (c.garden) w.eval("_gBack = { type: 'plant', key: '900', row: 'bloom', trail: [] };");
     w.permaShowGarden(!!c.garden);
   }

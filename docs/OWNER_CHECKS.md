@@ -452,6 +452,23 @@ what to do if it will not draw. Use the example yard unless a line says the park
   - Wrong if: the bed is full in its first summer, or a small young plant stands on paving or in the grass.
   - From: [V5.25](plans/V5.25-the-five-changes.md) (F556, F559)
 
+- [ ] **Example yard → 3D window → 👁 Look → From the street → open the *When* list → ▶ Play the years. Watch it to the end without touching anything.**
+  - Should see: nine summers, each for about two seconds: the plants filling in from the first to the twentieth, and a small bar at the foot of the picture with the year and nine dots. At the end it stands at the twentieth summer, and so does the *When* list.
+  - Wrong if: plants come up plain and then change into their photographs, a year jumps in place of growing, a step takes longer than about three seconds on your laptop (write down how long), or the picture catches.
+  - From: [V5.43](plans/V5.43-the-years-and-the-seasons-pass.md) (F284)
+- [ ] **The same yard → From the house → *Season* → ▶ Play the seasons → while it plays turn the view with the mouse, then press Space, then Space again, then Esc.**
+  - Should see: one month melting into the next, snow coming in November and going in April. Space holds it at the month you see and goes on with it, Esc ends it there, and the lists say that month.
+  - Wrong if: you see the yard twice, one over the other, for as long as you turn the view; a flash of white or black between two months; or Space stops the animals in place of the play.
+  - From: [V5.43](plans/V5.43-the-years-and-the-seasons-pass.md) (F284)
+- [ ] **🚶 Walk → walk along a bed while the years play → 🌱 Plant. And the same beside the map (Look's ◫).**
+  - Should see: you walk on through the years; it holds as soon as you take up the trowel; beside the map the two are under the button that says the moment.
+  - Wrong if: the walk stops or jumps at a step, or a plant goes in at another year than the one you saw.
+  - From: [V5.43](plans/V5.43-the-years-and-the-seasons-pass.md) (F284)
+- [ ] **Roll the wheel over the closed *When* list, and go through it with the arrow keys.**
+  - Should see: it goes from stop to stop, and stays at the last.
+  - Wrong if: it begins to play.
+  - From: [V5.43](plans/V5.43-the-years-and-the-seasons-pass.md) (F284)
+
 ### The Walk door
 
 - [ ] **3D window → 🚶 Walk → click in the picture → walk with W A S D or the arrow keys in every direction, in circles, and with Shift held.**

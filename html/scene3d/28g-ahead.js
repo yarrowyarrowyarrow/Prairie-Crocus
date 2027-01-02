@@ -437,7 +437,7 @@ function aheadStill(now) {
   return now - _ahMoved > AHEAD.still;
 }
 // Whether what is looked ahead at will be kept as it stands (28k-kept.js), and so need not have its pictures yet (28o-late.js).
-function _ahKeeps() { return LATE.on && !!KEPT.mb && !!lastSceneObj && lastSceneObj.of != null; }
+function _ahKeeps() { return LATE.on && !playRuns() && !!KEPT.mb && !!lastSceneObj && lastSceneObj.of != null; }
 // From the loop when no scene is waited for (28h-quick.js).
 function aheadLook(now) {
   const still = _ahIdle = aheadStill(now);

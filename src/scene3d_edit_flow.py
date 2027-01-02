@@ -143,6 +143,9 @@ def set_mode(win, mode: str) -> None:
     elif want == "net":
         hint = "Walk up to a creature until a ring appears, then swing."
     pick = win._current_plant_pick() if want == "plant" else None
+    if want:
+        from src import scene3d_play_flow                    # noqa: PLC0415
+        scene3d_play_flow.rest(win)   # nobody can aim at a year that goes by
     win.viewer.set_edit_mode(want, pick)
     _hint(win, hint)        # after it: the mode's own words take the same place
 

@@ -110,14 +110,19 @@ class Scene3DToolBar(NamedGroups, QWidget):
     identify_toggled = pyqtSignal(bool)
     #: A named viewpoint was asked for: a key of ``scene3d_stops.VIEWS``.
     view_requested = pyqtSignal(str)
+    #: ▶ under the stops of *When* or *Season* was chosen (V5.43, F284): "year"
+    #: or "month". Only of a bar made with ``plays``.
+    play_requested = pyqtSignal(str)
     #: What the bar shows moved, quietly or not (the 3D strip's folded
     #: moment says it, V4.04).
     shown = pyqtSignal()
 
     def __init__(self, parent: QWidget | None = None, *,
-                 groups=ALL, year: int = 0, month: int = 6, hour: int = 13):
+                 groups=ALL, year: int = 0, month: int = 6, hour: int = 13,
+                 plays: bool = False):
         super().__init__(parent)
         self._groups = tuple(groups)
+        self._plays = bool(plays)       # whether its window can play a list through
         #: The moment shown, whichever controls show it.
         self._at = {"year": int(year), "month": int(month), "hour": int(hour)}
 

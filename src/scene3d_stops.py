@@ -172,6 +172,26 @@ RAIN_FADE_S = 2.4
 RAIN_HOLD_MS = round((RAIN_SECONDS + RAIN_FADE_S) * 1000) + 300
 
 
+#: What a list of moments offers under its stops (V5.43, F284): to go through
+#: them one after another, in whatever view one has. ``(words, what it shows)``.
+PLAYS = {
+    "year": ("▶ Play the years",
+             "Watch the yard grow, from its first summer to its twentieth"),
+    "month": ("▶ Play the seasons",
+              "Watch the yard go once round the year, month by month"),
+}
+
+
+def play_steps(key: str, year: int, month: int) -> list:
+    """The ``(year, month)`` that a play of ``key`` goes through, from a
+    picture of ``year`` and ``month``: the years the Year slider has, from the
+    first summer on (*Fully grown* is a picture with no year, and comes after
+    them all), or the months once round, to the one it began with."""
+    if key == "year":
+        return [(y, int(month)) for y in sorted(y for y in YEAR_TRACK if y)]
+    return [(int(year), (int(month) - 1 + i) % 12 + 1) for i in range(13)]
+
+
 def flyover_storyboard(rain: bool = False) -> list:
     """The Flyover's minute, three acts, as ``(year, month, hour, big, sub)``
     keyframes: the design grows at peak-summer midday, the seasons turn at

@@ -273,7 +273,6 @@ and its data jobs (F243, F247–F249) in group J.*
 | **F305** | **A drawn path's edge planted on purpose**: since V3.89 nothing taller than the sight line stands beside a drawn path, patio, deck or lawn, but nothing plants that edge either, as the street's 1 m band of low plants is planted (`street_band`). In a yard big enough that the plan reaches the 300-plant ceiling before its fill gets to the path, the metre beside a trail is left nearly bare: 11% → 2% covered on a 25 × 18 m back yard, 13% → 8% on the 20 × 15 m trail yard (the small front yards held at about half covered). A band of low plants in repeated drifts along each path, what the path-edge guides plant, which spends part of the plant ceiling on the edges; the owner's call how much (found in V3.89, [plan](plans/V3.89-seen-from-the-path.md#found-f305)) | M | Med (the ceiling's share) | P2, P13 |
 | **F382** | **The planting chooses kinds by the shade where it stands.** Found by V4.38's measurement of F296 ([plan](plans/V4.38-the-planner-sees-the-lot.md#f382--the-planting-chooses-kinds-by-the-shade-where-it-stands-found-not-built)): since V4.38 the planner's zones and scored cells see the house's shade, but the scored cells seat only each drift's first plant; the drift's other members, the seeded communities and the fill (`plan_cover.fill_to_cover`) place most of a plan by geometry, so on a 30 x 20 m lot with an 8 m house 85 of the 117 sun-only plants still stand in its shade, and the late shade fit (`plan_shade.fit`) trades about a third of the plan for kinds that take it (82.6 of 300 over five variants), undoing part of the bed's grammar. A fill and drifts that ask the spot's shade when they choose a kind would leave the late fit little to do. **The owner's call**: it changes every plan on a lot with a building or a tree, in the grammar whose numbers wait on the owner | M | Med | P2, P9 |
 | **F283** | **The walk as a game in the simple app**: net, plant, smell | M | Low | P5, P13 |
-| **F284** | **The years passing, in every view**: a play button on When and Season | S–M | Low | P4 |
 | **F286** | **The first launch says it is working**: no (Not Responding) at start | S–M | Low (needs a Windows measurement) | — |
 | **F288** | **Structures you can believe**, part 2: the objects that stay objects rebuilt ([review](plans/V3.69-structures-and-shapes-reviewed.md); part 1 shipped V3.70). (The owner's fire pit "drawn as a shed" in V3.77 was the map placing the previous object: F294.) | M | Low | P9, P13 |
 
@@ -526,7 +525,7 @@ drawn to the house read as a backdrop, and a brush pile seated over the lot line
 finish the grammar), then F299 (how
 much water a garden holds), then F266 (3D-7, big trees and full beds), which F267 held back, now
 that the readout and the ladder can say what it costs on the laptop it is for. If a tester is due
-first: F278 and F284 (time on the map).
+first: F278 (time on the map; F284, the years and the seasons played in 3D, shipped in V5.43).
 
 **16. The 3D window, alongside** (V3.98's review, group X): F309, F310, F312, F313 and F315
 shipped in V3.99 (the camera eased, the walker kept in, halos, the ground's fade, sliders marked);

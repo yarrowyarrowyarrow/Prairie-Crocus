@@ -395,6 +395,11 @@ Three doors, each with its own tools:
   which of them glow: all of them, one of each kind, or none, to find them for yourself. **Tour
   its year** flies it for you, and **Show its plants** rings what feeds it in your design.
 
+**Watch the yard grow.** The **When** list ends in **▶ Play the years**, from the first summer to the
+twentieth, and the **Season** list in **▶ Play the seasons**, once round the year. Either plays while you look, walk or
+fly, and the view stays yours to move. The buttons at the foot of the picture hold it (**Space**) and stop it (**Esc**), at
+the year or the month you see. On a slower computer each picture takes its time, and none is skipped.
+
 Click a plant or a creature for its card: for a plant, when it flowers and fruits, how big
 it grows and the animals recorded on it; for a creature, which of your plants feed it.
 

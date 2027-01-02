@@ -93,10 +93,12 @@ function holdPrograms() {
 }
 
 // ── what of a scene has changed ─────────────────────────────────────────────
-// A scene but for its light, as text. `ease_growth` asks for how a change is
-// shown, and is no part of the scene.
+// A scene but for its light, as text. `ease_growth` and `soft` ask for how a
+// change is shown, and are no part of the scene: they are taken out, for a name
+// that one scene has and the other has not comes at another place in the text.
 function _qkBody(sc) {
-  return JSON.stringify(Object.assign({}, sc, { sun: null, is_night: null, ease_growth: null }));
+  const { ease_growth, soft, ...body } = sc;
+  return JSON.stringify(Object.assign(body, { sun: null, is_night: null }));
 }
 let _qkOf = null, _qkText = '';          // the scene last asked about, and its body
 // Whether `sc` is the standing scene at another hour. (By night there is no sun.)
@@ -295,8 +297,10 @@ function _qkUnmake(again, sc) {
 }
 // The month of `o`, the one offered, was kept as it stood, or is being put together already though nobody waited
 // for it: then it is the one that is being made, and there may be nothing left to do. (What was being made is not lost.)
+// But what is played waits for its pictures first (28ea-play.js).
 function _qkHad(o) {
-  if (!keptOf(o.sc) && !(_stNow && _stNow.quiet && !_stNow.failed && standIs(_stNow, o.sc))) return;
+  const st = keptOf(o.sc) || (_stNow && _stNow.quiet && !_stNow.failed && standIs(_stNow, o.sc) ? _stNow : null);
+  if (!st || (playRuns() && lateLacks(st))) return;
   _qkUnmake(false, o.sc);
   o.stand = standFor(o.sc);
   _qkOffer = null; _qkMaking = o;
@@ -365,6 +369,7 @@ function stepOffer(now) {
   if (_qkGone || typeof stepAnimals !== 'function') return false;         // there is nothing to make it with; or the chunks after this one are on their way
   const dragged = !_qkUnseen && now - _qkAsked < QUICK.hand;
   stepStands(dragged);
+  stepMelt(now);                                                         // (28eb-melt.js)
   if (_qkOffer) _qkHad(_qkOffer);
   const o = _qkOffer, making = _qkMaking, gliding = !!_qkGlide;
   stepLight(now);
@@ -486,7 +491,7 @@ function _qkTime(now) {
     const coming = _qkMaking && standIs(_qkMaking.stand, sc) ? _qkMaking : _qkOffer && sameMonth(_qkOffer.sc, sc) ? _qkOffer : null;
     if (coming) {
       if (coming === _qkMaking) _qkOffer = null;
-      if (sc.ease_growth) coming.sc.ease_growth = true;
+      for (const how of ['ease_growth', 'soft']) if (sc[how]) coming.sc[how] = sc[how];
       window.permaMoveLight({ sun: sc.sun, is_night: sc.is_night });
       return;
     }
@@ -495,7 +500,7 @@ function _qkTime(now) {
       const bare = _qkBareOf(sc);
       if (sunMoved(_qkBare, bare)) { _qkBare = bare; _qkLight(bare, true); }
     }
-    if (_qkOffer && _qkOffer.sc.ease_growth) sc.ease_growth = true;      // it passes the years between by
+    if (_qkOffer && _qkOffer.sc.ease_growth) sc.ease_growth = sc.ease_growth || _qkOffer.sc.ease_growth;      // it passes the years between by
     const o = _qkOffer = { sc: sc, at: performance.now(), wild: null };
     // A window that is covered draws no frames.
     setTimeout(() => { if ((_qkOffer === o || _qkMaking === o) && document.hidden && !_qkUnseen && !_qkGone) takeOffer(); }, QUICK.hidden);

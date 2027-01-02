@@ -58,7 +58,7 @@ def turn(win, on: bool) -> None:
         for mode in (win._flying, win._walking):
             if mode.isChecked():
                 mode.setChecked(False)
-        win._fly_home = _moment(win)
+        win._fly_home = moment(win)
         win.viewer.set_cinematic(True)
         win.doors.setVisible(False)
         win.viewer.setFocus()
@@ -81,13 +81,14 @@ def turn(win, on: bool) -> None:
         _go_home(win)
 
 
-def _moment(win) -> tuple:
+def moment(win) -> tuple:
+    """The year, the month and the hour that the sliders say."""
     return win._year.value(), win._month.value(), win._hour.value()
 
 
-def _go_to(win, moment) -> None:
+def go_to(win, there) -> None:
     """The three sliders at once, for one scene and not three."""
-    for slider, value in zip((win._year, win._month, win._hour), moment):
+    for slider, value in zip((win._year, win._month, win._hour), there):
         slider.blockSignals(True); slider.setValue(value); slider.blockSignals(False)
     win._update_labels()
     make_flow.slide(win)
@@ -102,14 +103,14 @@ def _go_home(win) -> None:
     home, win._fly_home = win._fly_home, None
     if home is None:                      # another design (``doors_flow.start_over``)
         return
-    give_back(win, _moment(win) if win._fly_held else home)
+    give_back(win, moment(win) if win._fly_held else home)
 
 
 def give_back(win, home: tuple) -> None:
     """The moment somebody was at, after the years were run through for them
     (the before and after pictures run through them too)."""
-    if home != _moment(win):
-        _go_to(win, home)
+    if home != moment(win):
+        go_to(win, home)
     from src import follow_design         # Sun & Shade says which year it counts
     follow_design.plants_year_moved(win._main)
 
@@ -134,7 +135,7 @@ def advance(win) -> None:
     win._fly_idx = (win._fly_idx + 1) % len(win._fly_frames)
     win._fly_waits = beat
     win.viewer.next_caption(beat[0], beat[1], beat[3], beat[4])
-    _go_to(win, beat)
+    go_to(win, beat)
     if win._maker.asked is None and not win._page_busy:
         begin(win)
     elif not win._fly_held:

@@ -64,7 +64,7 @@ function stepDetails() {
     // What will stand with no more said: another month that is nearly there is shown as it is, and then in this one.
     const [sc, detail] = _qkMaking ? [_qkMaking.sc, _stDetail(_qkMaking.stand)] : [lastSceneObj, DETAIL.now];
     if (same(sc, last.sc) && detail === q) _qkOffer = null;
-    else if (!_qkOffer && !_qkComing) window.permaOfferScene(Object.assign({}, last.sc, { ease_growth: false }));
+    else if (!_qkOffer && !_qkComing) window.permaOfferScene(Object.assign({}, last.sc, { ease_growth: false, soft: 0 }));
     if (last.wild && !_qkComing) window.permaSetWildlife(...last.wild);                  // (the animals of an hour that came meanwhile)
     if (!_qkComing && !_qkOffer && !_qkMaking && !_qkWatch) _qkShown();                  // back, before the other was there
     detailSays();

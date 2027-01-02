@@ -486,6 +486,11 @@ window.SCENE3D_CHUNKS = [
   // V4.15 (F330): the rain moment, Look's 🌧. Its stepRain is called from the
   // render loop (08-modes.js), typeof-guarded; it wraps permaSetScene.
   'scene3d/28e-rain.js',
+  // V5.43 (F284): the player in the picture, while the years or the seasons are played through,
+  // and one moment melting into the next. Both wrap permaSetScene; 28h-quick.js asks the second in
+  // each frame. The first stops Esc before 29-camera.js reads it, and after 10-inspect.js has.
+  'scene3d/28ea-play.js',
+  'scene3d/28eb-melt.js',
   // V4.37 (F377): the mode's instructions fold to a chip in the corner. After
   // 06-fly.js and 08-modes.js, whose hint it watches and whose state the
   // chip reads.

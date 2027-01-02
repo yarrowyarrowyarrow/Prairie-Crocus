@@ -21,8 +21,9 @@ shows, and an open card takes the width with the picture's words under it.
 Since V4.06 *In this garden* is measured too: at the right like the card, and
 beside the map a sheet over the top half. Since V4.08 the card carries its
 months as buttons (the hardest colours to letter among them) and the drawer
-its bars as buttons and a link back to a card, all measured as the rest. The
-overlays are plain page, so no WebGL is needed to place them; the source
+its bars as buttons and a link back to a card, all measured as the rest. Since
+V5.43 the player that plays the years and the seasons is measured in the hint's
+place, alone and beside a card and the drawer. The overlays are plain page, so no WebGL is needed to place them; the source
 guards at the bottom need no Chromium either.
 """
 
@@ -89,14 +90,15 @@ class TheOverlays(unittest.TestCase):
         self.assertEqual([s["viewport"] for s in self.m["sizes"]],
                          [[960, 700], [1366, 728], BESIDE])
         for size, case, boxes in _cases(self.m):
-            if case in ("card", "garden") and size["viewport"][0] <= NARROW:
+            if ("card" in case or "garden" in case) and size["viewport"][0] <= NARROW:
                 continue                    # under the card, by design
             self.assertIn("hud", boxes, (size["size"], case))
-            self.assertIn("bee-hint", boxes, (size["size"], case))
+            self.assertEqual("bee-hint" in boxes, "play" not in case,
+                             (size["size"], case))
         walk = self.m["sizes"][0]["cases"]["walk"]
         self.assertTrue({"gfx-note", "wild-speed"} <= set(walk), walk)
         for size, case, boxes in _cases(self.m):
-            self.assertEqual("garden" in boxes, case == "garden",
+            self.assertEqual("garden" in boxes, "garden" in case,
                              (size["size"], case))
 
     def test_no_two_overlays_touch(self):
@@ -142,9 +144,9 @@ class TheOverlays(unittest.TestCase):
     def test_an_open_card_keeps_the_picture_s_words_to_its_left(self):
         """Or, narrow, takes the width with them under it till it closes: at
         360 px beside a 446-px picture it left them a column of 60 px."""
-        words = ("hud", "bee-hint", "gfx-note", "wild-speed")
+        words = ("hud", "bee-hint", "gfx-note", "wild-speed", "player")
         for size, case, boxes in _cases(self.m):
-            if case != "card":
+            if "card" not in case:
                 continue
             card = boxes["inspect-card"]
             width = size["viewport"][0]
@@ -154,7 +156,7 @@ class TheOverlays(unittest.TestCase):
                 self.assertGreaterEqual(card["right"], width - 12 - GAP,
                                         size["size"])
                 continue
-            for name in words:
+            for name in set(words) & set(boxes):
                 self.assertLessEqual(boxes[name]["right"] + GAP, card["left"],
                                      (size["size"], name))
 
@@ -164,7 +166,7 @@ class TheOverlays(unittest.TestCase):
         the top half, the summary and the hint stepping aside and the corner
         left below it, where the planting it lights stays in sight."""
         for size, case, boxes in _cases(self.m):
-            if case != "garden":
+            if "garden" not in case:
                 continue
             drawer = boxes["garden"]
             width, height = size["viewport"]
@@ -174,14 +176,27 @@ class TheOverlays(unittest.TestCase):
                                  size["size"])
                 self.assertLessEqual(drawer["left"], 12 + GAP)
                 self.assertLessEqual(drawer["bottom"], height / 2 + GAP)
-                for name in ("gfx-note", "wild-speed"):
+                for name in {"gfx-note", "wild-speed", "player"} & set(boxes):
                     self.assertGreaterEqual(boxes[name]["top"],
                                             drawer["bottom"] + GAP, name)
                 continue
             self.assertLessEqual(drawer["right"] - drawer["left"], 330 + GAP)
-            for name in ("hud", "bee-hint", "gfx-note", "wild-speed"):
+            for name in {"hud", "bee-hint", "gfx-note", "wild-speed",
+                         "player"} & set(boxes):
                 self.assertLessEqual(boxes[name]["right"] + GAP,
                                      drawer["left"], (size["size"], name))
+
+    def test_the_player_stands_where_the_hint_does(self):
+        """V5.43 (F284): while the years or the seasons are played through the
+        player has the hint's place, in every size, and a card that takes the
+        whole width covers it as it covers the hint."""
+        for size, case, boxes in _cases(self.m):
+            under = "card" in case and size["viewport"][0] <= NARROW
+            self.assertEqual("player" in boxes, "play" in case and not under,
+                             (size["size"], case))
+            if "player" in boxes:
+                self.assertLessEqual(boxes["player"]["bottom"] - boxes["player"]["top"], 52)
+                self.assertEqual(boxes["player"]["overflow_x"], 0)
 
     def test_the_months_are_measured_as_buttons(self):
         """V4.08 (F322): with the window listening for a month, a card's
@@ -190,11 +205,11 @@ class TheOverlays(unittest.TestCase):
         white and the mid grey included. The rows fit the card, and the drawer
         a card's month opened says so at its head, with a way back."""
         for size, case, boxes in _cases(self.m):
-            if case == "card":
+            if "card" in case:
                 card = boxes["inspect-card"]
                 self.assertEqual(card["months"], 12 * 5, size["size"])
                 self.assertLessEqual(card["overflow_x"], 0, size["size"])
-            if case == "garden":
+            if "garden" in case:
                 drawer = boxes["garden"]
                 self.assertEqual(drawer["months"], 12, size["size"])
                 self.assertTrue(drawer["back"] and drawer["said"], size["size"])

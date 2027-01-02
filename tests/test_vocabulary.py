@@ -76,6 +76,8 @@ SIMPLE_MODULES = (
     "scene3d_creature_card.py",
     # V5.27 (F565): which of its flowers are lit while flying.
     "scene3d_lights_flow.py",
+    # V5.43 (F284): the years and the seasons played through.
+    "scene3d_play_flow.py",
     # V5.13 (F435): the year's rain and snow, under Site Info's four lines.
     "rain_picture.py",
     # V5.13 (F453): a yard found by its address, or by a click.

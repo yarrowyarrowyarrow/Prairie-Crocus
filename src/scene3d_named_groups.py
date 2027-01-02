@@ -19,6 +19,7 @@ the sliders, never instead of the state). The words and values are
 
 from __future__ import annotations
 
+from PyQt6.QtCore import Qt, QTimer
 from PyQt6.QtWidgets import QComboBox, QPushButton
 
 from src import scene3d_stops as stops
@@ -29,6 +30,9 @@ from src import scene3d_stops as stops
 WHEN = "when"
 VIEWS = "views"
 VIEWPOINTS = "viewpoints"
+
+#: What a list's ▶ holds in place of a year or a month.
+PLAY = "play"
 
 #: The moment's three lists: ``(key, name, entries, tooltip)``.
 LISTS = (
@@ -42,6 +46,28 @@ LISTS = (
 )
 
 
+class MomentList(QComboBox):
+    """A list of moments, which may end in a ▶ (V5.43). That one is chosen
+    from the open list and no other way: the wheel over a closed one and the
+    arrow keys go from stop to stop, and would begin to play at the last."""
+
+    def showPopup(self):
+        self.may_play(True)
+        super().showPopup()
+
+    def hidePopup(self):
+        super().hidePopup()
+        QTimer.singleShot(0, self._closed)        # (what was chosen is told after this)
+
+    def _closed(self):
+        self.may_play(False)
+
+    def may_play(self, on: bool) -> None:
+        row = self.findData(PLAY)
+        if row >= 0:
+            self.model().item(row).setEnabled(on)
+
+
 class NamedGroups:
     """``_build_when`` / ``_build_views`` and what keeps them true."""
 
@@ -49,7 +75,7 @@ class NamedGroups:
         """The moment as three lists of named stops (V3.44)."""
         self._lists = {}
         for key, words, entries, tip in LISTS:
-            box = QComboBox()
+            box = MomentList()
             box.setAccessibleName(words)
             box.setToolTip(tip)
             box.setMinimumHeight(24)
@@ -58,6 +84,10 @@ class NamedGroups:
             widest = max(box.fontMetrics().horizontalAdvance(w)
                          for w in stops.every_word(key))
             box.setMinimumWidth(widest + 44)
+            play = self._play_of(key)
+            if play:                    # (the open list as wide as its words)
+                box.view().setMinimumWidth(
+                    box.fontMetrics().horizontalAdvance(play[0]) + 32)
             box.activated.connect(lambda _i, k=key: self._on_list(k))
             label = self._label(f"{words}:")
             label.setBuddy(box)
@@ -67,6 +97,16 @@ class NamedGroups:
             if key == "month":
                 self._season_tip = tip
         self._fill_lists()
+
+    def _play_of(self, key: str):
+        """``(words, what it shows)`` of the play a list offers under its stops
+        (V5.43, F284), in a window that can play one; else ``None``."""
+        return stops.PLAYS.get(key) if self._plays else None
+
+    def plays(self) -> dict:
+        """``{key: (words, what it shows)}``, for the menu of the lists."""
+        return {key: self._play_of(key) for key in getattr(self, "_lists", {})
+                if self._play_of(key)}
 
     def moment_words(self) -> str:
         """The moment as the lists say it: "Fifth summer · July · Afternoon"
@@ -100,8 +140,8 @@ class NamedGroups:
         if WHEN not in self._groups:
             return
         for key, (box, entries) in self._lists.items():
-            rows = entries(self._at[key])
-            if (box.count() == len(rows)
+            rows, play = entries(self._at[key]), self._play_of(key)
+            if (box.count() == len(rows) + (2 if play else 0)   # (and the line over it)
                     and all(box.itemData(i) == v and box.itemText(i) == w
                             for i, (v, w) in enumerate(rows))):
                 index = [v for v, _w in rows].index(self._at[key])
@@ -112,13 +152,22 @@ class NamedGroups:
             box.clear()
             for value, words in rows:
                 box.addItem(words, value)
+            if play:
+                box.insertSeparator(len(rows))
+                box.addItem(play[0], PLAY)
+                box.setItemData(box.count() - 1, play[1],
+                                Qt.ItemDataRole.ToolTipRole)
+                box.may_play(False)
             box.setCurrentIndex([v for v, _w in rows].index(self._at[key]))
             box.blockSignals(blocked)
 
     def _on_list(self, key: str):
         box, _entries = self._lists[key]
         value = box.currentData()
-        if value is not None:
+        if value == PLAY:
+            self._fill_lists()          # (a list says the moment, never this)
+            self.play_requested.emit(key)
+        elif value is not None:
             self.set_time(**{key: int(value)})
 
     def _build_views(self, row):

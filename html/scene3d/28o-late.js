@@ -48,7 +48,7 @@ function lateBegins() { _wears = []; }   // from plantsSteps (04-quality.js)
 // Whether what is being built just now may stand without its pictures.
 function lateMay() { return LATE.on && !!(_stUnder && _stNow && _stNow.late); }
 // Whether the scene on its way may: another month or year, or another state, of the yard that stands, in the Detail that it stands in.
-function lateFor(sc) { return LATE.on && !!designGroup && !_qkNewYard(sc) && !_qkStandsBare() && DETAIL.now === DETAIL.wanted; }
+function lateFor(sc) { return LATE.on && !playRuns() && !!designGroup && !_qkNewYard(sc) && !_qkStandsBare() && DETAIL.now === DETAIL.wanted; }
 
 // ── the three kinds ─────────────────────────────────────────────────────────
 // What is not there is drawn as nothing: it has no picture to be drawn with, and is not handed to the card (28i-stands.js _stMeshes).
@@ -225,6 +225,8 @@ function _ltNext(w, now) {
 
 // ── of those that are kept ──────────────────────────────────────────────────
 let _ltKept = null;                      // {st, plan}: the one whose pictures are being made
+// Whether `st` is to stand with a picture missing that is in no cache: what is played waits for those (28h-quick.js _qkHad).
+function lateLacks(st) { return !!(st.late && st.steps) || _stWearsOf(st).some((w) => !w.on && !w.never && !_LT_OF[w.kind].all().has(w.key)); }
 let _ltFull = -1;                        // the build since which there is no more room for them
 // From aheadLook (28g-ahead.js), with no scene to be put together: the pictures of the month that is wanted most of those that lack
 // some, while there is room; and then it is taken up again to be given them (28i-stands.js). True where there was something to do.
