@@ -62,12 +62,12 @@ class TheRules(unittest.TestCase):
                          _node("[" + ",".join(f"A.isSoftwareRenderer({json.dumps(n)})" for n in names) + "]"))
 
     def test_the_ladder_in_order_each_rung_once(self):
-        ctx = {"ratio": 1.5, "soft": True, "map": 3072, "ground": True,
-               "quality": 2}
-        got = _node("[0,1,2,3,4,5,6].map((n) => A.nextRung(10, "
+        ctx = {"behind": True, "ratio": 1.5, "soft": True, "map": 3072,
+               "ground": True, "quality": 2}
+        got = _node("[0,1,2,3,4,5,6,7].map((n) => A.nextRung(10, "
                     f"{json.dumps(ctx)}, A.RUNGS.slice(0, n)))")
-        self.assertEqual(got, ["fine_shadows", "pixels", "shadows", "ground",
-                               "fewer_pixels", "detail", None])
+        self.assertEqual(got, ["background", "fine_shadows", "pixels", "shadows",
+                               "ground", "fewer_pixels", "detail", None])
 
     def test_the_finer_shadow_is_the_first_to_go(self):
         """V5.12 (F431) made the sun's shadow map two or three times as fine:
@@ -76,6 +76,12 @@ class TheRules(unittest.TestCase):
         got = _node("[3072, 2048, 1024, 512].map((map) => A.nextRung(10, "
                     "{ratio: 1, soft: true, map: map, ground: true, quality: 1}, []))")
         self.assertEqual(got, ["fine_shadows", "fine_shadows", "shadows", "shadows"])
+
+    def test_but_a_soft_background_goes_before_it(self):
+        """V5.45 (F366): in Fly alone, and only where it is being drawn."""
+        got = _node("[true, false].map((behind) => A.nextRung(10, "
+                    "{behind: behind, ratio: 1, soft: true, map: 3072, ground: true, quality: 1}, []))")
+        self.assertEqual(got, ["background", "fine_shadows"])
 
     def test_detail_waits_for_a_choppy_view(self):
         got = _node("[A.nextRung(18, {ratio: 0.75, soft: false, quality: 1},"
@@ -192,6 +198,13 @@ class DrawnInSoftware(unittest.TestCase):
         self.assertEqual(self.m["after"]["quality"],
                          self.m["before"]["quality"] - 1)
 
+    def test_nobody_has_a_soft_background_who_lost_anything_else(self):
+        """V5.45 (F366): not begun without a graphics card; the first thing to go where it is drawn on a slow
+        one; and gone for good with any other rung, whichever door that was taken in."""
+        soft = self.m["soft"]
+        self.assertEqual((soft["was"], soft["rung"], soft["on"], soft["after"]), (False, "background", False, False))
+        self.assertIn("it is drawn with everything in focus.", soft["note"])
+
     def test_the_detail_it_lowered_is_told_to_python(self):
         self.assertTrue(self.m["after_title"].startswith(
             f"prairie-crocus:detail:{self.m['after']['quality']}:"))
@@ -210,6 +223,7 @@ class DrawnInSoftware(unittest.TestCase):
                          (self.m["before"]["ratio"], True, self.m["before"]["map"], 1))
         self.assertEqual((finer["taken"], finer["note"]), ([], ""))
         self.assertIsNone(finer["next"], "and it takes nothing from a choice")
+        self.assertIs(finer["behind"], False, "what is behind a flower goes soft again only where there is a graphics card")
 
     def test_and_a_plainer_one_sets_it_to_work_again(self):
         plainer = self.m["choice"]["plainer"]

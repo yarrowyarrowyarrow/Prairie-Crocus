@@ -11,7 +11,7 @@ iframe{width:900px;height:600px;border:0;display:block}</style>
 // * with WebGL: the renderer it saw, whether it called it software, the note,
 //   then each rung the ladder takes for a slow count (pixels, shadows,
 //   resolution, detail) with what each changed, and that a fast count takes
-//   none; the title messages Python listens for; and (V4.44) that a card's
+//   none; that Fly's soft background goes first, and with any of them (V5.45); the title messages Python listens for; and (V4.44) that a card's
 //   photograph which cannot be had leaves the line over the picture alone;
 //   then (V5.33), with a yard standing, a finer Detail chosen in spite of the
 //   line, as the window's list chooses it, and a plainer one after that;
@@ -79,8 +79,12 @@ async function run() {
     out.note = w.document.getElementById('gfx-note').textContent;
     out.before = now();
     out.fast = w.permaAdaptStep(40);
+    // As if what is behind a flower were being drawn soft now (28p-soft.js), on a card that is slow.
+    out.soft = w.eval(`(() => { const real = softNow, was = SOFT.on; SOFT.on = true; softNow = () => true;
+      const rung = permaAdaptStep(5), on = SOFT.on; softNow = real; SOFT.on = true; return { was, rung, on }; })()`);
+    out.soft.note = w.document.getElementById('gfx-note').textContent;
     out.steps = [];
-    for (let i = 0; i < 6; i++) out.steps.push(w.permaAdaptStep(5));
+    for (let i = 0; i < 6; i++) { out.steps.push(w.permaAdaptStep(5)); if (!i) out.soft.after = w.eval('SOFT.on'); }
     out.after = now();
     out.after_title = w.document.title;
     out.after_note = w.document.getElementById('gfx-note').textContent;
@@ -118,7 +122,7 @@ async function run() {
     const note = () => { const n = d.getElementById('gfx-note'); return n.style.display === 'none' ? '' : n.textContent; };
     const all = () => { const a = w.permaAdapt(); return { ratio: a.ratio, soft: a.soft, map: a.map, near: w.eval('GROUND_U.uGdNear.value'),
                         taken: a.taken, wanted: w.eval('DETAIL.wanted'), note: note() }; };
-    const choose = (q) => { w.permaOfferQuality(q); const at = all(); return Object.assign(at, { next: w.permaAdaptStep(5) }); };
+    const choose = (q) => { w.eval('SOFT.on = true'); w.permaOfferQuality(q); const at = Object.assign(all(), { behind: w.eval('SOFT.on') }); return Object.assign(at, { next: w.permaAdaptStep(5) }); };
     w.permaSetScene(YARD);
     out.choice = { ladder: all(), finer: choose(2), plainer: choose(1) };
     w.eval('renderer.setAnimationLoop(null)');          // or that yard is drawn for the rest of the page's 45 seconds

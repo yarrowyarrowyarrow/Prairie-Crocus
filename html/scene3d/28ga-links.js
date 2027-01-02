@@ -153,7 +153,7 @@ function askFigures() {
   if (_lnFigures || !designGroup || _lnWanted || _lnFrom || !_lnBeside()) return;
   _lnFigures = true;
   const some = figureLooks().map((look) => Object.assign(new THREE.Mesh(lnPiece(), look), { castShadow: true }));
-  for (const look of [...wingLooks(), ...birdLooks(), ...markerLooks()]) some.push(new THREE.Mesh(lnPiece(), look));
+  for (const look of [...wingLooks(), ...birdLooks(), ...markerLooks(), ...(typeof softLooks === 'function' ? softLooks() : [])]) some.push(new THREE.Mesh(lnPiece(), look));
   _lnAsk((fn) => some.forEach(fn));
   if (typeof manAhead === 'function') manAhead(_lnAsk);                    // and the walker himself, who is a file (V4.98, 20b-gardener.js)
 }

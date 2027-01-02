@@ -119,7 +119,8 @@ function castShadows(cast, map, of) {
   const [lights, root, camera] = of, mask = camera.layers.mask, ours = root === scene && lights.length === 1 && lights[0] === sun;
   camera.layers.enable(CASTS_ONLY);
   try {
-    if (!ours || !CASTS.on) { if (lights.includes(sun)) castsAgain(); cast.apply(map, of); }
+    // (Where nothing is to be cast, the map that stands is only looked up: what is laid over a frame, 28p-soft.js.)
+    if (!ours || !CASTS.on) { if (lights.includes(sun) && (map.autoUpdate || map.needsUpdate)) castsAgain(); cast.apply(map, of); }
     else if (map.enabled && (map.autoUpdate || map.needsUpdate)) _csDraw(cast, map, of, performance.now());
   } finally { camera.layers.mask = mask; }
 }

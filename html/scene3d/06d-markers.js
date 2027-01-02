@@ -32,6 +32,7 @@ attribute vec4 aMark;
 attribute vec2 aIs;
 attribute float aPart;
 uniform vec4 uBeat;
+uniform vec3 uSoft;
 varying vec2 vAt;
 varying vec4 vMark;
 varying float vPart;
@@ -57,6 +58,9 @@ void main() {
     }
   }
   vec4 mvPosition = viewMatrix * vec4( at, 1.0 );
+  // Where the garden behind is soft (28p-soft.js) a far one is drawn with it, and goes soft as it does, and a near one over it.
+  float behind = smoothstep( uSoft.x, uSoft.y, - mvPosition.z );
+  vMark.a *= uSoft.z < 0.5 ? 1.0 : uSoft.z < 1.5 ? behind : 1.0 - behind;
   // A ball is round from anywhere; a glow and a ring are flat, and face the eye.
   mvPosition.xyz += size * ( aPart > 0.5 && aPart < 1.5 ? mat3( viewMatrix ) * position : position );
   gl_Position = projectionMatrix * mvPosition;
@@ -83,7 +87,7 @@ void main() {
   gl_FragColor = vec4( gl_FragColor.rgb * seen, vPart < 0.5 ? 0.0 : seen );
 }`;
 
-const _mkBeat = { value: new THREE.Vector4() };
+const _mkBeat = { value: new THREE.Vector4() }, _mkSoft = { value: new THREE.Vector3(0, 1, 0) };
 let _mk = null, _mkTurn = 0;             // {all: [{pos, phase, visited?, host?}], where, is, far, order, from}, of the group that stands
 
 function _mkInstanced(shape, many, wide) {
@@ -112,7 +116,7 @@ function markerLooks() {
   facet.customProgramCacheKey = () => 'fly-facet';
   for (const [name, hex] of Object.entries(FLY_MARKS.colours)) { const c = new THREE.Color(hex); defines[name] = `vec3( ${[c.r, c.g, c.b].map((v) => v.toFixed(6)).join(', ')} )`; }
   const rest = new THREE.ShaderMaterial({ defines, vertexShader: _MK_VERTEX, fragmentShader: _MK_FRAGMENT, fog: true, transparent: true, depthWrite: false,
-    uniforms: Object.assign(THREE.UniformsUtils.clone(THREE.UniformsLib.fog), { uBeat: _mkBeat, tGlow: { value: GLOW_TEX }, tRing: { value: HALO_TEX } }),
+    uniforms: Object.assign(THREE.UniformsUtils.clone(THREE.UniformsLib.fog), { uBeat: _mkBeat, uSoft: _mkSoft, tGlow: { value: GLOW_TEX }, tRing: { value: HALO_TEX } }),
     blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor });
   facet.dispose = rest.dispose = () => {};
   return (_mkLooks = [facet, rest]);
@@ -139,6 +143,9 @@ function flyMarkers(flowers, hosts) {
   for (const mesh of group.children) mesh.frustumCulled = false;                      // it is wherever its plants are
   return group;
 }
+
+// Which of them the next drawing is of (28p-soft.js): 0 all, 1 those farther than `from` metres, 2 those nearer. Between, each has its share in both.
+function markersSoft(from, which) { _mkSoft.value.set(from, 1.4 * from, which); }
 
 // The nectar of one of them has been taken.
 function markerDrunk() { if (_mk) _mk.from = null; }

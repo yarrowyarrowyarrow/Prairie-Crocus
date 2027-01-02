@@ -590,6 +590,11 @@ anything you add to it:
     (`tests/test_stands.py` reads the code and says which is missing). A long
     loop in a builder stops now and then (`yield`, in a function whose name
     ends in `Steps`), where another month may be drawn before it goes on.
+- **One wind for everything that grows** (V5.44, `_windSway` in `01b-surface.js`): a new layer that sits on a plant
+  names its plant's foot and goes with it, and its seat in JavaScript (`swayNow`, `21g-seats.js`) is held to the shader
+  by `tests/test_one_wind.py`.
+- **In Fly the garden behind the flower ahead is soft** (V5.45, `28p-soft.js`): what flies along with the eye, or falls
+  between it and the garden, is named in `softFrame`'s `mine`, or it goes soft too (`tests/test_soft_background.py`).
 - **The words are the simple app's.** The window's modules are in the
   vocabulary ratchet's `SIMPLE_MODULES`; the page and its scripts are under
   the 12 px floor (`tests/test_visual_floor.py`); the line over the picture

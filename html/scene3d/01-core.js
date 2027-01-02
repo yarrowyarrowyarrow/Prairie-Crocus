@@ -827,7 +827,7 @@ void main() {
 #endif
   gl_FragColor = vec4( col, there * vMuch * uAlpha );
 }`;
-const _fallAhead = new THREE.Vector3();
+const _fallAhead = new THREE.Vector3(), FALLING = [];      // (every depth there is, of snow and of rain: made once)
 function fallingDepth(d, round) {
   const geo = new THREE.InstancedBufferGeometry(), rng = mulberry32(7001 + d.n);
   geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0]), 3));
@@ -842,6 +842,7 @@ function fallingDepth(d, round) {
   mesh.frustumCulled = false; mesh.renderOrder = 60;          // over all that stands
   mesh.raycast = () => {};
   mesh.userData = { u, box: d.box, on: d.n };
+  FALLING.push(mesh);
   return mesh;
 }
 function fallingGoes(mesh, by, much, t) {

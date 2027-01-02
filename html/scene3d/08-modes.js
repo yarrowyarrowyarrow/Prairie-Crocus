@@ -892,7 +892,7 @@ renderer.setAnimationLoop(viewLoop = (t, own) => {
   const come = typeof newcomersWait === 'function' && newcomersWait(performance.now());   // V4.90, 28ga-links.js: what is new to it waits for its program
   const warmed = typeof standWarm === 'function' && standWarm();   // V4.88, 28i-stands.js: the graphics card is given a lot of the month on its way
   if (_cineNext) cineNextUp(lastSceneObj);                         // the Flyover's words, in the first frame that shows their month (F482)
-  renderer.render(scene, camera);
+  if (!(typeof softFrame === 'function' && softFrame(t))) renderer.render(scene, camera);      // V5.45, 28p-soft.js: in Fly, what is behind the flower ahead is soft
   _viewNo++;
   if (warmed) warmed();
   if (typeof stepLooks === 'function') stepLooks();                // V5.30, 10d-cometo.js: from where can the animal be seen that the view goes to?

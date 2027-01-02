@@ -531,6 +531,9 @@ window.SCENE3D_CHUNKS = [
   // V4.95 (F404): a month or a year stands as soon as its ground, its bodies and its plants are
   // there, and its pictures are put on as they come.
   'scene3d/28o-late.js',
+  // One flower sharp and the garden behind it soft, in Fly (V5.45, F366): asked `typeof`-guarded by the loop
+  // (08-modes.js) and by what a slow computer gives up (28-adapt.js).
+  'scene3d/28p-soft.js',
   // V5.38 (F583): the animals of a month that are like none made before are made between the
   // frames. 07-wildlife.js and 28h-quick.js call it, and the loop asks nothing of the second before
   // this one is there.

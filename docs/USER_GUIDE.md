@@ -393,7 +393,8 @@ Three doors, each with its own tools:
   **Look closer** at a plant, plant one, take one out, or catch an insect.
 - **🐝 Fly** — fly as a bee, butterfly or moth and find the flowers it drinks from. **💡** says
   which of them glow: all of them, one of each kind, or none, to find them for yourself. **Tour
-  its year** flies it for you, and **Show its plants** rings what feeds it in your design.
+  its year** flies it for you, and **Show its plants** rings what feeds it in your design. **F** flies to the next
+  flower by itself. Slow down before one and the garden behind it goes soft, as in a close-up photograph.
 
 **Watch the yard grow.** The **When** list ends in **▶ Play the years**, from the first summer to the
 twentieth, and the **Season** list in **▶ Play the seasons**, once round the year. Either plays while you look, walk or

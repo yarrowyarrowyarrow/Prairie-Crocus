@@ -14,8 +14,9 @@
 //   a few seconds once a scene has settled; while the middle one of those times
 //   is slower than SLOW_FPS (V4.86: until then it was how many frames came, and
 //   one long wait among sixty good ones, or the loop's own limit, read as a slow
-//   computer; see steadyFps) a rung is taken: the shadows as coarse as they were
-//   until V5.12 (01e-light.js, shadowFine), the pixel ratio to 1, softer
+//   computer; see steadyFps) a rung is taken: Fly's soft background (V5.45,
+//   28p-soft.js, which nobody gets who has lost anything else), the shadows as coarse
+//   as they were until V5.12 (01e-light.js, shadowFine), the pixel ratio to 1, softer
 //   shadows off (a cheaper filter, a smaller map), the ground underfoot no
 //   longer followed blade by blade (V4.81, 02h-groundlook.js), the pixel ratio
 //   to 0.75, then the Detail list one step down (never below Stylised). Each
@@ -42,7 +43,7 @@ const AFTER_STEP_MS = 1500;     // after a rung, before counting again
 // on llvmpipe, the count right after a shadow change read 2.5 frames a second
 // where the view settled at 6.
 const AFTER_RECOMPILE_MS = 4000;
-const RUNGS = ['fine_shadows', 'pixels', 'shadows', 'ground', 'fewer_pixels', 'detail'];
+const RUNGS = ['background', 'fine_shadows', 'pixels', 'shadows', 'ground', 'fewer_pixels', 'detail'];
 const PLAIN_SHADOW = 1024;      // dots across, as at every Detail until V5.12
 
 function isSoftwareRenderer(name) {
@@ -51,11 +52,12 @@ function isSoftwareRenderer(name) {
 }
 
 // The next rung to take for a view counted at `fps`, given what is drawn now
-// (`ctx`: {ratio, soft, map, ground, quality}) and the rungs already taken; null when none.
+// (`ctx`: {behind, ratio, soft, map, ground, quality}) and the rungs already taken; null when none.
 function nextRung(fps, ctx, taken) {
   if (!(fps < SLOW_FPS)) return null;
   for (const r of RUNGS) {
     if (taken.indexOf(r) >= 0) continue;
+    if (r === 'background' && !ctx.behind) continue;
     if (r === 'fine_shadows' && !(ctx.map > PLAIN_SHADOW)) continue;
     if (r === 'pixels' && !(ctx.ratio > 1)) continue;
     if (r === 'shadows' && !ctx.soft) continue;
@@ -108,7 +110,7 @@ if (typeof window !== 'undefined' && typeof renderer !== 'undefined') {
     }
 
     function ctxNow() {
-      return { ratio: renderer.getPixelRatio(),
+      return { behind: typeof softNow === 'function' && softNow(), ratio: renderer.getPixelRatio(),
                soft: renderer.shadowMap.type === THREE.PCFSoftShadowMap, map: sun.shadow.mapSize.x,
                ground: typeof GROUND_U !== 'undefined' && QUALITY > 0 && GROUND_U.uGdNear.value > 0,
                quality: typeof DETAIL === 'undefined' ? 0 : DETAIL.wanted };
@@ -134,6 +136,7 @@ if (typeof window !== 'undefined' && typeof renderer !== 'undefined') {
 
     function take(rung) {
       state.taken.push(rung);
+      if (typeof SOFT !== 'undefined') SOFT.on = false;
       if (rung === 'pixels' || rung === 'fewer_pixels') pixelsAt(rung === 'pixels' ? 1 : 0.75);
       if (rung === 'fine_shadows') { SHADOW_MOST = PLAIN_SHADOW; shadowAgain(); }
       if (rung === 'shadows') {
@@ -157,6 +160,7 @@ if (typeof window !== 'undefined' && typeof renderer !== 'undefined') {
       state.theirs = q > was && (state.theirs || software || state.taken.length > 0);
       if (state.theirs) {
         state.taken = [];
+        if (typeof SOFT !== 'undefined') SOFT.on = !software;
         GROUND_U.uGdNear.value = 1;
         if (viewRatioMost !== WHOLE.most) pixelsAt(WHOLE.most);
         if (renderer.shadowMap.type !== WHOLE.type) shadowsOf(WHOLE.type);
@@ -166,7 +170,7 @@ if (typeof window !== 'undefined' && typeof renderer !== 'undefined') {
     };
 
     const WORDS = {
-      fine_shadows: 'plainer shadows', pixels: 'a lower resolution', shadows: 'plainer shadows', ground: 'plainer ground',
+      background: 'everything in focus', fine_shadows: 'plainer shadows', pixels: 'a lower resolution', shadows: 'plainer shadows', ground: 'plainer ground',
       fewer_pixels: 'a lower resolution', detail: 'less detail',
     };
 

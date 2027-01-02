@@ -1189,6 +1189,23 @@ Before and now, drawn without a graphics card: [the picture](plans/V5.35/before-
   - Wrong if: the plants past about five metres are as pale as straw while the nearest ones are green.
   - From: [V5.35](plans/V5.35-the-evening-in-a-far-bed.md) (F577)
 
+### A soft garden behind the flower ahead, in Fly (V5.45)
+
+Before and now, drawn without a graphics card: [a bud, a bed and seed heads in the snow](plans/V5.45/before-and-now.jpg).
+
+- [ ] **Help → Open the Example Design → 3D window → 🐝 Fly → press F and let it fly you to a flower.**
+  - Should see: everything sharp on the way; as it slows down before the flower the house, the trees and the far beds melt into soft colour behind it, while the flower, its neighbours and the bee stay sharp. Far lights are soft discs. As you fly on it all comes sharp again.
+  - Wrong if: the flower you look at is the one that is soft, the picture snaps from sharp to soft, a pale or dark line runs along a stem, or the discs are made of dots. And say if you would like it softer or less soft: that is one number.
+  - From: [V5.45](plans/V5.45-a-soft-garden-behind-the-flower.md) (F366)
+- [ ] **The same, hanging before a flower: press Ctrl+Shift+F and send the box; then once more on the way there.**
+  - Should see: about as many frames a second as on the way.
+  - Wrong if: it falls a lot each time you slow down, or the line in the corner says "To keep it moving, it is drawn with everything in focus." Then your laptop has given it up by itself, which is as it should be, but say so: I made it without a graphics card.
+  - From: [V5.45](plans/V5.45-a-soft-garden-behind-the-flower.md) (F366)
+- [ ] **The same yard, Season: Winter, then Time of day: Night → 🐝 Fly → slow down before a seed head, then before a light.**
+  - Should see: seed heads clean against a soft white garden, and the snow that falls sharp; at night soft pools of light behind what is near.
+  - Wrong if: the snow goes soft with the garden, or the picture turns darker or brighter as it goes soft.
+  - From: [V5.45](plans/V5.45-a-soft-garden-behind-the-flower.md) (F366)
+
 ### The wind in the flowers and the grass (V5.44)
 
 Before and now, drawn without a graphics card: [the same bed in a fresh west wind](plans/V5.44/in-the-wind.gif).
