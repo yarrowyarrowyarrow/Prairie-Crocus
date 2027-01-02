@@ -18,6 +18,7 @@ const windUniforms = {
   uWindDir: { value: new THREE.Vector2(0.82, 0.57) },
   uWindAmp: { value: 1.0 },
   uGust: { value: 0.35 },
+  uWindLean: { value: 0 },                 // 1 where the site's wind is known: what grows leans the way it goes (01b-surface.js)
   // A 0-255 coverage grid of the design's own wind shadow, rasterised
   // Python-side (src/wind_scene.py) because a vertex shader cannot test
   // point-in-polygon. One shared texture sampled by world XZ — no per-instance

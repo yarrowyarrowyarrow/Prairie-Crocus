@@ -16,6 +16,8 @@
 //   stepBlades(t)            each frame: those near the eye, in what it sees (08-modes.js)
 //   bladesNow()              at once, for a picture somebody is to have (05-flowers.js)
 //
+// They go with the wind as what grows among them does (V5.44, 01b-surface.js grassSways); a mown lawn's are too short to show it.
+//
 // The farther a clump stands the smaller it is, each to its own distance, until it has
 // gone into the print: no line is seen where they end, and from across a yard none is
 // drawn at all. They are drawn, never counted, and say nothing of what kind of grass it
@@ -81,6 +83,7 @@ vec2 blOut = blTurn( aRoot.xy * aBe.y + position.xz * blTall * uBlHow[ blK ].x +
 vec3 transformed = vec3( aAt.x + blOut.x, aAt.y + position.y * blTall - 0.006, aAt.z + blOut.y );
 if ( blGrow <= 0.0 ) transformed = aAt.xyz - vec3( 0.0, 1.0, 0.0 );
 vBlW = transformed; vBlUp = position.y;
+BL_WIND
 vec2 blN2 = blTurn( normal.xz, blC, blS ); vBlN = vec3( blN2.x, normal.y, blN2.y );
 vec2 blM = vec2( aAt.x, - aAt.z );
 vec4 blWideA = textureLod( uGdWide, blTurn( blM, 0.857, 0.515 ) / 13.0, 0.0 ), blWideB = textureLod( uGdWide, blTurn( blM, 0.956, - 0.292 ) / 2.9, 0.0 ), blWideC = textureLod( uGdWide, blTurn( blM, 0.829, 0.559 ) / 0.71, 0.0 );
@@ -118,8 +121,9 @@ function _blMat() {
   const mat = _BL.mat = new THREE.MeshStandardMaterial({ roughness: 1, side: THREE.DoubleSide });
   mat.name = 'blades'; mat.defines = Object.assign(mat.defines || {}, { BL_KINDS: _BL_KINDS.length, BL_MEAN: GROUND_MEAN.toFixed(1), BL_FEET: BLADES.feet.toFixed(2) });
   mat.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, GROUND_U, _BL.u);
-    shader.vertexShader = _BL_VERT + shader.vertexShader.replace('#include <beginnormal_vertex>', 'vec3 objectNormal = vec3( 0.0, 1.0, 0.0 );').replace('#include <begin_vertex>', _BL_AT);
+    Object.assign(shader.uniforms, GROUND_U, _BL.u); windHands(shader, GRASS_GIVES, false);
+    shader.vertexShader = _BL_VERT + WIND_PARS + shader.vertexShader.replace('#include <beginnormal_vertex>', 'vec3 objectNormal = vec3( 0.0, 1.0, 0.0 );')
+      .replace('#include <begin_vertex>', _BL_AT.replace('BL_WIND', 'if ( blTall > 0.08 ) ' + grassSways('aAt.xz', 'blTall', 'position.y')));
     shader.fragmentShader = _BL_PARS + shader.fragmentShader.replace('#include <lights_physical_pars_fragment>', _GD_LIGHT)
       .replace('#include <map_fragment>', _BL_MAP)
       .replace('#include <normal_fragment_maps>', 'normal = normalize( ( viewMatrix * vec4( mix( vec3( 0.0, 1.0, 0.0 ), blN, 0.25 ), 0.0 ) ).xyz );')

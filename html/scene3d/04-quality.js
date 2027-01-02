@@ -613,6 +613,7 @@ function buildLayer(list, variants, mat, archOf, scaleOf, month, year, noRot,
         const gy = terrainHeightAt(wx, wy, terrain);
         setInst2(mesh, idx, wx, gy, -wy,
                  sx * m, sy * (noRot ? 1 : m), sz * m, rotY, col);
+        if (!k) noteBloomBody(p, null, wx, gy, -wy, sx * m, sy * (noRot ? 1 : m), rotY, mat.userData.sway);      // (15b-anchors.js)
         names[idx] = p.common_name || '';
         ids[idx] = p.plant_id;
         idx++;
@@ -712,7 +713,7 @@ function buildHerbLayer(list, month, year, terrain) {
         const gy = terrainHeightAt(x, wy, terrain);
         setInst2(mesh, idx, x, gy, -wy, c * m, h * m, c * m, rotY, col);
         if (cards) setInst2(cards, idx, x, gy, -wy, c * m, h * m, c * m, rotY, col);
-        if (!k && window.noteBloomBody) noteBloomBody(p, arch, x, gy, -wy, c * m, h * m, rotY);
+        if (!k) noteBloomBody(p, arch, x, gy, -wy, c * m, h * m, rotY, mesh.material.userData.sway);
         names[idx] = p.common_name || '';
         ids[idx] = p.plant_id;
         idx++;

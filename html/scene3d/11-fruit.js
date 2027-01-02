@@ -216,7 +216,7 @@ function buildFruit(plants, month, terrain) {
   }
   const _c = new THREE.Color();
   for (const form of Object.keys(byForm)) {
-    const pos = [], col = [];
+    const pos = [], col = [], who = [];
     for (const p of byForm[form]) {
       const gy = terrainHeightAt(p.x, p.y, terrain);
       // The drawn height (04-quality.js bodyHeightOf), not the recorded one:
@@ -236,6 +236,7 @@ function buildFruit(plants, month, terrain) {
         if (q) pos.push(q.x + q.nx * 0.03, q.y - 0.02, q.z + q.nz * 0.03);
         else pos.push(p.x + Math.cos(a) * rr, yy, -(p.y + Math.sin(a) * rr));
         col.push(_c.r, _c.g, _c.b);
+        who.push(p);
       }
     }
     if (!pos.length) continue;
@@ -246,8 +247,8 @@ function buildFruit(plants, month, terrain) {
       map: FRUIT_TEX[form], color: 0xffffff, vertexColors: true,
       transparent: true, alphaTest: 0.5, depthWrite: false,
       sizeAttenuation: true, size: _FRUIT_SIZE[form] || 0.03,
-    }), 72);
-    plantsGroup.add(new THREE.Points(geo, mat));
+    }), 72, true);
+    plantsGroup.add(new THREE.Points(ridesOn(geo, who, true), mat));      // (on its plant: 15b-anchors.js)
   }
   if (carded.length && window.buildWoodyFruit) buildWoodyFruit(carded, month, terrain);
 }

@@ -361,7 +361,7 @@ function sprigMaterial(preset, cut) {
   };
   mat.customProgramCacheKey = () => 'sprig' + (haze ? '-haze' : cut.soft ? '-soft' : '') + (wind > 0 ? '|s' : '') + (wind > 0 && toss > 0 ? '|toss' : '') + JSON.stringify([SPRIG.room, SPRIG.petal, SPRIG.turn, SPRIG.over, SPRIG.thin, SPRIG.many, SPRIG.crisp]);
   mat.userData.sprig = { state: cut.state, h: cut.sprig.h, leaves: cut.sprig.leaves };
-  mat.userData.sway = wind * stiff;
+  mat.userData.sway = windGives(wind, stiff);
   cut.mats.set(preset.key, mat);
   return mat;
 }
@@ -372,7 +372,7 @@ function sprigMaterial(preset, cut) {
 // (How far is `uSpToss`, a number handed over: 01b-surface.js.)
 const _SP_TOSS = `  float spBeat = 6.2832 * fract( vSpOwn ), spPace = 1.8 + 1.4 * fract( 7.0 * vSpOwn );
   transformed += aSide.y * length( aAlong.xyz ) * uSpToss * uWindAmp * gust * shelter * ( normal * sin( uTime * spPace + spBeat )
-    + vec3( uWindDir.x, 0.0, uWindDir.y ) * ( 0.4 + 0.6 * sin( uTime * spPace * 0.63 + 2.0 * spBeat ) ) );`;
+    + vec3( windTo.x, 0.0, windTo.y ) * ( 0.4 + 0.6 * sin( uTime * spPace * 0.63 + 2.0 * spBeat ) ) );`;
 
 // An even chance for a place on this card, the same from one frame to the next
 // and another on the card behind it (`_SP_OWN`, a number of the card's own).

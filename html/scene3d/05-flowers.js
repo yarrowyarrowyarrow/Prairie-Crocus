@@ -179,14 +179,16 @@ function makeFlowerTexture(form) {
 // so a bloom right at the bee camera's nose would otherwise fill the screen as
 // a giant washed-out disc. String-replace on the stock points chunk — if the
 // chunk ever changes in a three bump, the material just runs unclamped.
-function clampPointSize(mat, px) {
+// `rides`: each point is on a plant and goes as that goes (15b-anchors.js ridesOn).
+function clampPointSize(mat, px, rides) {
   mat.onBeforeCompile = (shader) => {
+    if (rides) applyWindShader(shader, 0, 1, 'bends');
     shader.vertexShader = shader.vertexShader.replace(
       'gl_PointSize *= ( scale / - mvPosition.z );',
       'gl_PointSize *= ( scale / - mvPosition.z ); '
       + 'gl_PointSize = min( gl_PointSize, ' + px.toFixed(1) + ' );');
   };
-  mat.customProgramCacheKey = () => 'pclamp' + px;
+  mat.customProgramCacheKey = () => 'pclamp' + px + (rides ? '|h' : '');
   return mat;
 }
 
@@ -347,7 +349,7 @@ function buildFlowers(plants, month, terrain) {
     // narrower case of a head held clear of its own foliage — a nodding onion
     // or blazingstar scape — where the flower really is the only target. The
     // tolerance spiral in 01-core.js is what fixed the general complaint.
-    const names = [], ids = [];
+    const who = [];
     for (const p of list) {
       const gy = terrainHeightAt(p.x, p.y, terrain);
       // The height the body is DRAWN at (04-quality.js), so a bloom sits on
@@ -398,8 +400,7 @@ function buildFlowers(plants, month, terrain) {
         // plant's centre — `a` is the bloom's own bearing from that centre, and
         // +π aligns the card's outward normal with it. The rest get a free spin.
         spins.push(att0.spin ? a + Math.PI : j4 * Math.PI * 2);
-        names.push(p.common_name || '');
-        ids.push(p.plant_id);
+        who.push(p);
       }
     }
     // Oriented quads, not camera-facing points: each head is placed with the
@@ -416,6 +417,8 @@ function buildFlowers(plants, month, terrain) {
       transparent: true, alphaTest: 0.4, depthWrite: false,
       side: THREE.DoubleSide,
     });
+    mat.onBeforeCompile = (shader) => applyWindShader(shader, 0, 1, 'bends');      // on its stem (15b-anchors.js, V5.44)
+    mat.customProgramCacheKey = () => 'bloom|h';
     // MeshBasic, deliberately: a flower's colour is its whole point, and
     // shading a two-triangle card by a normal it does not really have made
     // half of every bed read as grey. Points were unlit too, so this keeps
@@ -438,14 +441,9 @@ function buildFlowers(plants, month, terrain) {
       mesh.setMatrixAt(i, m);
       mesh.setColorAt(i, c.setRGB(col[i * 3], col[i * 3 + 1], col[i * 3 + 2]));
     }
-    mesh.instanceMatrix.needsUpdate = true;
-    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
     // Same contract the plant-body layers use (04-quality.js): `pick` names the
     // instance for the hover tip, `pickId` keys it for the dossier card.
-    mesh.userData.pick = names;
-    mesh.userData.pickId = ids;
-    plantsGroup.add(mesh);
-    _simpleBlooms.push(mesh);
+    _simpleBlooms.push(flowersStand(mesh, who));
   }
   lightBlooms();
 }
@@ -459,8 +457,10 @@ let _nightQuad = null;
 function lightBlooms() {
   if (sceneNight && !_nightQuad) _nightQuad = new THREE.PlaneGeometry(1.25, 1.25);
   for (const m of _simpleBlooms) {
-    m.geometry = sceneNight ? _nightQuad : FLOWER_QUAD;
-    m.boundingSphere = null;
+    const as = sceneNight ? _nightQuad : FLOWER_QUAD;       // (each has rows of its own beside them: whose it is)
+    m.geometry.setAttribute('position', as.attributes.position);
+    if (!as.boundingSphere) as.computeBoundingSphere();
+    m.geometry.boundingSphere = as.boundingSphere.clone(); m.boundingSphere = null;
     m.material.blending = sceneNight ? THREE.AdditiveBlending : THREE.NormalBlending;
   }
 }

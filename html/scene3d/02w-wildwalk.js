@@ -69,7 +69,7 @@ Object.assign(TUFTS, {
   forest: { of: 'sward_forest', tall: [0.12, 0.4], per: 9, thick: 0.6, deep: 0.55, light: [1.2, 1.26, 1.18], cured: [1, 1, 1] },
   mountain: { of: 'sward_mountain', tall: [0.09, 0.3], per: 9, thick: 0.52, deep: 0.55, light: [1.2, 1.26, 1.18], cured: [1, 1, 1] },
 });
-const _wwUp = { vary: [0.3, 0.26, 0.55], shine: 0.012, glow: 0.3, face: true, flat: true, fine: true, wild: true, haze: true };
+const _wwUp = { vary: [0.3, 0.26, 0.55], shine: 0.012, glow: 0.3, face: true, flat: true, fine: true, wild: true, haze: true, sways: true };
 for (const kind of ['parkland', 'mixedgrass', 'foothills', 'streamside', 'sedge_meadow', 'forest', 'mountain']) UPRIGHT_LOOK[kind] = _wwUp;
 // And its blades within a few steps of the eye: `each`, how far one bunch is from the next, for a grass that grows in them;
 // `some`, the share of the ground that has any.

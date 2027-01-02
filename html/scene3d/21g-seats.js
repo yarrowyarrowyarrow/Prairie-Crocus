@@ -173,29 +173,42 @@ function leeAt(ix, iz) {
 // How far the wind has a point of a plant over, along uWindDir and in the plant's own frame: 01b-surface.js's _windSway, sum
 // for sum (tests/test_insect_seats.py works out both). (x, y, z) the point, `k` how far it gives; the plant stands at (ix, iz).
 function swayNow(y, x, z, k, ix, iz) {
-  const u = windUniforms, T = u.uTime.value, hf = Math.min(1.2, Math.max(0, y)), ph = ix * 0.35 + iz * 0.35;
-  const wv = Math.sin(T * 1.3 + ph + x * 1.1 + z * 0.8) * 0.6 + Math.sin(T * 2.6 + ph * 1.7) * 0.4;
-  return wv * k * hf * hf * u.uWindAmp.value * (1 + u.uGust.value * Math.sin(T * 0.31 + ix * 0.06 + iz * 0.05)) * leeAt(ix, iz);
+  const u = windUniforms, T = u.uTime.value, to = u.uWindDir.value, hf = Math.min(1.2, Math.max(0, y));
+  const front = ix * to.x + iz * to.y + 0.9 * Math.sin(0.37 * (ix * to.y - iz * to.x)), own = Math.sin(ix * 2.3 + iz * 3.1);
+  const puff = 0.5 * Math.sin(T * 0.9 - front * 0.45 + own * 0.4) + 0.3 * Math.sin(T * 1.7 - front * 0.85 + own) + 0.3 * Math.sin(T * 0.23 - front * 0.11);
+  const gust = 1 + u.uGust.value * puff, beat = Math.sin(T * (2 + 40 * k) + own * 3 + x * 1.1 + z * 0.8);
+  return gust * (0.6 * (gust - 1 + u.uWindLean.value) + 0.5 * beat) * k * hf * hf * u.uWindAmp.value * leeAt(ix, iz);
 }
-// A seat is {mesh, i: whose row, x, y, z: where on it, ux, uy, uz: its way up there, k: how far that gives to the wind, host:
-// it is part of a crown and sways with it, on: a 'flower', a 'leaf' or a 'tip', stands()}. Where it is goes into P, and
-// which way is up there into U.
+// A seat is {mesh, i: whose row, x, y, z: where on it, ux, uy, uz: its way up there, k: how far that gives to the wind, nods:
+// its head dips as it does (15j-byhand.js), host: it is part of a crown and sways with it, or 'bends': it reaches along its
+// plant and goes as that does there, on: a 'flower', a 'leaf' or a 'tip', stands()}. Where it is goes into P, and which way is
+// up there into U.
 function seatNow(s, P, U) {
   const e = s.mesh.instanceMatrix.array, o = 16 * s.i, to = windUniforms.uWindDir.value;
-  let x = s.x, z = s.z;
-  if (!s.host && s.k) { const a = swayNow(s.y, x, z, s.k, e[o + 12], e[o + 14]); x += a * to.x; z += a * to.y; }
-  P.set(e[o] * x + e[o + 4] * s.y + e[o + 8] * z + e[o + 12], e[o + 1] * x + e[o + 5] * s.y + e[o + 9] * z + e[o + 13], e[o + 2] * x + e[o + 6] * s.y + e[o + 10] * z + e[o + 14]);
+  let x = s.x, y = s.y, z = s.z, ux = s.ux, uy = s.uy, uz = s.uz;
+  if (!s.host && s.k) {                                                       // (01b-surface.js's _windBends: which way the wind goes there, and how far)
+    const wide = Math.max(1e-5, Math.hypot(e[o], e[o + 1], e[o + 2])), wx = (e[o] * to.x + e[o + 2] * to.y) / wide, wz = (e[o + 8] * to.x + e[o + 10] * to.y) / wide;
+    const a = swayNow(y, x, z, s.k, e[o + 12], e[o + 14]);
+    if (s.nods) {
+      const up = Math.max(y, 0.001), out = x * wx + z * wz, r = up + Math.abs(out), dips = 2 * a * up / (r * r), way = ux * wx + uz * wz;
+      y -= a * (2 * out / r + 0.667 * a / up); ux += dips * uy * wx; uz += dips * uy * wz; uy -= dips * way;
+    }
+    x += a * wx; z += a * wz;
+  }
+  P.set(e[o] * x + e[o + 4] * y + e[o + 8] * z + e[o + 12], e[o + 1] * x + e[o + 5] * y + e[o + 9] * z + e[o + 13], e[o + 2] * x + e[o + 6] * y + e[o + 10] * z + e[o + 14]);
   if (s.host) {                                                               // (applyWindShader's `host`)
-    const H = s.mesh.geometry.attributes.aHost, A = s.mesh.geometry.attributes.aAt, i = s.i, cs = Math.cos(H.getZ(i)), sn = Math.sin(H.getZ(i));
-    const a = swayNow(A.getY(i), A.getX(i), A.getZ(i), A.getW(i), H.getX(i), H.getY(i)) * H.getW(i);
-    P.x += a * (cs * to.x + sn * to.y); P.z += a * (cs * to.y - sn * to.x);
+    const H = s.mesh.geometry.attributes.aHost, A = s.mesh.geometry.attributes.aAt, i = s.i, wide = H.getW(i);
+    let ax = A.getX(i), ay = A.getY(i), az = A.getZ(i);
+    if (s.host === 'bends') { const dx = (P.x - H.getX(i)) / wide, dz = (P.z - H.getY(i)) / wide, c = Math.cos(H.getZ(i)), n = Math.sin(H.getZ(i)); ay *= P.y - ax; ax = c * dx - n * dz; az = n * dx + c * dz; }
+    const a = swayNow(ay, ax, az, A.getW(i), H.getX(i), H.getY(i)) * wide;
+    P.x += a * to.x; P.z += a * to.y;
   }
   if (!U) return P;
-  if (!(s.ux || s.uy || s.uz)) { U.set(0, 1, 0); return P; }
+  if (!(ux || uy || uz)) { U.set(0, 1, 0); return P; }
   const ax = e[o], ay = e[o + 1], az = e[o + 2], bx = e[o + 4], by = e[o + 5], bz = e[o + 6], cx = e[o + 8], cy = e[o + 9], cz = e[o + 10];
-  U.set(s.ux * (by * cz - bz * cy) + s.uy * (cy * az - cz * ay) + s.uz * (ay * bz - az * by),
-        s.ux * (bz * cx - bx * cz) + s.uy * (cz * ax - cx * az) + s.uz * (az * bx - ax * bz),
-        s.ux * (bx * cy - by * cx) + s.uy * (cx * ay - cy * ax) + s.uz * (ax * by - ay * bx)).normalize();
+  U.set(ux * (by * cz - bz * cy) + uy * (cy * az - cz * ay) + uz * (ay * bz - az * by),
+        ux * (bz * cx - bx * cz) + uy * (cz * ax - cx * az) + uz * (az * bx - ax * bz),
+        ux * (bx * cy - by * cx) + uy * (cx * ay - cy * ax) + uz * (ax * by - ay * bx)).normalize();
   return P;
 }
 
@@ -220,7 +233,7 @@ function _seatHerbs(id, x, z) {
   }
   return _seatNearest(H.sits.get(id) || [], (k) => Math.hypot(H.items[k].x - x, H.items[k].z - z)).map((k) => {
     const it = H.items[k], b = it.b, key = (lod) => handGeoKey(b.model, b.stage, b.v, lod, b.mh, b.mw), whole = H.shown.has(k) ? handGeoPeek(key(2)) : null;
-    return { mesh: b.ref, i: it.i, k: b.model.wind || HAND_WIND, host: false, stands: () => H.group === plantsGroup && H.shown.has(k) === !!whole,
+    return { mesh: b.ref, i: it.i, k: b.model.wind || HAND_WIND, nods: true, host: false, stands: () => H.group === plantsGroup && H.shown.has(k) === !!whole,
              seats: (want) => _seatsOf(key(whole ? 2 : 1), want, b.mh, () => seatPoints(_seatBodies(whole ? HAND_PARTS.map((p) => whole[p]) : Object.values(b.far).map((q) => q.geometry)), want), whole ? 2 : 1) };
   });
 }
@@ -273,7 +286,7 @@ function _seatCluster(mesh, i, x, z) {
   }, 1, tall);
 }
 // Anything else that stands there, of a plant without a model of its own: a body of leaves, and its flowers, each on a card
-// or a shape by itself (15-florets.js, 15f-nodding.js), which no wind moves. One with a middle is sat on there.
+// or a shape by itself (15-florets.js, 15f-nodding.js) that goes as its plant goes. One with a middle is sat on there.
 const _SEAT_STANDS = new WeakMap();      // the plants of a scene -> the meshes of them that are neither of those above
 function _seatOthers(id, x, z, turn, want) {
   const group = plantsGroup, here = [], isCard = (q) => q.o.geometry.attributes.position.count <= 8, part = (q) => q.o.userData.part || '';
@@ -294,8 +307,8 @@ function _seatOthers(id, x, z, turn, want) {
   if (flowers.length && (want === 'flower' || !bodies.length)) {
     const foot = terrainHeightAt(x, -z, lastTerrain), low = flowers.filter((q) => q.y - foot < SEATS.high), from = low.length ? low : flowers, n = Math.min(from.length, SEATS.asked);
     return Array.from({ length: n }, (_, j) => from[n < SEATS.asked ? j : Math.floor(((turn + j * 0.7548776662) % 1) * from.length)]).map((q) => (
-      { mesh: q.o, i: q.i, k: 0, host: false, on: 'flower', stands: () => group === plantsGroup,
-        seats: () => (isCard(q) ? _seatCluster(q.o, q.i, x, z) : _seatsOf(q.o.geometry.uuid + '|' + Math.round(6 * Math.log2(q.m)), 'flower', q.m, () => seatFaces(q.o.geometry, Infinity))) }));
+      { mesh: q.o, i: q.i, k: 0, host: q.o.geometry.attributes.aHost ? 'bends' : false, on: 'flower', stands: () => group === plantsGroup,
+        seats: () => (isCard(q) ? _seatCluster(q.o, q.i, x, z) : _seatsOf((q.o.geometry.userData.of || q.o.geometry.uuid) + '|' + Math.round(6 * Math.log2(q.m)), 'flower', q.m, () => seatFaces(q.o.geometry, Infinity))) }));
   }
   return _seatNearest(bodies, (q) => q.far).map((q) => {
     const top = SEATS.high / q.m;
@@ -322,7 +335,7 @@ function seatFor(c, id, at, want, n, from, like) {
       if (!seats) { wait = true; return; }
       some = some || seats.length > 0;
       seats.forEach((q, j) => {
-        const s = { mesh: h.mesh, i: h.i, x: q[0], y: q[1], z: q[2], ux: q[3], uy: q[4], uz: q[5], k: h.k, host: h.host, on: h.on || kind, stands: h.stands };
+        const s = { mesh: h.mesh, i: h.i, x: q[0], y: q[1], z: q[2], ux: q[3], uy: q[4], uz: q[5], k: h.k, nods: h.nods, host: h.host, on: h.on || kind, stands: h.stands };
         seatNow(s, _sP, _sU);
         let worth = 0.5 * q[6] / seats[0][6] + 0.9 * seatChance(c.seed, n, 7 + a * 31 + j);
         if (eye) worth += SEATS.faces * (_sU.dot(eye) + Math.max(-1, Math.min(1, ((_sP.x - at.x) * eye.x + (_sP.y - at.y) * eye.y + (_sP.z - at.z) * eye.z) / SEATS.side)));

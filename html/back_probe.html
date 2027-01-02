@@ -48,7 +48,7 @@ function geoFacts(THREE, g) {
 // notes where it was drawn; the instance at that spot is it).
 function bodyTriangles(w, p) {
   const THREE = w.THREE, body = w.eval('_BLOOM_BODY').get(p);
-  if (!body) return null;
+  if (!body || !body.geo) return null;                 // (a grass says where it stands and not what it is: 15b-anchors.js)
   let found = null;
   const m = new THREE.Matrix4(), v = new THREE.Vector3();
   w.eval('plantsGroup').traverse((o) => {

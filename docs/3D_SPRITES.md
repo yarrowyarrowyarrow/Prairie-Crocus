@@ -369,7 +369,8 @@ archetypes wherever the difference would be visible:
   what a prairie grass gives a yard from October to April.
 - **Builds** in one file: three of bird (nine from V2.97), four each of bee and
   butterfly. (All gone: the insects' in V5.30 and the birds' in V5.38, below.)
-- **Sway follows the site's real wind** (`applySceneWind`), damped inside the
+- **Sway follows the site's real wind** (`applySceneWind`; since V5.44 flowers,
+  far pictures and wild grass with the rest), damped inside the
   design's own windbreaks, with each material's wind constant acting as a
   stiffness class.
 

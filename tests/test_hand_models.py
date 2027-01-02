@@ -64,8 +64,18 @@ def _js(name):
 
 def _cards_code():
     """The far pictures, with what their light is read from (V4.84): the leaf's
-    own numbers, and how a plant's neighbours shade it."""
-    return "".join(_js(name) for name in ("01c-leaves.js", "15ib-handdepth.js", "15id-handgeo.js", "15ia-handcards.js"))
+    own numbers, and how a plant's neighbours shade it; and the wind that bends
+    them as it does the plant they are of (V5.44)."""
+    gives = re.search(r"^const HAND_WIND = [\d.]+;", _js("15j-byhand.js"), re.M).group(0) + "\n"
+    return wind_code() + gives + "".join(_js(name) for name in ("01c-leaves.js", "15ib-handdepth.js", "15id-handgeo.js", "15ia-handcards.js"))
+
+
+def wind_code():
+    """What ``01b-surface.js`` writes into a program for the wind, and the numbers
+    that go with it: text alone, so it stands by itself."""
+    code = _js("01b-surface.js")
+    return ("const windUniforms = {};\n"
+            + code[code.index("function applyWindShader("):code.index("\n}\n", code.index("function _windSway(")) + 3])
 
 
 def _chunks():

@@ -397,8 +397,8 @@ class TheWiring(unittest.TestCase):
         """The accuracy gate measures what is named 'floret' against the
         recorded diameter (tests/test_accuracy_render.py)."""
         src = _js("15i-backs.js")
-        self.assertTrue("userData.part = 'flower_back'" in src, "userData.part = 'flower_back'")
-        self.assertTrue("userData.part = 'flower_stalk'" in src, "userData.part = 'flower_stalk'")
+        for part in ("flower_back", "flower_stalk"):
+            self.assertTrue("flowersStand(mesh, who, '%s')" % part in src, part)
         self.assertFalse("'floret'" in src, "'floret'")
 
     def test_every_tip_a_body_notes_says_how_its_stem_came_up(self):

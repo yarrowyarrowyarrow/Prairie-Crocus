@@ -270,6 +270,18 @@ function detailTexture(kind) {
 // Its own function so the material above does not have to know how wind works,
 // and so F68's real-wind version has one place to land.
 //
+// **One wind over the yard (V5.44, F367).** Whatever grows leans the way the
+// wind goes and swings about that lean: near or far, whole or as its picture
+// (15ia-handcards.js), leaf, stem and flower. Until then the sway was added
+// before a plant is turned to face its own way, so no two went the same way,
+// and none the wind's. Two things are in it (_windSway):
+//
+// * **The gusts, which go over the yard with the wind**, two metres in a
+//   second and some fourteen from one to the next: a bed bows from one end to
+//   the other. They come as the air does that pushes, by its square.
+// * **Each plant's own beat**, about one a second for a flower and half of that
+//   for wood: what is stiffer is slower here, for it is taller.
+//
 // `host` (V4.57): the material is on something that SITS ON another plant (a
 // blossom on a shrub's shoot, 22k-woodyparts.js) and is moved as the point of
 // that plant it sits on is moved, whole and never bent: where the plant
@@ -277,6 +289,10 @@ function detailTexture(kind) {
 // `aHost` (x, z, radians, scale), the point and how stiff the plant is there
 // from `aAt` (the plant's own frame, a unit tall; its material's `wind`). It is
 // the one formula (_windSway) either way, so a cluster rides with its leaves.
+// `host` 'bends' (V5.44): something that reaches along its plant, a flower on
+// its stalk, goes at each of its corners as the plant does there; `aAt` is then
+// its plant's foot, one over how tall that is drawn, nothing, and how it gives
+// (15b-anchors.js ridesOn).
 //
 // **A number that differs from one plant to the next is handed to the program,
 // and not written into it** (V4.86). Written in, each plant's leaf was a program
@@ -287,57 +303,94 @@ function detailTexture(kind) {
 // `customProgramCacheKey`) says which parts its text has and no number at all.
 // tests/test_quick_scene.py holds both: one name, one text; and no two texts
 // that differ only in their numbers.
-// (`more`: what else of its own moves, written where the gust and the shelter are known.)
-function applyWindShader(shader, strength, stiffness, host, more) {
-  for (const u of ['uTime', 'uWindDir', 'uWindAmp', 'uGust', 'uShelter',
-                   'uShelterRect', 'uHasShelter'])
-    shader.uniforms[u] = windUniforms[u];
-  shader.uniforms.uSway = { value: Number((strength * stiffness).toFixed(5)) };
-  shader.vertexShader =
-    'uniform float uTime;\nuniform vec2 uWindDir;\nuniform float uWindAmp;\nuniform float uSway;\n'
-    + 'uniform float uGust;\nuniform sampler2D uShelter;\n'
-    + 'uniform vec4 uShelterRect;\nuniform float uHasShelter;\n'
-    + shader.vertexShader;
+// (`more`: what else of its own moves, written where the gust and the shelter are known. `nods`: see _windBends.)
+function applyWindShader(shader, strength, stiffness, host, more, nods) {
+  windHands(shader, windGives(strength, stiffness), nods);
   if (host) {
-    // After the instance matrix: the sway is the host's, in the yard's own
-    // axes, and the same for every vertex of the thing.
-    shader.vertexShader = 'attribute vec4 aHost;\nattribute vec4 aAt;\n' + shader.vertexShader.replace(
+    // After the instance matrix, in the yard's own axes. (Its shade is looked up
+    // where it is at rest: three.js works that place out by itself.)
+    shader.vertexShader = 'attribute vec4 aHost;\nattribute vec4 aAt;\n' + WIND_PARS + shader.vertexShader.replace(
       '#include <project_vertex>',
       ['vec4 mvPosition = vec4( transformed, 1.0 );',
        '#ifdef USE_INSTANCING',
        '  mvPosition = instanceMatrix * mvPosition;',
+       '#endif',
        '{',
-       '  vec3 iPos = vec3(aHost.x, 0.0, aHost.y);'].concat(
-        _windSway('aAt.y', 'aAt.x', 'aAt.z', 'aAt.w'),
-        // In the host's own frame the sway is along the wind; its turn and
-        // its width carry that into the yard, as its instance matrix does.
-        ['  vec2 wd = wv * amp * aHost.w * uWindDir;',
-         '  mvPosition.x += cos(aHost.z) * wd.x + sin(aHost.z) * wd.y;',
-         '  mvPosition.z += cos(aHost.z) * wd.y - sin(aHost.z) * wd.x;',
+       '  vec3 iPos = vec3(aHost.x, 0.0, aHost.y);'].concat(host !== 'bends' ? ['  vec4 at = aAt;'] : [
+       '  vec2 off = (mvPosition.xz - aHost.xy) / aHost.w, turn = vec2(cos(aHost.z), sin(aHost.z));',
+       '  vec4 at = vec4(turn.x * off.x - turn.y * off.y, (mvPosition.y - aAt.x) * aAt.y, turn.y * off.x + turn.x * off.y, aAt.w);'],
+        _windSway('at.y', 'at.x', 'at.z', 'at.w'),
+        ['  mvPosition.xz += wv * amp * aHost.w * uWindDir;',
          more || '',
          '}',
-         '#endif',
          'mvPosition = modelViewMatrix * mvPosition;',
          'gl_Position = projectionMatrix * mvPosition;']).join('\n'));
     return;
   }
-  shader.vertexShader = shader.vertexShader.replace(
+  shader.vertexShader = 'vec3 windMoved;\n' + WIND_PARS + shader.vertexShader.replace(
     '#include <begin_vertex>',
-    [
-      '#include <begin_vertex>',
-      '{',
+    ['#include <begin_vertex>', '{'].concat(_windBends('transformed', 'position'), [
+      '  transformed += windBy;',
+      '  windMoved = windBy;',
       '  #ifdef USE_INSTANCING',
-      '  vec3 iPos = vec3(instanceMatrix[3][0], instanceMatrix[3][1], instanceMatrix[3][2]);',
-      '  #else',
-      '  vec3 iPos = vec3(0.0);',
+      '  windMoved = mat3(instanceMatrix) * windBy;',
       '  #endif',
-    ].concat(_windSway('transformed.y', 'position.x', 'position.z', 'uSway'), [
-      // Along the wind, not along a hard-coded diagonal.
-      '  transformed.x += wv * amp * uWindDir.x;',
-      '  transformed.z += wv * amp * uWindDir.y;',
       more || '',
       '}',
-    ]).join('\n'));
+    ]).join('\n'))
+    // A plant that leans takes its own leaves' shade along. The sun's shadow is
+    // drawn of plants at rest (01f-still.js), so that is where it is looked up.
+    .replace('#include <worldpos_vertex>', ['#include <worldpos_vertex>',
+      '#ifdef USE_SHADOWMAP',
+      '  worldPosition.xyz -= mat3(modelMatrix) * windMoved;',
+      '#endif'].join('\n'));
+}
+
+// How far a material gives to the wind, as the program has it: who sits on it
+// works out the same sum from it (21g-seats.js), so it is rounded in one place.
+function windGives(strength, stiffness) { return Number((strength * (stiffness ?? 1)).toFixed(5)); }
+const WIND_PARS = 'uniform float uTime, uWindAmp, uGust, uWindLean, uHasShelter, uSway, uNod;\n'
+  + 'uniform vec2 uWindDir;\nuniform sampler2D uShelter;\nuniform vec4 uShelterRect;\n';
+function windHands(shader, gives, nods) {
+  for (const u of ['uTime', 'uWindDir', 'uWindAmp', 'uGust', 'uWindLean', 'uShelter', 'uShelterRect', 'uHasShelter'])
+    shader.uniforms[u] = windUniforms[u];
+  shader.uniforms.uSway = { value: gives };
+  shader.uniforms.uNod = { value: nods ? 1 : 0 };
+}
+
+// Where the wind has a point of a plant that is drawn by its own row of numbers,
+// as GLSL: it leaves `windBy`, how far it is moved in the plant's own frame, and
+// `windTo`, the way the wind goes there (a plant is turned to face its own way,
+// and all are to lean one way). `at`: the point, as it is by then; `as`: where
+// it was made, by which the parts of one plant swing a little one after another.
+//
+// A stem that goes over takes what it carries over with it. `uNod` (a wildflower,
+// a grass: 15j-byhand.js): what is on the far side of the plant from the wind
+// goes down and what is on the near side up, as on stems that come from one
+// foot, and all of it a little down, for a stem is no longer for being bent.
+function _windBends(at, as) {
+  return [
+    '  vec2 windTo = uWindDir;',
+    '  #ifdef USE_INSTANCING',
+    '  vec3 iPos = vec3(instanceMatrix[3][0], instanceMatrix[3][1], instanceMatrix[3][2]);',
+    '  windTo = vec2(dot(instanceMatrix[0].xz, uWindDir), dot(instanceMatrix[2].xz, uWindDir)) / max(0.00001, length(instanceMatrix[0].xyz));',
+    '  #else',
+    '  vec3 iPos = vec3(0.0);',
+    '  #endif',
+  ].concat(_windSway(at + '.y', as + '.x', as + '.z', 'uSway'), [
+    '  float over = wv * amp, up = max(' + at + '.y, 0.001), out_ = dot(' + at + '.xz, windTo);',
+    '  vec3 windBy = vec3(over * windTo.x, - uNod * over * (2.0 * out_ / (up + abs(out_)) + 0.667 * over / up), over * windTo.y);',
+  ]);
+}
+
+// The same for the grass that is no plant of the design (a meadow's bunches and the blades
+// at the eye, 02p-tufts.js, 02r-blades.js), as GLSL: what stands `up` of the way up something
+// `tall` m high with its foot at `at` (x, z) goes as its neighbours go. (V5.44: it stood like
+// wire between flowers that waved.)
+const GRASS_GIVES = 0.11;
+function grassSways(at, tall, up) {
+  return ['{', '  vec3 iPos = vec3((' + at + ').x, 0.0, (' + at + ').y);'].concat(_windSway(up, '0.0', '0.0', 'uSway'),
+    ['  transformed.xz += wv * amp * ' + tall + ' * uWindDir;', '}']).join('\n');
 }
 
 // The sway as GLSL, for a plant standing at `iPos`: it leaves `wv`, the wave,
@@ -346,14 +399,16 @@ function applyWindShader(shader, strength, stiffness, host, more) {
 function _windSway(y, x, z, k) {
   return [
     '  float hf = clamp(' + y + ', 0.0, 1.2);',           // taller verts sway more
-    '  float ph = iPos.x * 0.35 + iPos.z * 0.35;',            // per-plant phase
-    '  float wv = sin(uTime * 1.3 + ph + ' + x + ' * 1.1 + ' + z + ' * 0.8) * 0.6',
-    '           + sin(uTime * 2.6 + ph * 1.7) * 0.4;',
-    // A gust is a slow swell over the whole yard, offset by position so it
-    // travels across the design rather than pulsing everywhere at once —
-    // which is most of what separates "alive" from "vibrating".
-    '  float gust = 1.0 + uGust * sin(uTime * 0.31 + iPos.x * 0.06',
-    '                                 + iPos.z * 0.05);',
+    // How far downwind it stands: a gust's front is no ruled line either.
+    '  float front = dot(iPos.xz, uWindDir) + 0.9 * sin(0.37 * (iPos.x * uWindDir.y - iPos.z * uWindDir.x));',
+    // A beat of its own, by where it stands. (A smooth sum, and no hash: 21g-seats.js has to come to the same.)
+    '  float own = sin(iPos.x * 2.3 + iPos.z * 3.1);',
+    '  float puff = 0.5 * sin(uTime * 0.9 - front * 0.45 + own * 0.4) + 0.3 * sin(uTime * 1.7 - front * 0.85 + own)',
+    '             + 0.3 * sin(uTime * 0.23 - front * 0.11);',
+    '  float gust = 1.0 + uGust * puff;',
+    '  float beat = sin(uTime * (2.0 + 40.0 * ' + k + ') + own * 3.0 + ' + x + ' * 1.1 + ' + z + ' * 0.8);',
+    // (Where nobody knows the wind a plant swings about upright: uWindLean is nought.)
+    '  float wv = gust * (0.6 * (gust - 1.0 + uWindLean) + 0.5 * beat);',
     // How much of its sway this plant keeps where it stands. 1.0 in the open;
     // less inside the lee of the design's own windbreaks.
     '  float shelter = 1.0;',
@@ -364,7 +419,7 @@ function _windSway(y, x, z, k) {
     '    if (suv.x > 0.0 && suv.x < 1.0 && suv.y > 0.0 && suv.y < 1.0)',
     '      shelter = texture2D(uShelter, suv).r;',
     '  }',
-    '  float amp = ' + k + ' * hf * hf * uWindAmp * gust * shelter;',
+    '  float amp = ' + k + ' * hf * hf * uWindAmp * shelter;',
   ];
 }
 
@@ -381,6 +436,7 @@ function applySceneWind(wind) {
     u.uWindDir.value.set(0.82, 0.57);       // the pre-F68 diagonal
     u.uWindAmp.value = 1.0;
     u.uGust.value = 0.35;
+    u.uWindLean.value = 0;                  // (nobody knows which way: nothing leans)
     u.uHasShelter.value = 0;
     return;
   }
@@ -394,6 +450,7 @@ function applySceneWind(wind) {
   const kmh = Math.max(0, Math.min(45, wind.mean_kmh || 0));
   u.uWindAmp.value = 0.45 + kmh / 45 * 1.25;
   u.uGust.value = 0.22 + kmh / 45 * 0.55;
+  u.uWindLean.value = 1;
   const sh = wind.shelter;
   if (!sh || !sh.keep || !sh.keep.length) { u.uHasShelter.value = 0; return; }
   const data = new Uint8Array(sh.cols * sh.rows);
@@ -426,7 +483,7 @@ function plantMaterial(opts = {}) {
     mat.map = opts.cut.shade; mat.color.setScalar(255 / CARD_NEUTRAL);
   }
   const strength = opts.wind || 0;
-  mat.userData.sway = strength * (opts.stiffness ?? 1.0);        // how far it gives to the wind: who sits on it asks (21g-seats.js)
+  mat.userData.sway = windGives(strength, opts.stiffness);        // how far it gives to the wind: who sits on it asks (21g-seats.js)
   // Bark round its own stem, where the geometry says where that is (02f-bark.js, V4.63).
   const wood = opts.wood || null;
   const detail = wood ? '' : (opts.detail || '');
@@ -496,7 +553,7 @@ function plantMaterial(opts = {}) {
     const withDetail = mat.onBeforeCompile;
     mat.onBeforeCompile = (shader) => {
       withDetail(shader);
-      applyWindShader(shader, strength, opts.stiffness ?? 1.0, opts.host);
+      applyWindShader(shader, strength, opts.stiffness ?? 1.0, opts.host, '', opts.nods);
     };
   }
   // How a leaf is lit: light through it, shade only on the sky (01c-leaves.js).

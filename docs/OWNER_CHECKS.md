@@ -1189,6 +1189,23 @@ Before and now, drawn without a graphics card: [the picture](plans/V5.35/before-
   - Wrong if: the plants past about five metres are as pale as straw while the nearest ones are green.
   - From: [V5.35](plans/V5.35-the-evening-in-a-far-bed.md) (F577)
 
+### The wind in the flowers and the grass (V5.44)
+
+Before and now, drawn without a graphics card: [the same bed in a fresh west wind](plans/V5.44/in-the-wind.gif).
+
+- [ ] **A design of your own with a site pin (set with the internet on: that is when the app learns the wind there) and a bed on open ground → 3D window → Season: Summer → *From the street* → look at the bed for half a minute → 🚶 Walk → walk up to it until you stand over the flowers.**
+  - Should see: the whole bed leaning a little, all of it the way the wind goes, and bowing in gusts that pass from one end to the other. Leaf, stem and flower of a plant go together, and from the street it moves as it does close up. In *Winter* the dry stems go another way if your winter wind comes from another side.
+  - Wrong if: neighbours lean different ways; a flower, a berry or an insect slides off its plant; the bed swings as one board; something stands still from afar and begins to move as you come near; or it is too much or too quick for such a day (say which: how far and how quick are one number each).
+  - From: [V5.44](plans/V5.44-flowers-that-move-in-the-wind.md) (F367)
+- [ ] **Start screen → Learn → Walk a wild landscape → Mixedgrass Prairie, then Fescue Foothills → stand still for a minute, then look down at the grass round your feet.**
+  - Should see: waves that run over the grass, near and far, and on up the slopes past the fence; the blades at your feet go with them.
+  - Wrong if: a line lies anywhere beyond which the grass stands still, the grass crawls or swims instead of bending, a tuft leaves its foot, or it makes you queasy. Press Ctrl+Shift+F and send the box if it is slower than it was.
+  - From: [V5.44](plans/V5.44-flowers-that-move-in-the-wind.md) (F367)
+- [ ] **A yard with a hedge or a row of trees across the wind, and grasses or flowers on both sides of it → 3D window → stand where you see both.**
+  - Should see: what stands behind the hedge moves less than what stands before it.
+  - Wrong if: you cannot tell them apart, or the sheltered side is the wrong one for the wind you know.
+  - From: [V5.44](plans/V5.44-flowers-that-move-in-the-wind.md) (F367)
+
 ### The house: a garage, a porch and a front door (V5.36)
 
 Before and now, drawn without a graphics card, of a made-up yard: [the picture](plans/V5.36/before-and-now.jpg).

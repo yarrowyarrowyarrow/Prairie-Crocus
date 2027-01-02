@@ -424,6 +424,7 @@ function backMaterial() {
                                                side: THREE.DoubleSide, vertexColors: true });
   _BACK_MAT.onBeforeCompile = (shader) => {
     if (typeof applyLeafLight === 'function') applyLeafLight(shader, LEAF_TRANSLUCENCY.herbLeaf);
+    applyWindShader(shader, 0, 1, 'bends');        // with its flower (15b-anchors.js, V5.44)
   };
   _BACK_MAT.customProgramCacheKey = () => 'flowerback';
   return _BACK_MAT;
@@ -431,7 +432,7 @@ function backMaterial() {
 
 // The backs of one kind of flower, at the flowers' own transforms
 // ([x, y, z, tilt, spin, scale] six to a flower, 15-florets.js).
-function addFlowerBacks(geo, xf, col, names, ids) {
+function addFlowerBacks(geo, xf, col, who) {
   const count = xf.length / 6;
   if (!count) return null;
   const mesh = instancedMesh(geo, count, backMaterial(), false);
@@ -446,17 +447,11 @@ function addFlowerBacks(geo, xf, col, names, ids) {
     mesh.setMatrixAt(i, m);
     mesh.setColorAt(i, c.setRGB(col[i * 3], col[i * 3 + 1], col[i * 3 + 2]));
   }
-  mesh.instanceMatrix.needsUpdate = true;
-  if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-  mesh.userData.pick = names;
-  mesh.userData.pickId = ids;
-  mesh.userData.part = 'flower_back';
-  plantsGroup.add(mesh);
-  return mesh;
+  return flowersStand(mesh, who, 'flower_back');
 }
 
 // The stalks: [ax, ay, az, bx, by, bz, r] seven to a stalk, foot to top.
-function addFlowerStalks(st, col, names, ids) {
+function addFlowerStalks(st, col, who) {
   const count = st.length / 7;
   if (!count) return null;
   const mesh = instancedMesh(_stalkGeometry(), count, backMaterial(), false);
@@ -472,13 +467,7 @@ function addFlowerStalks(st, col, names, ids) {
     mesh.setMatrixAt(i, m);
     mesh.setColorAt(i, c.setRGB(col[i * 3], col[i * 3 + 1], col[i * 3 + 2]));
   }
-  mesh.instanceMatrix.needsUpdate = true;
-  if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-  mesh.userData.pick = names;
-  mesh.userData.pickId = ids;
-  mesh.userData.part = 'flower_stalk';
-  plantsGroup.add(mesh);
-  return mesh;
+  return flowersStand(mesh, who, 'flower_stalk');
 }
 
 if (typeof window !== 'undefined') {

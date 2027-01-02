@@ -335,11 +335,10 @@ function buildFlorets(plants, month, terrain) {
   const drawn = [];
   // A flower not on a stem's tip is held by a stalk (15i-backs.js): seven
   // numbers to one, foot to top, for every kind at once.
-  const stalks = { st: [], col: [], names: [], ids: [] };
+  const stalks = { st: [], col: [], who: [] };
   for (const b of buckets.values()) {
     const petalXf = [], petalCol = [], discXf = [], discCol = [];
-    const names = [], ids = [], discNames = [], discIds = [];
-    const backXf = [], backCol = [], backNames = [], backIds = [];
+    const backXf = [], backCol = [], who = [], discWho = [], backWho = [];      // (`who`: whose each is, 15b-anchors.js)
     // How far up its own axis a flower stands from where it is attached.
     const depth = b.back && typeof backDepth === 'function'
       ? backDepth(b.back, b.petals, b.profile) : 0;
@@ -430,8 +429,7 @@ function buildFlorets(plants, month, terrain) {
           if (from) {
             stalks.st.push(from.x, from.y, from.z, foot.x, foot.y, foot.z, stalkRadius(floret));
             stalks.col.push(green.r, green.g, green.b);
-            stalks.names.push(p.common_name || '');
-            stalks.ids.push(p.plant_id);
+            stalks.who.push(p);
           }
         }
         for (const f of floretPlacements(b.arch, drawn, rnd)) {
@@ -444,28 +442,24 @@ function buildFlorets(plants, month, terrain) {
           petalXf.push(hx + fx * reach, hy + f.y * reach * 1.1, hz + fz * reach,
                        f.tilt + lean, f.spin + spin0, sc);
           petalCol.push(_c.r, _c.g, _c.b);
-          names.push(p.common_name || '');
-          ids.push(p.plant_id);
+          who.push(p);
           if (hasDisc) {
             discXf.push(hx + fx * reach, hy + f.y * reach * 1.1, hz + fz * reach,
                         f.tilt + lean, f.spin + spin0, sc);
             discCol.push(_cc.r, _cc.g, _cc.b);
-            discNames.push(p.common_name || '');
-            discIds.push(p.plant_id);
+            discWho.push(p);
           }
           if (b.back) {
             backXf.push(hx + fx * reach, hy + f.y * reach * 1.1, hz + fz * reach,
                         f.tilt + lean, f.spin + spin0, sc);
             backCol.push(green.r, green.g, green.b);
-            backNames.push(p.common_name || '');
-            backIds.push(p.plant_id);
+            backWho.push(p);
           }
         }
         });
       }
     }
-    drawn.push({ b, petalXf, petalCol, names, ids, discXf, discCol, discNames, discIds,
-                 backXf, backCol, backNames, backIds });
+    drawn.push({ b, petalXf, petalCol, who, discXf, discCol, discWho, backXf, backCol, backWho });
   }
   // The detail each kind of flower gets, out of one budget for the scene
   // (V4.34, 15g-petals.js): the kinds with the fewest flowers first.
@@ -485,21 +479,21 @@ function buildFlorets(plants, month, terrain) {
     const b = d.b, tier = tiers ? tiers[i] : undefined;
     if (b.petals > 0) {
       _addFloretMesh(floretGeometry(b.petals, b.shape, b.sym, tier),
-                     d.petalXf, d.petalCol, d.names, d.ids);
+                     d.petalXf, d.petalCol, d.who);
     }
     if (d.discXf.length) {
       // A disc whose shape is its name: a column, a cone, a ball (15i-backs.js).
       const disc = b.profile !== 'dome' && typeof discProfileGeometry === 'function'
         ? discProfileGeometry(b.profile, tier) : discGeometry(b.arch, b.sym, tier, b.petals);
-      _addFloretMesh(disc, d.discXf, d.discCol, d.discNames, d.discIds).userData.disc = true;      // (where an insect sits on it: 21g-seats.js)
+      _addFloretMesh(disc, d.discXf, d.discCol, d.discWho).userData.disc = true;      // (where an insect sits on it: 21g-seats.js)
     }
     if (backs && d.backXf.length) {
       addFlowerBacks(backGeometry(b.back, b.petals, b.profile, backs[i]),
-                     d.backXf, d.backCol, d.backNames, d.backIds);
+                     d.backXf, d.backCol, d.backWho);
     }
   });
   if (typeof addFlowerStalks === 'function') {
-    addFlowerStalks(stalks.st, stalks.col, stalks.names, stalks.ids);
+    addFlowerStalks(stalks.st, stalks.col, stalks.who);
   }
 }
 
@@ -541,12 +535,13 @@ function floretMaterial(pigment) {
     // colour, not a shadow (V3.48). Until this, every flower seen from the side
     // was half bright faces and half near-black backs.
     if (typeof applyLeafLight === 'function') applyLeafLight(shader, PETAL_TRANSLUCENCY);
+    applyWindShader(shader, 0, 1, 'bends');        // on its stem (15b-anchors.js, V5.44)
   };
   _FLORET_MAT.customProgramCacheKey = () => 'floret' + which;
   return _FLORET_MAT;
 }
 
-function _addFloretMesh(geo, xf, col, names, ids) {
+function _addFloretMesh(geo, xf, col, who) {
   const count = xf.length / 6;
   if (!count) return;
   const mesh = instancedMesh(geo, count, floretMaterial(!!geo.attributes.color), false);
@@ -566,13 +561,7 @@ function _addFloretMesh(geo, xf, col, names, ids) {
     mesh.setMatrixAt(i, m);
     mesh.setColorAt(i, c.setRGB(col[i * 3], col[i * 3 + 1], col[i * 3 + 2]));
   }
-  mesh.instanceMatrix.needsUpdate = true;
-  if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-  mesh.userData.pick = names;
-  mesh.userData.pickId = ids;
-  mesh.userData.part = 'floret';        // named for permaMeasure (V2.88)
-  plantsGroup.add(mesh);
-  return mesh;
+  return flowersStand(mesh, who, 'floret');        // named for permaMeasure (V2.88)
 }
 
 window.buildFlorets = buildFlorets;

@@ -614,10 +614,10 @@ function handMaterial(kind, surf, host, how) {
   if (kind === 'leaf') {
     mat = plantMaterial(Object.assign({}, MAT_PRESETS.herbLeaf, {
       vertexColors: true, detail: '', skin: surf || 'matte', roughness: (LEAF_SKIN[surf] || LEAF_SKIN.matte).rough, wind: wind,
-      translucency: LEAF_TRANSLUCENCY.herbLeaf, relief: true, bare: afloat ? 1 : LEAF_BARE, host: !!host }));
+      translucency: LEAF_TRANSLUCENCY.herbLeaf, relief: true, bare: afloat ? 1 : LEAF_BARE, host: !!host, nods: true }));
   } else {
     mat = plantMaterial({ roughness: kind === 'fuzz' ? 0.72 : 0.5, vertexColors: true,
-                          doubleSide: true, wind: wind, host: !!host });
+                          doubleSide: true, wind: wind, host: !!host, nods: true });
     if (kind === 'fuzz') { mat.alphaMap = handFuzzTexture(); mat.alphaTest = 0.3; }
   }
   const inner = mat.onBeforeCompile, innerKey = mat.customProgramCacheKey;
@@ -675,11 +675,7 @@ const _hdM = new THREE.Matrix4(), _hdF = new THREE.Vector3();
 // A light geometry of this mesh's own: the model's buffers, and which of its
 // plants are drawn whole instead.
 function _hdOwn(master, count, gone0, crowd) {
-  const g = new THREE.BufferGeometry();
-  g.index = master.index;
-  for (const name in master.attributes) g.setAttribute(name, master.attributes[name]);
-  if (!master.boundingSphere) master.computeBoundingSphere();   // (three.js would read every vertex again for each mesh)
-  g.boundingSphere = master.boundingSphere.clone();
+  const g = geoOwn(master);                                     // 15b-anchors.js
   const gone = new THREE.InstancedBufferAttribute(new Float32Array(count).fill(gone0 || 0), 1);
   gone.setUsage(THREE.DynamicDrawUsage);
   g.setAttribute('aGone', gone);

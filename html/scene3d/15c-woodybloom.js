@@ -238,6 +238,7 @@ function _wbMaterial(mk) {
     shader.vertexShader = 'attribute float aGone;\n' + shader.vertexShader.replace(
       '#include <begin_vertex>', '#include <begin_vertex>\ntransformed *= 1.0 - aGone;');
     if (typeof applyLeafLight === 'function') applyLeafLight(shader, PETAL_TRANSLUCENCY);
+    applyWindShader(shader, 0, 1, 'bends');        // on its shoot (15b-anchors.js, V5.44)
   };
   mat.customProgramCacheKey = () => 'woodybloom-g';
   return (mk.mat = mat);
@@ -325,7 +326,7 @@ function buildWoodyBlooms(plants, month, terrain) {
                       hang: !!(p.drawn && p.drawn.catkins_hang) && petals < 3 && arch === 'spike',
                       out: q.twig ? 0.05 : tree ? 0.6 : 0.35, spec,
                       sink: q.top ? 0.955 : q.twig ? (_WB_FOOT[arch] || 0.04) : 0.27,
-                      name: p.common_name || '', id: p.plant_id });
+                      p });
     }
   }
   const m = new THREE.Matrix4(), v = new THREE.Vector3(), c = new THREE.Color();
@@ -333,7 +334,6 @@ function buildWoodyBlooms(plants, month, terrain) {
     const count = gr.items.length;
     if (!count) continue;
     const mesh = instancedMesh(_wbCardGeo(gr.long), count, _wbMaterial(gr.mk), false);
-    const names = new Array(count), ids = new Array(count);
     gr.items.forEach((it, i) => {
       // The cluster stands on the shoot's end, leaning out from the shrub. One
       // card faces out and up; a crossed pair turns freely about its axis.
@@ -351,15 +351,9 @@ function buildWoodyBlooms(plants, month, terrain) {
       m.scale(v.set(it.sx, it.sy, it.sx));
       mesh.setMatrixAt(i, m);
       mesh.setColorAt(i, c.setRGB(it.r, it.g, it.b));
-      names[i] = it.name; ids[i] = it.id;
     });
-    mesh.instanceMatrix.needsUpdate = true;
-    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-    mesh.userData.pick = names;
-    mesh.userData.pickId = ids;
-    mesh.userData.part = 'bloom_card';
+    flowersStand(mesh, gr.items.map(it => it.p), 'bloom_card');
     mesh.userData.clusterSizes = gr.items.map(it => it.size);
-    plantsGroup.add(mesh);
     if (window.nearBloomsRegister) nearBloomsRegister(mesh, gr.items.map(it => it.spec));
   }
   if (back.length && window.buildFlorets) buildFlorets(back, month, terrain);

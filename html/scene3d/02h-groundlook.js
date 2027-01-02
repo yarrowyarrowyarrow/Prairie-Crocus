@@ -495,7 +495,8 @@ function groundLit(mat, made, look, run, edge) {
   mat.defines = Object.assign(mat.defines || {}, { GD_STEPS: (QUALITY > 1 ? 28 : 16) >> half, GD_SHADE_STEPS: (QUALITY > 1 ? 6 : 4) >> half, GD_MEAN: GROUND_MEAN.toFixed(1) }, run ? { GD_RUN: run } : {}, edge ? { GD_EDGE: 1 } : {}, look.left ? { GD_LEFT: 1 } : {}, look.stage ? { GD_STAGE: 1 } : look.haze ? { GD_HAZE: 1 } : {}, look.steep ? { GD_STEEP: 1 } : {}, look.wild ? { GD_WILD: 1 } : {}, look.far ? { GD_FAR: 1 } : {}, look.past ? { GD_PAST: 1 } : {}, look.high ? { GD_HIGH: 1 } : {}, look.placed ? { GD_PLACED: 1 } : {}, look.cut ? { GD_CUT: 1 } : {}, look.shore ? { GD_SHORE: 1 } : {}, look.face ? { GD_FACE: 1 } : {}, look.turf ? { GD_TURF: QUALITY > 1 ? 8 : 6 } : {}, look.flat ? { GD_FLAT: look.fine ? '0.12' : '0.3' } : {}, look.fine ? { GD_FINE: 1 } : {});
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, GROUND_U, own, run < 3 || look.stage || look.haze ? _STAGE_U : {});
-    shader.vertexShader = _GD_VERT + shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+    if (look.sways) windHands(shader, GRASS_GIVES, false);                     // 01b-surface.js
+    shader.vertexShader = _GD_VERT + (look.sways ? WIND_PARS : '') + shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
 vGdW = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;
 #ifdef GD_RUN
 vGdRun = aRun;
@@ -505,7 +506,8 @@ vGdEdge = aEdge;
 #endif
 #ifdef GD_FACE
 vGdFace = aFace; vGdTan = normalize( mat3( modelMatrix ) * aTan );
-#endif`);
+#endif
+${look.sways ? grassSways('position.xz - aTan.xz * uv.y', 'uv.x', 'step( 0.0001, uv.x )') : ''}`);
     let f = shader.fragmentShader.replace('#include <lights_physical_pars_fragment>', _GD_LIGHT + _GD_NEAR)
       .replace('#include <map_fragment>', _GD_MAP.replace('GD_STREET', _GD_STREET[run] || ''))
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize( ( viewMatrix * vec4( gdNormal, 0.0 ) ).xyz );')
@@ -514,7 +516,7 @@ vGdFace = aFace; vGdTan = normalize( mat3( modelMatrix ) * aTan );
     if (typeof groundWets === 'function') f = groundWets(shader, f, made.of);   // rain (28e-rain.js, V5.13)
     shader.fragmentShader = _GD_PARS + f;
   };
-  mat.customProgramCacheKey = () => 'ground|' + (run || 0) + (edge ? '|edge' : '') + (look.cut ? '|cut' : '') + (look.placed ? '|placed' : '') + (look.face ? '|face' : '') + (look.turf ? '|turf' : '') + (look.flat ? '|flat' : '') + (look.fine ? '|fine' : '') + (look.left ? '|left' : '') + (look.stage ? '|stage' : look.haze ? '|haze' : '') + (look.steep ? '|steep' : '') + (look.wild ? '|wild' : '') + (look.far ? '|far' : '') + (look.past ? '|past' : '') + (look.high ? '|high' : '') + (look.shore ? '|shore' : '') + QUALITY;
+  mat.customProgramCacheKey = () => 'ground|' + (run || 0) + (edge ? '|edge' : '') + (look.cut ? '|cut' : '') + (look.placed ? '|placed' : '') + (look.face ? '|face' : '') + (look.turf ? '|turf' : '') + (look.flat ? '|flat' : '') + (look.fine ? '|fine' : '') + (look.sways ? '|sways' : '') + (look.left ? '|left' : '') + (look.stage ? '|stage' : look.haze ? '|haze' : '') + (look.steep ? '|steep' : '') + (look.wild ? '|wild' : '') + (look.far ? '|far' : '') + (look.past ? '|past' : '') + (look.high ? '|high' : '') + (look.shore ? '|shore' : '') + QUALITY;
   return mat;
 }
 

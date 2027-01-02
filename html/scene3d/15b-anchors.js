@@ -32,9 +32,11 @@ const _CROWN_CACHE = new Map();      // geometry uuid -> crown points, unit fram
 
 function bloomBodiesReset() { _BLOOM_BODY.clear(); }
 
-// A herb's body, noted by 04-quality.js buildHerbLayer as it places it.
-function noteBloomBody(p, geo, x, gy, z, sxz, sy, rotY) {
-  if (!_BLOOM_BODY.has(p)) _BLOOM_BODY.set(p, { geo, x, gy, z, sxz, sy, rotY });
+// A herb's body, noted by 04-quality.js buildHerbLayer as it places it. `k`: how far
+// it gives to the wind (its material's `sway`). A grass or a mat notes no `geo`: its
+// flowers stand where the flower layers put them, and go as it goes (V5.44).
+function noteBloomBody(p, geo, x, gy, z, sxz, sy, rotY, k) {
+  if (!_BLOOM_BODY.has(p)) _BLOOM_BODY.set(p, { geo, x, gy, z, sxz, sy, rotY, k });
 }
 
 // The highest point of the body in each cell of a grid laid over it: its stem
@@ -128,7 +130,7 @@ function bloomAnchors(p, count, month) {
     || (window.pondAnchorsFor && pondAnchorsFor(p));                  // V3.67b
   if (own) return own;
   const herb = _BLOOM_BODY.get(p);
-  if (herb) {
+  if (herb && herb.geo) {
     const tips = _stemTips(herb.geo);
     return tips.length ? _toScene(tips.slice(0, Math.max(1, count)), herb, true) : null;
   }
@@ -193,6 +195,61 @@ function woodyBloomCards(p) {
 
 // A tree, a shrub or a vine: a plant whose flowers are carried on cards.
 const woodyKind = (p) => p.plant_type === 'tree' || p.plant_type === 'shrub' || p.plant_type === 'vine';
+
+// ── a flower goes where its plant goes (V5.44, F367) ────────────────────────
+//
+// The flowers of a plant that was not made by hand, their backs and stalks and its
+// fruit are shapes beside its body, each with a row of numbers of its own. No wind
+// moved those until V5.44: the leaves went to and fro under flowers that stood. Now
+// each corner of one goes as its plant does at that height (01b-surface.js
+// applyWindShader, 'bends'), so a stalk stays on its stem and a flower on its stalk.
+
+// Where `p` has its foot, how wide and how tall it is drawn, how it is turned and how
+// far it gives. null: nothing of it moves (a cactus, what floats, a vine's own leaves).
+function swayFrame(p) {
+  const own = _BLOOM_BODY.get(p), wood = !own && window.vineHostOf && vineHostOf(p);
+  return own || (wood ? { x: wood.x, gy: wood.gy, z: wood.z, sxz: wood.sxz, sy: wood.sy, rotY: wood.rotY, k: SWAY } : null);      // (all wood gives alike)
+}
+
+// The numbers of `master`, and room for rows of its own beside them.
+function geoOwn(master) {
+  const g = new THREE.BufferGeometry();
+  g.index = master.index;
+  for (const name in master.attributes) g.setAttribute(name, master.attributes[name]);
+  if (!master.boundingSphere) master.computeBoundingSphere();   // (three.js would read every vertex again for each mesh)
+  g.boundingSphere = master.boundingSphere.clone();
+  g.userData.of = master.userData.of || master.uuid;            // (the shape it is: 21g-seats.js)
+  return g;
+}
+
+// Each row of `geo` is of the plant `who` has there. `points`: its rows are its points.
+function ridesOn(geo, who, points) {
+  const n = who.length, host = new Float32Array(4 * n), at = new Float32Array(4 * n), frames = new Map();
+  for (let i = 0, o = 0; i < n; i++, o += 4) {
+    const p = who[i];
+    let f = frames.get(p);
+    if (f === undefined) frames.set(p, f = swayFrame(p));
+    host[o + 3] = 1;
+    if (!f) continue;
+    host[o] = f.x; host[o + 1] = f.z; host[o + 2] = f.rotY; host[o + 3] = f.sxz;
+    at[o] = f.gy; at[o + 1] = 1 / f.sy; at[o + 3] = f.k;
+  }
+  for (const [name, rows] of [['aHost', host], ['aAt', at]]) geo.setAttribute(name, points ? new THREE.BufferAttribute(rows, 4) : new THREE.InstancedBufferAttribute(rows, 4));
+  return geo;
+}
+
+// Into the picture with a mesh of flowers, backs, stalks or fruit: `who` has the plant
+// of each, for the name under the pointer and for the wind.
+function flowersStand(mesh, who, part) {
+  mesh.geometry = ridesOn(geoOwn(mesh.geometry), who);
+  mesh.instanceMatrix.needsUpdate = true;
+  if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+  mesh.userData.pick = who.map((p) => p.common_name || '');
+  mesh.userData.pickId = who.map((p) => p.plant_id);
+  if (part) mesh.userData.part = part;
+  plantsGroup.add(mesh);
+  return mesh;
+}
 
 window.woodyBloomCards = woodyBloomCards;
 window.noteBloomBody = noteBloomBody;

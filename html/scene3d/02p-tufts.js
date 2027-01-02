@@ -32,8 +32,8 @@ const TUFTS = {
 };
 // How it takes the light, as UPRIGHT_LOOK's rows: another green by the clump, as no two seeds are the same.
 Object.assign(UPRIGHT_LOOK, {
-  young_meadow: { vary: [0.3, 0.24, 0.75], shine: 0.012, glow: 0.3, face: true, flat: true, fine: true },
-  meadow: { vary: [0.32, 0.28, 0.85], shine: 0.012, glow: 0.3, face: true, flat: true, fine: true },
+  young_meadow: { vary: [0.3, 0.24, 0.75], shine: 0.012, glow: 0.3, face: true, flat: true, fine: true, sways: true },
+  meadow: { vary: [0.32, 0.28, 0.85], shine: 0.012, glow: 0.3, face: true, flat: true, fine: true, sways: true },
 });
 // The ground's own two: asleep from the frost until it greens up (_siteAsleep, 02c-site.js).
 const tuftsOf = (kind, month) => TUFTS[kind] && TUFTS[kind].of + (seasonSnow(month) || /dormant|waking/.test(seasonGround(month)) ? '_asleep' : '');
@@ -94,20 +94,21 @@ function tuftsIn(sc, s, share) {
   return out;
 }
 
-// Their cards: one to a bunch, as wide as its picture is to its height; half of them the other way about.
+// Their cards: one to a bunch, as wide as its picture is to its height; half of them the other way about. `uv` says, for the
+// wind (grassSways, 01b-surface.js), how high over its foot a corner is and how far along the card's own way from its middle.
 function tuftCards(tufts, of, terrain) {
-  const n = tufts.length, pos = new Float32Array(n * 12), nor = new Float32Array(n * 12), tan = new Float32Array(n * 12), face = new Float32Array(n * 16), ix = new Uint32Array(n * 6), cw = of.size / of.cols, ch = of.size / of.rows, wide = of.rows / of.cols; let k = 0;
+  const n = tufts.length, pos = new Float32Array(n * 12), nor = new Float32Array(n * 12), tan = new Float32Array(n * 12), face = new Float32Array(n * 16), uv = new Float32Array(n * 8), ix = new Uint32Array(n * 6), cw = of.size / of.cols, ch = of.size / of.rows, wide = of.rows / of.cols; let k = 0;
   for (const [x, y, tall, a, own, back, on, deep] of tufts) {
     const tx = Math.cos(a), tz = -Math.sin(a), half = tall * wide / 2, turn = k % 2 ? -1 : 1, u0 = (own % of.cols + 0.5) * cw, v0 = Math.floor(own / of.cols) * ch, at = (d) => groundHeightAt(x + tx * d, y - tz * d, terrain) - tall * 0.03, ga = at(-half * back), gb = at(half * on);
     for (const [q, p, g, c] of [[0, -back, ga, 0], [0, on, gb, 1], [1, on, gb, 2], [1, -back, ga, 3]]) {
       const v = k * 4 + c;
-      pos.set([x + tx * p * half, g + q * tall, -y + tz * p * half], v * 3); nor.set([-tz, 0.05, tx], v * 3); tan.set([tx * turn, 0, tz * turn], v * 3);
+      pos.set([x + tx * p * half, g + q * tall, -y + tz * p * half], v * 3); nor.set([-tz, 0.05, tx], v * 3); tan.set([tx * turn, 0, tz * turn], v * 3); uv.set([q * tall, turn * p * half], v * 2);
       face.set([u0 + turn * p * cw * (0.5 - SWARD_GAP * 0.7), v0 + (SWARD_GAP * 0.9 + q * (1 - 1.7 * SWARD_GAP)) * ch, 1 - deep * (1 - q), 1.78], v * 4);
     }
     ix.set([k * 4, k * 4 + 1, k * 4 + 2, k * 4, k * 4 + 2, k * 4 + 3], k * 6); k++;
   }
   const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(n * 8), 2));
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
   geo.setAttribute('aFace', new THREE.BufferAttribute(face, 4)); geo.setAttribute('aTan', new THREE.BufferAttribute(tan, 3)); geo.setIndex(new THREE.BufferAttribute(ix, 1));
   return geo;
 }

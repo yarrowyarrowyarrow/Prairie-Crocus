@@ -170,8 +170,8 @@ function _nodClusters(p) {
 
 function buildNodding(plants, month, terrain) {
   if (!plants || !plants.length) return;
-  const sets = new Map();             // kind|petals -> {xf, col, beak, names, ids}
-  const stalks = { xf: [], col: [], names: [], ids: [] };
+  const sets = new Map();             // kind|petals -> {xf, col, beak, who}
+  const stalks = { xf: [], col: [], who: [] };
   const c = new THREE.Color(), cc = new THREE.Color(), sc = new THREE.Color();
   const Y = new THREE.Vector3(), D = new THREE.Vector3(), q = new THREE.Quaternion();
   const q2 = new THREE.Quaternion(), m = new THREE.Matrix4(), v = new THREE.Vector3();
@@ -182,7 +182,7 @@ function buildNodding(plants, month, terrain) {
     const petals = Math.max(3, Math.min(8, p.petal_count || 5));
     const key = kind + '|' + petals;
     let set = sets.get(key);
-    if (!set) sets.set(key, set = { kind, petals, xf: [], col: [], beak: [], names: [], ids: [] });
+    if (!set) sets.set(key, set = { kind, petals, xf: [], col: [], beak: [], who: [] });
     c.set(p.flower_color || '#ffffff');
     cc.set(p.flower_center_color || '#c9a23a');
     // Its own stalk: the flower's colour, darkened toward a stem's green; on a
@@ -206,8 +206,7 @@ function buildNodding(plants, month, terrain) {
         const len = D.length(), w = Math.max(0.0012, noddingSize(p) * 0.06);
         q.setFromUnitVectors(UP, D.normalize());
         m.compose(v.set(foot[0], foot[1], foot[2]), q, s3.set(w, len, w));
-        stalks.xf.push(m.clone()); stalks.col.push(sc.clone());
-        stalks.names.push(p.common_name || ''); stalks.ids.push(p.plant_id);
+        stalks.xf.push(m.clone()); stalks.col.push(sc.clone()); stalks.who.push(p);
       }
       // Out from the plant: the anchor's own way out (a vine's), else from its middle.
       let ox = a.nx, oz = a.nz;
@@ -232,8 +231,7 @@ function buildNodding(plants, month, terrain) {
         q.setFromUnitVectors(UP, D);
         const w = Math.max(0.0012, L * 0.05);
         m.compose(v.set(a.x, a.y, a.z), q, s3.set(w, len, w));
-        stalks.xf.push(m.clone()); stalks.col.push(sc.clone());
-        stalks.names.push(p.common_name || ''); stalks.ids.push(p.plant_id);
+        stalks.xf.push(m.clone()); stalks.col.push(sc.clone()); stalks.who.push(p);
         // The flower: hanging from the stalk's end, turned out by NOD_TILT.
         const tilt = NOD_TILT[0] + (NOD_TILT[1] - NOD_TILT[0]) * rnd();
         Y.set(hx * Math.sin(tilt), -Math.cos(tilt), hz * Math.sin(tilt)).normalize();
@@ -242,27 +240,21 @@ function buildNodding(plants, month, terrain) {
         q.premultiply(q2);
         const size = L * (0.88 + 0.24 * rnd());
         m.compose(v.set(top[0], top[1], top[2]), q, s3.set(size, size, size));
-        set.xf.push(m.clone()); set.col.push(c.clone()); set.beak.push(cc.clone());
-        set.names.push(p.common_name || ''); set.ids.push(p.plant_id);
+        set.xf.push(m.clone()); set.col.push(c.clone()); set.beak.push(cc.clone()); set.who.push(p);
       }
     }
   }
-  const add = (geo, xf, cols, names, ids, part) => {
+  const add = (geo, xf, cols, who, part) => {
     if (!xf.length) return;
     const mesh = instancedMesh(geo, xf.length, floretMaterial(), false);  // 15-florets.js
     xf.forEach((mm, i) => { mesh.setMatrixAt(i, mm); mesh.setColorAt(i, cols[i]); });
-    mesh.instanceMatrix.needsUpdate = true;
-    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-    mesh.userData.pick = names;
-    mesh.userData.pickId = ids;
-    mesh.userData.part = part;
-    plantsGroup.add(mesh);
+    flowersStand(mesh, who, part);                                        // 15b-anchors.js
   };
   for (const set of sets.values()) {
-    add(_nodShape(set.kind, set.petals), set.xf, set.col, set.names, set.ids, 'floret');
-    if (set.kind === 'dart') add(_nodShape('beak', 0), set.xf, set.beak, set.names, set.ids, 'floret_beak');
+    add(_nodShape(set.kind, set.petals), set.xf, set.col, set.who, 'floret');
+    if (set.kind === 'dart') add(_nodShape('beak', 0), set.xf, set.beak, set.who, 'floret_beak');
   }
-  add(_nodShape('stalk', 0), stalks.xf, stalks.col, stalks.names, stalks.ids, 'floret_stalk');
+  add(_nodShape('stalk', 0), stalks.xf, stalks.col, stalks.who, 'floret_stalk');
 }
 
 window.noddingApplies = noddingApplies;

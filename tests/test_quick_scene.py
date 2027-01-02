@@ -422,7 +422,7 @@ const lit = () => {
   return [['sun', sun.color, sun.position, sun.target.position, sun.intensity], ['sky', hemi.color, hemi.groundColor, hemi.intensity],
           ['shadows', c.left, c.right, c.top, c.bottom, c.near, c.far], ['air', scene.fog.color, renderer.toneMappingExposure],
           ['dome', ...Object.keys(skyU).map((k) => skyU[k].value)], ['moon', seen(moonMesh), 'stars', seen(starField), 'night', sceneNight],
-          ['flowers', _simpleBlooms.length, ..._simpleBlooms.map((m) => m.geometry.parameters.width + ' ' + m.material.blending)]].map((row) => JSON.stringify(row.map(of)));
+          ['flowers', _simpleBlooms.length, ..._simpleBlooms.map((m) => m.geometry.attributes.position.getX(1) + ' ' + m.material.blending)]].map((row) => JSON.stringify(row.map(of)));
 };
 const lightOf = (sc) => ({ sun: sc.sun, is_night: sc.is_night });
 // What is in each kept picture, read back off the graphics card: its colours, and which way each leaf faces.

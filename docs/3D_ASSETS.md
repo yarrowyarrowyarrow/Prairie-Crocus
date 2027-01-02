@@ -315,8 +315,12 @@ attribute, and identical for the baked and procedural paths.
 A material's `wind` constant is also its **stiffness class**: a trunk (0.015) is
 rigid, a spruce's needle crown (0.03) barely moves in wind that has a grass
 blade (0.11) lying flat, a broadleaf crown (0.07) tosses. Absent a known site
-wind the block is simply absent and the viewer keeps its generic sway, which is
-the honest degradation.
+wind the block is simply absent and a plant moves a little about where it stands
+and leans no way, which is the honest degradation.
+
+Since V5.44 (F367) everything that grows leans and swings by the one sum
+(`_windSway`, `01b-surface.js`), in the yard's own axes: whole, as its far
+picture, its flowers, its berries and the standing grass.
 
 ## Render gate
 

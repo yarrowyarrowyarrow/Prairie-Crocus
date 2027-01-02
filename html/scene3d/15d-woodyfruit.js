@@ -136,6 +136,7 @@ function _wfMaterial(form) {
        '#ifdef USE_INSTANCING_COLOR',
        '  totalEmissiveRadiance += vInstanceColor * uLift;',
        '#endif'].join('\n'));
+    applyWindShader(shader, 0, 1, 'bends');        // on its shoot (15b-anchors.js, V5.44)
   };
   mat.customProgramCacheKey = () => 'woodyfruit';
   _WF_MATS.set(form, mat);
@@ -176,7 +177,7 @@ function buildWoodyFruit(plants, month, terrain) {
       gr.push({ x: q.x, y: q.y, z: q.z, nx: q.nx, nz: q.nz, size: size * (0.8 + 0.4 * rnd()),
                 out: q.twig ? 0.2 : 0.45,       // on the end of a twig that is drawn, or just out from the last leaves
                 spin: rnd() * 6.283, r: _c.r, g: _c.g, b: _c.b,
-                name: p.common_name || '', id: p.plant_id });
+                p });
     }
   }
   const m = new THREE.Matrix4(), v = new THREE.Vector3(), c = new THREE.Color();
@@ -184,7 +185,6 @@ function buildWoodyFruit(plants, month, terrain) {
   for (const [form, items] of groups) {
     if (!items.length) continue;
     const mesh = instancedMesh(_wbCardGeo(false), items.length, _wfMaterial(form), false);
-    const names = new Array(items.length), ids = new Array(items.length);
     const hangs = !!_WF_HANGS[form];
     items.forEach((it, i) => {
       // It faces out from the plant and a little up, turned a little about
@@ -201,15 +201,8 @@ function buildWoodyFruit(plants, month, terrain) {
       m.scale(v.set(it.size, it.size, it.size));
       mesh.setMatrixAt(i, m);
       mesh.setColorAt(i, c.setRGB(it.r, it.g, it.b));
-      names[i] = it.name; ids[i] = it.id;
     });
-    mesh.instanceMatrix.needsUpdate = true;
-    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-    mesh.userData.pick = names;
-    mesh.userData.pickId = ids;
-    mesh.userData.part = 'fruit_card';
-    mesh.userData.fruitForm = form;
-    plantsGroup.add(mesh);
+    flowersStand(mesh, items.map(it => it.p), 'fruit_card').userData.fruitForm = form;
   }
 }
 

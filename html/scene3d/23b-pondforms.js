@@ -275,6 +275,7 @@ function addPondForms(out) {
     geo.setAttribute('color', new THREE.Float32BufferAttribute(g.B.col, 3));
     geo.setIndex(g.B.idx);
     geo.computeVertexNormals();
+    if (g.mat === 'petal') ridesOn(geo, [null]);                         // (no wind has it: 15b-anchors.js)
     const mesh = instancedMesh(geo, 1, g.mat === 'petal' ? floretMaterial() : MATS.leaf);
     mesh.setMatrixAt(0, new THREE.Matrix4());
     mesh.setColorAt(0, g.color instanceof THREE.Color ? g.color : new THREE.Color(g.color));

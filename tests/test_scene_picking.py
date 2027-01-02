@@ -56,7 +56,11 @@ def _strip_comments(src):
 
 class FlowerPickabilityTest(unittest.TestCase):
     def test_flower_heads_carry_pick_data(self):
-        src = _strip_comments(_read("05-flowers.js"))
+        # Since V5.44 one function puts every flower, back, stalk and fruit into the
+        # picture, and says whose each is for the pointer and for the wind.
+        src = _strip_comments(_read("15b-anchors.js"))
+        src = src[src.index("function flowersStand("):]
+        self.assertIn("flowersStand(mesh, who)", _strip_comments(_read("05-flowers.js")))
         self.assertRegex(
             src, r"mesh\.userData\.pick\s*=",
             "the instanced flower quads carry no `pick` names — a bloom is the "
@@ -69,9 +73,11 @@ class FlowerPickabilityTest(unittest.TestCase):
     def test_the_pick_arrays_are_filled_per_bloom(self):
         """Attaching empty arrays would satisfy the check above and still not
         work, so pin that the loop actually pushes one entry per bloom."""
-        src = _strip_comments(_read("05-flowers.js"))
-        self.assertRegex(src, r"names\.push\(", "names never filled")
-        self.assertRegex(src, r"ids\.push\(", "ids never filled")
+        for chunk in ("05-flowers.js", "15-florets.js"):
+            with self.subTest(chunk):
+                src = _strip_comments(_read(chunk))
+                self.assertRegex(src, r"\bwho\.push\(p\)", "whose each is, is never said")
+                self.assertRegex(src, r"flowersStand\(mesh, who", "or nobody is told")
 
 
 class ScenePickTest(unittest.TestCase):

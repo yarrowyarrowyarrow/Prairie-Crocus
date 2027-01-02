@@ -326,10 +326,13 @@ class WhereItIsWired(unittest.TestCase):
 
     def test_the_wind_takes_a_host_and_the_kit_passes_it(self):
         surface, kit, cards = _js("01b-surface.js"), _js("15j-byhand.js"), _js("15ia-handcards.js")
-        self.assertIn("function applyWindShader(shader, strength, stiffness, host, more)", surface)
-        self.assertIn("applyWindShader(shader, strength, opts.stiffness ?? 1.0, opts.host);", surface)
+        self.assertIn("function applyWindShader(shader, strength, stiffness, host, more, nods)", surface)
+        self.assertIn("applyWindShader(shader, strength, opts.stiffness ?? 1.0, opts.host, '', opts.nods);", surface)
         self.assertIn("(opts.host ? '|h' : '')", surface, "the program's key must tell the two shaders apart")
-        self.assertEqual(surface.count("_windSway("), 3, "one formula, for a plant's own vertices and for what sits on it")
+        # One formula, for a plant's own vertices, for what sits on it and for the grass; and nobody else
+        # works out a gust but the insects, who are held to it by tests/test_insect_seats.py.
+        self.assertEqual(surface.count("float gust = "), 1)
+        self.assertEqual({name for name in _chunks() if "uGust" in _js(name)}, {"01-core.js", "01b-surface.js", "21g-seats.js"})
         self.assertIn("function handMaterial(kind, surf, host, how)", kit)
         self.assertIn("(host ? '|host' : '')", kit)
         self.assertEqual(kit.count("host: !!host"), 2)

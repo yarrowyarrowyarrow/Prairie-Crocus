@@ -280,7 +280,7 @@ const _pcP = new THREE.Vector3(), _pcQ = new THREE.Vector3(), _pcN = new THREE.V
 function _pcNow(s, dip) {
   if (s.herb) { seatNow(s.herb, s.F); s.spot.copy(s.F).add(s.off); return; }
   if (!s.sways) { s.spot.copy(s.F).add(s.off); s.spot.y -= dip; return; }
-  const H = s.H, to = windUniforms.uWindDir.value, cs = Math.cos(H.rotY), sn = Math.sin(H.rotY), a = swayNow(s.sways[1], s.sways[0], s.sways[2], MAT_PRESETS.bark.wind, H.x, H.z) * H.sxz, A = _pcP.set(a * (cs * to.x + sn * to.y), 0, a * (cs * to.y - sn * to.x));
+  const H = s.H, to = windUniforms.uWindDir.value, a = swayNow(s.sways[1], s.sways[0], s.sways[2], MAT_PRESETS.bark.wind, H.x, H.z) * H.sxz, A = _pcP.set(a * to.x, 0, a * to.y);
   if (!s.twig) { s.spot.copy(s.F).add(s.off).add(A); return; }
   A.add(s.hinge);
   const far = _pcQ.subVectors(s.F, s.hinge), flat = Math.hypot(far.x, far.z);

@@ -336,6 +336,7 @@ function clusterMaterial() {
        '  vColor.a = 1.0;',
        '#endif'].join('\n'));
     if (typeof applyLeafLight === 'function') applyLeafLight(shader, PETAL_TRANSLUCENCY);
+    applyWindShader(shader, 0, 1, 'bends');        // on its shoot, as its card is (15b-anchors.js, V5.44)
   };
   mat.customProgramCacheKey = () => 'cluster';
   return (_CLUSTER_MAT = mat);
@@ -367,6 +368,7 @@ function nearBloomsRegister(mesh, specs) {
 }
 
 const _nbM = new THREE.Matrix4(), _nbC = new THREE.Color(), _nbF = new THREE.Vector3();
+const NEAR_RIDES = ['aHost', 'aAt'];     // whose plant each is on, which its flowers take over from its card
 
 // From the loop, each frame (08-modes.js, typeof-guarded: this chunk loads
 // after the loop starts). Chooses every NEAR_BLOOMS.every ms; between, only
@@ -409,7 +411,7 @@ function stepNearBlooms(t) {
         const c = N.cards[i], key = c.key;
         let pool = N.pools.get(key);
         if (!pool) {
-          pool = new THREE.InstancedMesh(clusterGeometry(c.spec), clusterMaterial(), NEAR_BLOOMS.most[2]);
+          pool = new THREE.InstancedMesh(ridesOn(geoOwn(clusterGeometry(c.spec)), new Array(NEAR_BLOOMS.most[2]).fill(null)), clusterMaterial(), NEAR_BLOOMS.most[2]);
           pool.castShadow = false; pool.receiveShadow = true;
           pool.frustumCulled = false;                 // its instances move with their cards
           pool.count = 0;
@@ -420,6 +422,7 @@ function stepNearBlooms(t) {
         const slot = pool.count++;
         N.at.set(i, { pool, slot });
         if (c.mesh.instanceColor) { c.mesh.getColorAt(c.i, _nbC); pool.setColorAt(slot, _nbC); }
+        for (const name of NEAR_RIDES) { const a = pool.geometry.attributes[name]; a.copyAt(slot, c.mesh.geometry.attributes[name], c.i); a.needsUpdate = true; }
         if (!N.shown.has(i)) { c.mesh.geometry.attributes.aGone.setX(c.i, 1); touched.add(c.mesh); }
       }
       for (const mesh of touched) mesh.geometry.attributes.aGone.needsUpdate = true;

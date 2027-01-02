@@ -120,7 +120,7 @@ def _viewer() -> str:
             + "".join(viewer_function(n, "18-flight.js") for n in ("_boutPhase", "boundOffset", "beatGain")) + viewer_function("wayRound", "18b-ways.js")
             + "".join(viewer_function(n, "08-modes.js") for n in ("buildCritterObstacles", "resolveCritterCollision")) + viewer_function("_crownPoints", "15b-anchors.js") + r"""
 const INSECT_KINDS = new Set(), GOES_WATCHED = 1.7, _MAX_DIVE = 0.6, _PERCH_PITCH = 0.45, _WV = new THREE.Vector3(), lastTerrain = null, MAT_PRESETS = { bark: { wind: 0.05 } }, _WALK_LINES = new Set();
-const windUniforms = { uTime: { value: 0 }, uWindAmp: { value: 0 }, uWindDir: { value: new THREE.Vector2(0.82, 0.57) }, uGust: { value: 0 }, uHasShelter: { value: 0 } }, leeAt = () => 1;
+const windUniforms = { uTime: { value: 0 }, uWindAmp: { value: 0 }, uWindDir: { value: new THREE.Vector2(0.82, 0.57) }, uGust: { value: 0 }, uWindLean: { value: 1 }, uHasShelter: { value: 0 } }, leeAt = () => 1;
 const terrainHeightAt = () => 0, _goesGround = () => SNOW, standing = (p) => !p.gone, updateWildSpeedChip = () => {}, _labelNow = () => {}, _wildDt = () => DT, seatsAfresh = () => { _seatsMay = SEATS.frame; }, bodyHeightOf = (p) => p.height_m, ringNearest = () => ({ d: 9 });
 let SNOW = 0, _seatsMay = 1e9, _wildClock = 0, DT = 1 / 30, EYE = null, wildlifeGroup = new THREE.Group(), wildlifeCritters = [], lastSceneObj = { plants: [] }, wildLabelsOn = false;
 let critterObstacles = [], BARE = false; const _CROWN_CACHE = new Map(), leafless = () => BARE;
@@ -223,7 +223,7 @@ const feet = (c, s) => q.copy(c.obj.position).sub(s.off), lowest = (m) => { let 
     p0.copy(o.position); yaw = o.rotation.y; pitch = o.rotation.x;
     if (sits && s !== seat) { seat = s; root = nearest(s.twig, s.hinge); tip = nearest(s.twig, feet(c, s)); R0 = null; lo = hi = null; r.left.push([c.ri, s.spot.toArray()]); if (last) r.comes.push((i - near) * DT); }
     if (sits) {                          // (the wood of its plant goes so far over where its twig leaves it: 21g-seats.js's copy of the shader)
-      const to = windUniforms.uWindDir.value, a = swayNow(s.sways[1], s.sways[0], s.sways[2], 0.05, s.H.x, s.H.z) * s.H.sxz, over = new THREE.Vector3(a * to.x, 0, a * to.y).applyAxisAngle(new THREE.Vector3(0, 1, 0), s.H.rotY);
+      const to = windUniforms.uWindDir.value, a = swayNow(s.sways[1], s.sways[0], s.sways[2], 0.05, s.H.x, s.H.z) * s.H.sxz, over = new THREE.Vector3(a * to.x, 0, a * to.y);   // (the wind's way, however the shrub is turned: V5.44)
       if (!R0) { R0 = point(s.twig, root).clone().sub(s.hinge).sub(over); T0 = point(s.twig, tip).clone().sub(feet(c, s)); }
       r.root = Math.max(r.root, point(s.twig, root).sub(s.hinge).sub(over).distanceTo(R0)); r.gap = Math.max(r.gap, T0.length(), point(s.twig, tip).sub(feet(c, s)).distanceTo(T0));
       lo = lo ? lo.min(o.position) : o.position.clone(); hi = hi ? hi.max(o.position) : o.position.clone(); r.sways = Math.max(r.sways, hi.distanceTo(lo)); r.folded = r.folded && o.userData._flying === false;

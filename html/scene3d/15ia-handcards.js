@@ -70,8 +70,13 @@
 // first variant: the variants differ by a stem or two, which a distance does
 // not show. Where they are a plant's sexes each has its own: `card: { each }`.
 //
-// What a card cannot do: sway, and turn smoothly. Close to, it would read as a
-// card, which is why the whole plant is what is drawn close to.
+// **And it goes with the wind** (V5.44, F367): each corner of a card is bent, where
+// it stands, as far as the plant's own stems and leaves are there (01b-surface.js
+// _windBends), so a plant one comes near to neither starts nor stops. Until then
+// every plant past five metres stood still.
+//
+// What a card cannot do: turn smoothly. Close to, it would read as a card, which
+// is why the whole plant is what is drawn close to.
 //
 // This chunk is listed before 15j-byhand.js because the chunks after that one
 // are each a plant's (tests/test_hand_models.py); it calls nothing of the
@@ -245,6 +250,10 @@ function _hdCardVertex() {
     vHdSun = mix( 1.0, vHdSun / ${f(L.reads)}, directionalLightShadows[ 0 ].shadowIntensity );
   }
 #endif
+  {                             // and the wind has it over, picture, sun and all, as far as the plant itself
+${_windBends('transformed', 'transformed').join('\n')}
+  transformed += windBy;
+  }
 #endif
   transformed *= 1.0 - aGone;`;
 }
@@ -266,7 +275,7 @@ float hdSunlit( vec3 at, vec3 sun ) {
 
 // The card's material: the picture each plant shows, drawn by its cover
 // (`soft`), or cut out by it. `shape` is _hdCardShape's.
-function _hdCardMaterial(pic, soft, shape, px, surf, fine) {
+function _hdCardMaterial(pic, soft, shape, px, surf, fine, wind) {
   const mat = new THREE.MeshLambertMaterial({ map: pic.map, alphaToCoverage: soft });
   const f = (v) => Number(v).toFixed(4), C = HAND_CARD, E = C.edge, c1 = C.rings[1].up * _HD_DEG;
   const box = new THREE.Vector3(shape.R, shape.top, shape.over), span = new THREE.Vector4(...shape.spans[0], ...shape.spans[1]);
@@ -277,7 +286,8 @@ function _hdCardMaterial(pic, soft, shape, px, surf, fine) {
     shader.uniforms.uHdLow = { value: low }; shader.uniforms.uHdBend = { value: bend }; shader.uniforms.uHdFaces = { value: pic.faces };
     shader.uniforms.uHdSheet = { value: sheet };
     shader.uniforms.uHdNow = HAND_CLOCK;
-    shader.vertexShader = `attribute float aGone;
+    windHands(shader, windGives(wind || HAND_WIND), true);                // 01b-surface.js
+    shader.vertexShader = `${WIND_PARS}attribute float aGone;
 attribute vec2 aCrowd;            // how much of the sky its neighbours keep off its foot, and off its top (15ib-handdepth.js)
 attribute vec3 aView;             // the picture it showed, the one it shows, and since when (seconds)
 uniform float uHdNow;
@@ -714,7 +724,7 @@ function handCardsFor(b, leafCol) {
     if (!pic) return null;
     handGeoSeen(whole);
     // Four bytes a texel, a third more for the smaller copies, a quarter of it all again for `faces`.
-    c = { geo: _hdCardGeometry(shape), mat: _hdCardMaterial(pic, soft, shape, px, b.surf, fine), pic: pic, px: px, key: key,
+    c = { geo: _hdCardGeometry(shape), mat: _hdCardMaterial(pic, soft, shape, px, b.surf, fine, b.model.wind), pic: pic, px: px, key: key,
           shape: shape, soft: soft, mb: _HD_GRID.cols * rows * px * px * 4 * (4 / 3) * 1.25 / 1e6 };
     _HAND_CARDS.set(key, c);
   }

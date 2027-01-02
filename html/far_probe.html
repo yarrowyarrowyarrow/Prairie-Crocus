@@ -158,9 +158,10 @@ function picture(name, pics, px) {
       const sc = await (await fetch(plant.scene)).json();
       w.permaSetQuality(2); w.permaSetScene(sc);
       await until(() => w.permaModelsReady(), 60000);
-      // A far picture stands still. A whole plant caught in mid sway is beside itself by as much as the wind had it
-      // over when the loop stopped, which is another amount each run: a tall one read as twice as far out. A scene
-      // brings its own wind (01b-surface.js applySceneWind), so it is held once the scene is in, never before (V4.67).
+      // A plant caught in mid sway is beside itself by as much as the wind had it over when the loop stopped, which is
+      // another amount each run: a tall one read as twice as far out. (Its far picture goes with it since V5.44, corner
+      // by corner.) A scene brings its own wind (01b-surface.js applySceneWind), so it is held once the scene is in,
+      // never before (V4.67).
       const wind = w.eval('windUniforms.uWindAmp'); wind.value = 0;
       got[plant.name] = Object.assign(compare(w, plant, job), { wind: wind.value });
       out.textContent = 'measured ' + Object.keys(got).length + ' of ' + job.plants.length;
