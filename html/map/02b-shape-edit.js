@@ -33,7 +33,7 @@
       shapeEditId = id;
       poly.setStyle({ stroke: true });                  // 05h-planted-areas.js
       map.getContainer().style.cursor = 'move';
-      dropPick();                                       // 05j-plants-first.js
+      clickedOn({ kind: 'shape', shapeId: id });        // 05l-clicked.js
       poly._shape.points.forEach(function(pt, idx) {
         var h = L.circleMarker([pt[0], pt[1]], {
           radius: 7, color: '#fff', fillColor: '#5d4037', fillOpacity: 1,
@@ -120,7 +120,7 @@
         label: sh.label, kind_words: sh.words, caster_kind: sh.casterKind,
         fill_color: sh.fillColor, stroke_color: sh.strokeColor,
         fill_opacity: sh.fillOpacity, dash_array: sh.dashArray, height_m: tall,
-        note: sh.note, details: sh.details
+        note: sh.note, details: sh.details, stays: sh.stays
       });
     }
 
@@ -206,4 +206,5 @@
         poly.setStyle({ stroke: areaLineShows(poly._shape, _selectionContains(
           { kind: 'shape', shapeId: poly._shape.id })) });
       map.getContainer().style.cursor = '';
+      tellWhatGoes();                                   // 05l-clicked.js
     }

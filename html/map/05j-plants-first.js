@@ -198,6 +198,7 @@ function dropPick() {
   _dragScopeMarkerId = null;
   _dragScopeIndex = 0;
   _clearScopeHighlight();                          // 03-plants.js; and the tree
+  tellWhatGoes();                                  // 05l-clicked.js
 }
 
 // ── A tree that is there already ──────────────────────────────────────────
@@ -212,6 +213,8 @@ function takeTree(e) {
   var was = _treeClick;
   _treeClick = null;
   if (!was || was.ev !== e.originalEvent) return;
+  if (!addsToPick(e))                              // 05l-clicked.js
+    clickedOn({ kind: 'structure', structureId: was.st.id, structId: was.st.structId });
   _treeInHand = was.st;
   existingLooks(was.st);
 }

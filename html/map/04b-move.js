@@ -187,10 +187,7 @@ function noteClicked(id, e) {
   if (currentMode !== 'none' && currentMode !== 'select') return;
   if (oe.shiftKey || oe.ctrlKey || oe.metaKey) {
     toggleSelection({ kind: 'note', id: id });
-  } else {
-    selectedItems = [{ kind: 'note', id: id }];
-    _refreshSelectionVisuals();
-  }
+  } else clickedOn({ kind: 'note', id: id }, true);          // 05l-clicked.js
 }
 
 function noteMarqueeHits(bounds, hits) {

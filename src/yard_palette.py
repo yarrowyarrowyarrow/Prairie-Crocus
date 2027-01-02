@@ -28,7 +28,7 @@ from PyQt6.QtWidgets import (
     QPushButton, QTreeWidgetItem, QVBoxLayout, QWidget,
 )
 
-from src import option_form
+from src import clicked_thing, option_form
 from src import yard_kinds as yk
 from src.list_photos import GROUND
 from src.yard_rows import YardTree, words_of
@@ -735,6 +735,9 @@ class YardPalette(QWidget):
                       "dug": yk.is_dug({"properties": dict(
                           props, element_type="custom_shape")}),
                       "details": yk.has_details({"properties": dict(
+                          props, element_type="custom_shape")}),
+                      # And whether Delete leaves it when clicked (V5.48).
+                      "stays": clicked_thing.stays({"properties": dict(
                           props, element_type="custom_shape")})})
         props.update(self.placing())
         pattern = self.pattern()

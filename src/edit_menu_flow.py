@@ -15,8 +15,10 @@ Each item is its toolbar or map twin, never a second way of doing it:
     call the pair ambiguous and fire neither (V3.02).
   * **Delete** runs what the Delete key runs on the map
     (``MapWidget.delete_selected``, one ``onSelectionDeleted``, one undo step)
-    and is offered while something is selected, which the page reports
-    (``onSelectionCount``; a redraw clears the selection, 05-features.js).
+    and is offered while that would take something: what is selected, or with
+    nothing selected the one thing that was clicked last (V5.48), which the page
+    reports (``onSelectionCount``; a redraw clears the selection,
+    05-features.js).
     It binds no key: Delete belongs to the map while the map has focus
     (V3.02), and pressed in a side panel's list or box it must not remove
     what is selected on the map.
@@ -44,7 +46,7 @@ def install(main) -> None:
 
     delete = QAction("&Delete", main)
     delete.setStatusTip(
-        "Remove what is selected on the map. The Delete key does the "
+        "Remove what you selected or last clicked. The Delete key does the "
         "same.")
     delete.setEnabled(False)
     delete.triggered.connect(lambda: main.map_widget.delete_selected())

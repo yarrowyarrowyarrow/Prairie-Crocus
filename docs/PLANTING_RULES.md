@@ -30,6 +30,9 @@ A plan is what these rules make of a yard: its ground, its beds and the plants t
 - **A community is offered when every plant in it is native here and its centre plant fits the ground. It is planted without the plants the plan leaves out, while its centre plant stays and no more than 33% of its plants go; past that it is not planted at all.**
   Refusing a community for any one plant cost the default plan both its flower borders, over three Blanketflowers, and put a berry hedge in their place. Planting one however much it lost gave a Peavine & Aster Thicket with no peavine in it. *Native since V2.85 (F154) and V3.12 (F220); the plants left out since V5.05 (F410). In `planting_rules.MAX_LEFT_OUT`, `plan_leaves_out.communities_for_site`, `plan_leaves_out.still_itself`.*
 
+- **A community 75% or more of whose plants are recorded for wet ground, and not for dry, is planted only at wet ground: its edge within 2 m of a pond, a rain garden or a swale somebody drew, or its middle within that of a spot where the fine heights say water stands or gathers. Where there is none, or no room there, it is left out, and the plan's other plants have its place.**
+  With plants known to spread and to poison pets left out, the first plan of a 200 m² yard held fifteen asters of a wet meadow where nothing was known to be wet (P9). *Since V5.48 (F422). In `planting_rules.WET_COMMUNITY`, `planting_rules.WET_REACH_M`, `wet_ground.ground_of`, `wet_ground.WetGround`.*
+
 ## How many
 
 - **A plan aims to cover a share of the ground it plants, once grown: 70% for Fill it now, 40% for Over two or three summers; at the advanced densities, sparse 25%, balanced 45%, full 70%.**

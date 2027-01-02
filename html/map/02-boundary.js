@@ -502,6 +502,7 @@
 
       // Bounding-box corner handles for uniform scale
       _refreshBboxHandles(id);
+      clickedOn({ kind: 'boundary', boundaryId: id });      // 05l-clicked.js
 
       // A drag on the interior translates the whole polygon: boundaryPressed,
       // from the map's mousedown (the polygon itself takes no events).

@@ -57,6 +57,7 @@ class Row(NamedTuple):
     bloom: tuple = ()            # for each month, the colours in flower
     fruit: frozenset = frozenset()
     animals: tuple = ()          # ((group, kinds), …)
+    note: str = ""               # in their place, where nothing is known of it
 
 
 def colour_of(plant: dict) -> str:
@@ -66,7 +67,7 @@ def colour_of(plant: dict) -> str:
 
 
 def row_of(name: str, count: str, tiles: Iterable[Tile], food: dict,
-           members: Iterable[tuple]) -> Row:
+           members: Iterable[tuple], note: str = "") -> Row:
     """A :class:`Row` from ``what_it_feeds``' answer ``food``. ``members`` is
     ``[(colour, months in flower)]``: one for a plant, each for a community."""
     bloom = [[] for _ in range(12)]
@@ -78,7 +79,7 @@ def row_of(name: str, count: str, tiles: Iterable[Tile], food: dict,
     return Row(name, count, tuple(tiles)[:4],
                tuple(tuple(c[:3]) for c in bloom),
                frozenset((food or {}).get("fruit") or ()),
-               tuple((g, counts[g]) for g in GROUPS if counts.get(g)))
+               tuple((g, counts[g]) for g in GROUPS if counts.get(g)), note)
 
 
 def order(rows: list, by: str) -> list:
@@ -182,6 +183,10 @@ class RowPainter(QStyledItemDelegate):
         side = Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter
         p.drawText(line, side, fitted(small, row.count, room))
         x = left + width_of(small, row.count) + 12
+        if row.note:
+            p.setPen(QColor(ps.BODY))
+            p.drawText(QRectF(x, 29, left + room - x, 18), side,
+                       fitted(small, row.note, left + room - x))
         for group, n in row.animals:
             said = str(n)
             wide = 19 + width_of(small, said)

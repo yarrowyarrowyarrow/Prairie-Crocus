@@ -21,6 +21,7 @@ from pathlib import Path
 from unittest import mock
 
 from src import planting_rules as rules
+from src import planting_rules_list as written
 from tests._support import parsed
 
 _ROOT = Path(__file__).resolve().parent.parent
@@ -52,7 +53,7 @@ class TestTheList(unittest.TestCase):
         """docs/PLANTING_RULES.md is exactly what the rules say now."""
         self.assertTrue(_DOC.exists(), "docs/PLANTING_RULES.md is missing")
         self.assertEqual(
-            _DOC.read_text(encoding="utf-8"), rules.markdown(),
+            _DOC.read_text(encoding="utf-8"), written.markdown(),
             "docs/PLANTING_RULES.md differs from src/planting_rules.py: run "
             "python -m src.planting_rules > docs/PLANTING_RULES.md")
 
@@ -62,35 +63,35 @@ class TestTheList(unittest.TestCase):
         for rule in rules.RULES:
             with self.subTest(rule=rule.key):
                 self.assertIn(rule.group, rules.GROUPS)
-                text = rules.say(rule)
+                text = written.say(rule)
                 self.assertNotIn("{", text)
                 self.assertNotIn("}", text)
                 self.assertTrue(rule.since and rule.why)
-                self.assertTrue(rules.names(rule),
+                self.assertTrue(written.names(rule),
                                 "a rule names where its numbers live")
         for group in rules.GROUPS:
             self.assertTrue(any(r.group == group for r in rules.RULES), group)
 
     def test_every_name_a_rule_reads_exists(self):
         for rule in rules.RULES:
-            for name in rules.names(rule):
+            for name in written.names(rule):
                 with self.subTest(rule=rule.key, name=name):
                     short = name.split(".", 1)[0]
                     self.assertIn(short, rules.MODULES)
-                    rules.resolve(name)          # raises if it is gone
+                    written.resolve(name)          # raises if it is gone
 
     def test_a_sentence_follows_its_number(self):
         """The words are read from the code, not copied from it."""
         meadow = next(r for r in rules.RULES if r.key == "meadow")
         self.assertIn(f"the {rules.MEADOW_POOL} best-ranked",
-                      rules.say(meadow))
+                      written.say(meadow))
         with mock.patch.object(rules, "MEADOW_POOL", 99):
-            self.assertIn("the 99 best-ranked", rules.say(meadow))
+            self.assertIn("the 99 best-ranked", written.say(meadow))
 
 
 class TestTheNumbers(unittest.TestCase):
     def test_every_number_here_is_named_by_a_rule(self):
-        named = {n for r in rules.RULES for n in rules.names(r)}
+        named = {n for r in rules.RULES for n in written.names(r)}
         loose = [k for k, v in vars(rules).items()
                  if k.isupper() and k not in ("MODULES", "GROUPS", "RULES")
                  and isinstance(v, (int, float, tuple, dict))

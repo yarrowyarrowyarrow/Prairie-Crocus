@@ -229,6 +229,18 @@ class TestTheFlyout(unittest.TestCase):
         self.assertLessEqual(g.width(), max(300, int(m.width() * 0.45)))
         self.assertEqual(g.height(), m.height() - 16)
 
+    def test_a_plant_with_no_page_opens_none(self):
+        """One the catalogue has lost is number 0 on the map and below nought
+        on a list (F430): a click on it laid an empty page over half the yard,
+        or left the last plant's there as if it were this one's."""
+        for first in (None, _saskatoon()):
+            for number in (0, -1):
+                with self.subTest(after=bool(first), number=number):
+                    if first:
+                        self.fly.show_plant(first)
+                    self.fly.show_plant({"id": number}, placed=3)
+                    self.assertFalse(self.fly.isVisible())
+
     def test_it_is_the_maps_sibling_not_its_child(self):
         """A child of the web view never reaches the accessibility tree."""
         self.assertIs(self.fly.parentWidget(), self.column)

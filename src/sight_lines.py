@@ -36,7 +36,7 @@ Qt-free; shapely, as ``bed_composition``.
 
 from __future__ import annotations
 
-from typing import Iterable, Optional
+from typing import Callable, Iterable, Optional
 
 #: How much taller a plant may be for each metre it stands from the edge: a
 #: border's tallest plant at two thirds of its width (the V3.89 plan's
@@ -152,6 +152,33 @@ def standing_ground(proj, features: Iterable[dict]) -> list:
 def views_for(proj, features: Iterable[dict]) -> Views:
     """The drawn viewpoints among ``features``, projected by ``proj``."""
     return Views(standing_ground(proj, features))
+
+
+def community_sight(composer, cid) -> Optional[Callable]:
+    """``(lat, lng) -> bool`` for a seat of community ``cid``: whether every
+    member, at its own offset, keeps the sight line of the drawn paths, patios,
+    decks and lawns (V3.89, F304). ``None`` when there is nothing to keep. A
+    community keeps its layout (F302 is open): only its seat is chosen."""
+    if composer is None or composer.views is None or cid is None:
+        return None
+    from src.db.plants import get_plant
+    from src.db.polycultures import get_polyculture_by_id
+    from src.projection import metres_per_deg
+    try:
+        members = [((get_plant(m.get("plant_id")) or {}),
+                    float(m.get("offset_x") or 0.0),
+                    float(m.get("offset_y") or 0.0))
+                   for m in (get_polyculture_by_id(cid) or {})
+                   .get("members") or []]
+    except Exception:  # noqa: BLE001 — a seat is never refused on an error
+        return None
+
+    def keeps(cell) -> bool:
+        m_lat, m_lng = metres_per_deg(cell[0])
+        return not any(composer.blocks_view(row, cell[0] + dy / m_lat,
+                                            cell[1] + dx / m_lng)
+                       for row, dx, dy in members)
+    return keeps
 
 
 def beside(noun: str) -> str:

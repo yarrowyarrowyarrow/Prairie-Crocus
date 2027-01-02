@@ -69,15 +69,14 @@ function lineAt(latlng) {
 function lineClicked(e) {
   var id = lineAt(e.latlng);
   if (_lineEditId && id !== _lineEditId) exitLineCorners();
-  if (!id) return false;
+  if (!id) return measureClicked(e);                    // 05l-clicked.js
   var oe = e.originalEvent || {};
   if (oe.shiftKey || oe.ctrlKey || oe.metaKey) {
     toggleSelection({ kind: 'line', id: id });
-  } else if (selectedItems.length === 1 && _selectionContains({ kind: 'line', id: id })) {
-    editLineCorners(id);              // picked already: its corners (V3.85)
   } else {
-    selectedItems = [{ kind: 'line', id: id }];
-    _refreshSelectionVisuals();
+    var had = selectedItems.length === 1 && _selectionContains({ kind: 'line', id: id });
+    clickedOn({ kind: 'line', id: id }, true);
+    if (had) editLineCorners(id);     // picked already: its corners (V3.85)
   }
   return true;
 }

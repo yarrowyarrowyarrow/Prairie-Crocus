@@ -73,6 +73,14 @@ is **See it in 3D** on the strip above the map after Plan My Yard has run.
 
 ## The map
 
+- [ ] **V5.48 or later: open the example yard → click a bed → press Delete → press Ctrl+Z → the same with a bench, with one plant, and with the house.**
+  - Should see: the bed shows its corners and goes at the key; the line at the bottom says "… removed. Ctrl+Z brings it back.", and Ctrl+Z does. The bench turns yellow and goes. The plant goes by itself, the rest of its drift stays. The house stays, and the line says why.
+  - Wrong if: the key does nothing after a click of your own hand, more than the one thing goes, or the house goes. A script did the clicking here, and it slips less than a hand.
+  - From: [V5.48](plans/V5.48-five-small-faults.md#delete-takes-away-what-was-clicked-f589) (F589)
+- [ ] **V5.48 or later, the installed app: File → New → put the pin in the middle of Calgary → outline a yard there → Plan my yard → then right panel → Placement → Plants → type the name of one of the plan's plants (*Design → Planted* lists them).**
+  - Should see: a plan as before, and each of its plants found by its name.
+  - Wrong if: the plan does not come, or the list says "No plants match" for a plant that stands in the yard. No session can run an installed copy; here the missing library was only hidden.
+  - From: [V5.48](plans/V5.48-five-small-faults.md#an-installed-copy-stops-asking-for-what-it-cannot-read-f424) (F424, F420)
 - [ ] **V5.13 or later: your own yard with a pin and an outline → click about on the map → then press Tab until the keyboard reaches it.**
   - Should see: the yard's area reading beside the pin and never under it; no frame round the map after a click; a pale frame round it once the keyboard gets there.
   - Wrong if: a frame stays after you clicked with the mouse, or none comes with the keyboard. Windows and macOS hand the keyboard to the map in their own ways, and it was seen on Linux only.

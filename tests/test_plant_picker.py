@@ -219,6 +219,143 @@ class TestThePicker(unittest.TestCase):
 
 
 @unittest.skipUnless(_HAVE_QT, "PyQt6 not installed in this env")
+class TestAYardOutsideTheRegion(unittest.TestCase):
+    """A plan outside the region draws on everything native to the province,
+    and the list holds the region's own. Eight kinds of a Calgary plan's
+    thirty-two could not be found here, to place more of or to read about,
+    and *Show in Plant Library* on the Planted page led to "No plants match"
+    (F420, V5.48). A name finds what stands in the design; the list, its order
+    and its count stay as they were."""
+
+    EDMONTON, CALGARY = (53.5461, -113.4938), (51.0447, -114.0719)
+
+    @classmethod
+    def setUpClass(cls):
+        cls._app = _app()
+        _plants.init_db()
+        from src.native_here import native_in
+        from src.plant_filters import catalogue_scope, criteria_to_kwargs
+        cls.listed = {p["id"] for p in _plants.search_plants(
+            **criteria_to_kwargs(catalogue_scope(), "AB"))}
+        # Native to the province, not on the region's list, and the one of
+        # them whose name is part of another's that is.
+        cls.others = [p for p in _plants.get_all_plants()
+                      if native_in(p, "AB") and p["id"] not in cls.listed]
+        by = {p["common_name"]: p for p in cls.others}
+        cls.aster, cls.grass = by["Alpine Aster"], by["Porcupine Grass"]
+
+    def setUp(self):
+        from src.plant_filters import catalogue_scope
+        from src.plant_picker import PlantPicker
+        self.holder = QWidget()
+        self.addCleanup(self.holder.deleteLater)
+        self.picker = PlantPicker(self.holder, scope=catalogue_scope())
+        self.picker.refresh()
+
+    def yard(self, pin, *plants):
+        self.picker.set_site(pin)
+        self.picker.model.set_placed_counts({p["id"]: 3 for p in plants})
+
+    def typed(self, text):
+        self.picker.search_box.setText(text)
+        self.picker.refresh()
+        return [p["common_name"] for p in self.picker.rows()]
+
+    def test_its_name_finds_it(self):
+        self.yard(self.CALGARY, self.aster)
+        self.assertEqual(self.typed("alpine aster"), ["Alpine Aster"])
+        # Not "1 of 233 plants": it is not one of them.
+        self.assertEqual(self.picker.count_label.text(), "1 plant")
+        self.assertTrue(self.picker.why_empty.isHidden())
+
+    def test_beside_what_the_list_finds_by_that_name(self):
+        self.yard(self.CALGARY)
+        without = self.typed("porcupine grass")
+        self.assertEqual(without, ["Western Porcupine Grass"])
+        self.assertIn(" of ", self.picker.count_label.text())
+        self.yard(self.CALGARY, self.grass)
+        self.assertEqual(sorted(self.typed("porcupine grass")),
+                         ["Porcupine Grass", "Western Porcupine Grass"])
+        self.assertEqual(self.picker.count_label.text(), "2 plants")
+        # One that is on the list and in the design too is there once.
+        on_the_list = next(p for p in _plants.get_all_plants()
+                           if p["common_name"] == "Western Porcupine Grass")
+        self.yard(self.CALGARY, self.grass, on_the_list)
+        self.assertEqual(sorted(self.typed("porcupine grass")),
+                         ["Porcupine Grass", "Western Porcupine Grass"])
+
+    def test_one_that_is_not_in_the_design_is_still_left_out(self):
+        self.yard(self.CALGARY, self.grass)
+        self.assertEqual(self.typed("alpine aster"), [])
+        self.assertEqual(self.picker.count_label.text(), "No plants match")
+        self.assertTrue(self.picker.why_empty.label.text().startswith(
+            "Alpine Aster is not on the list"))
+
+    def test_the_list_itself_is_as_it_was(self):
+        """Its plants, their order and the number of them."""
+        self.picker.set_site(self.CALGARY)
+        before = self.typed("")
+        said = self.picker.count_label.text()
+        self.yard(self.CALGARY, *self.others)
+        self.assertEqual(self.typed(""), before)
+        self.assertEqual(self.picker.count_label.text(), said)
+        self.assertEqual(len(before), len(self.listed))
+
+    def test_a_filter_that_is_on_still_counts(self):
+        self.yard(self.CALGARY, self.aster)
+        self.picker.set_facet("type", ["tree"])
+        self.assertEqual(self.typed("alpine aster"), [])
+
+    def test_nothing_changes_in_the_region_or_with_no_pin(self):
+        for pin in (self.EDMONTON, None):
+            with self.subTest(pin=pin):
+                self.yard(pin, *self.others)
+                self.assertEqual(self.typed("alpine aster"), [])
+                self.assertEqual(self.picker.count_label.text(),
+                                 "No plants match")
+                self.assertEqual(self.typed("porcupine grass"),
+                                 ["Western Porcupine Grass"])
+                self.assertEqual(self.picker.count_label.text(),
+                                 f"1 of {len(self.listed)} plants")
+
+    def test_every_kind_of_a_plan_there(self):
+        from src.llm_design import generate_design_offline
+        from src.projection import Projector
+        lot = Projector(*self.CALGARY)
+        plan = generate_design_offline(
+            site_config=dict(zip(("latitude", "longitude"), self.CALGARY)),
+            boundary=[list(lot.to_latlng(e, n))
+                      for e, n in ((0, 0), (15, 0), (15, 10), (0, 10))],
+            goals=["local_native", "pollinator"], cover=0.70, setting="back")
+        kinds = {f["properties"]["plant_id"]: f["properties"]["common_name"]
+                 for f in plan.as_dict()["features"]
+                 if f["properties"].get("element_type") == "plant"}
+        self.assertTrue(set(kinds) - self.listed, "all of them on the list")
+        self.yard(self.CALGARY, *({"id": i} for i in kinds))
+        self.assertEqual([n for n in kinds.values() if n not in self.typed(n)],
+                         [])
+
+    def test_a_plan_made_while_the_name_is_typed(self):
+        """The panel tells the list that the design has changed, and it looks
+        again by itself."""
+        from src.plant_panel import PlantPanel
+        panel = PlantPanel()
+        self.addCleanup(panel.deleteLater)
+        panel.set_site_source(lambda: self.CALGARY)
+        panel.picker.search_box.setText("alpine aster")
+        panel.picker.refresh()
+        self.assertEqual(panel.picker.rows(), [])
+        panel.load_placed([{"plant_id": self.aster["id"]}])
+        self.assertTrue(panel.picker._search_timer.isActive())
+        panel.picker._search_timer.timeout.emit()
+        self.assertEqual([p["common_name"] for p in panel.picker.rows()],
+                         ["Alpine Aster"])
+        panel.clear_placed()
+        panel.picker._search_timer.timeout.emit()
+        self.assertEqual(panel.picker.rows(), [])
+
+
+@unittest.skipUnless(_HAVE_QT, "PyQt6 not installed in this env")
 class TestFiltersPeopleCanRead(unittest.TestCase):
     """F194, V3.01: a chosen filter keeps its name and says how it combines,
     each one can be removed alone, and an empty list says what emptied it."""

@@ -28,8 +28,8 @@ Why one-domain-at-a-time:
 
 from __future__ import annotations
 
-from src import (address_flow, ground_picture, naming_flow, outline_check, shade_words,
-                 site_data_flow, slope_page, status_line)
+from src import (address_flow, clicked_thing, ground_picture, naming_flow, outline_check,
+                 shade_words, site_data_flow, slope_page, status_line)
 from src.climate import get_zone
 from src.controllers.undo_support import undoable
 from src.project_store import store_for
@@ -190,6 +190,9 @@ class MapEventRouter:
             return
         if not isinstance(gone, dict):
             return
+        if gone.get("stays"):            # Delete, on what marks what is there
+            return clicked_thing.say_it_stays(self._main, gone["stays"])
+        before = list(self._main._project["features"])
         if gone.get("plants"):
             self._on_plants_removed_batch(_json.dumps(gone["plants"]))
         for bid in gone.get("boundaries") or []:
@@ -206,6 +209,8 @@ class MapEventRouter:
             self._on_annotation_removed(ann_id)
         if gone.get("sunpath"):
             self._on_sun_path_removed()
+        if gone.get("clicked"):          # the one thing clicked last (V5.48)
+            clicked_thing.say_it_went(self._main, before)
 
     @undoable("remove outline")
     def _on_boundary_removed(self, bid: str):

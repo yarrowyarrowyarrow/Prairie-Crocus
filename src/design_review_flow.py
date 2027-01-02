@@ -39,8 +39,21 @@ def _bounds(records) -> Optional[tuple]:
 
 
 def _species_records(main, plant_id: int) -> list:
-    return [r for r in (main._placed_plants or [])
-            if r.get("plant_id") == plant_id]
+    """The design's plants of the kind a row stands for. One the catalogue has
+    lost goes by a number below nought (``design_plants.told_apart``)."""
+    from src.design_plants import kind_of
+    return kind_of(main._placed_plants, plant_id)
+
+
+def _pick(main, plant_id: int) -> None:
+    """Pick one kind on the map, where every plant the catalogue has lost is
+    number 0: one of those kinds by its name (V5.48, F430). *Remove all* on
+    three Black-eyed Susans had taken two tufts of Sheep Fescue too."""
+    if plant_id < 0:
+        names = {r["common_name"] for r in _species_records(main, plant_id)}
+        main.map_widget.select_plants_by_species(0, sorted(names))
+    else:
+        main.map_widget.select_plants_by_species(plant_id)
 
 
 def focus_species(main, plant_id: int) -> None:
@@ -48,7 +61,7 @@ def focus_species(main, plant_id: int) -> None:
     recs = _species_records(main, plant_id)
     if not recs:
         return
-    main.map_widget.select_plants_by_species(plant_id)
+    _pick(main, plant_id)
     b = _bounds(recs)
     if b:
         main.map_widget.fit_bounds(*b)
@@ -76,7 +89,7 @@ def open_plant(main, plant_id: int) -> None:
 
 def select_species(main, plant_id: int) -> None:
     """Context-menu 'Select on map' — selection only, no zoom."""
-    main.map_widget.select_plants_by_species(plant_id)
+    _pick(main, plant_id)
 
 
 def remove_species(main, plant_id: int) -> None:
@@ -84,21 +97,22 @@ def remove_species(main, plant_id: int) -> None:
     the map's normal selection→delete pipeline so the store and undo stack
     see exactly the same events as a manual marquee + Delete."""
     from PyQt6.QtWidgets import QMessageBox
+    from src.pictures import plain           # a name from a file is words (V4.32)
     recs = _species_records(main, plant_id)
     if not recs:
         return
     name = recs[0].get("common_name") or f"plant #{plant_id}"
     n = len(recs)
     resp = QMessageBox.question(
-        main, "Remove plants",
-        f"Remove all {n} {name} plants from the design? (Undo puts them back.)"
-        if n > 1 else
-        f"Remove the {name} from the design? (Undo puts it back.)",
+        main, "Remove plants", plain(
+            f"Remove all {n} {name} plants from the design? (Undo puts them back.)"
+            if n > 1 else
+            f"Remove the {name} from the design? (Undo puts it back.)"),
         QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
         QMessageBox.StandardButton.No)
     if resp != QMessageBox.StandardButton.Yes:
         return
-    main.map_widget.select_plants_by_species(plant_id)
+    _pick(main, plant_id)
     main.map_widget.delete_selected()
 
 

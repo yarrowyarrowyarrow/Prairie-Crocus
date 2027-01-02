@@ -78,6 +78,7 @@
         if (e.originalEvent && (e.originalEvent.shiftKey || e.originalEvent.ctrlKey || e.originalEvent.metaKey)) {
           toggleSelection(circle._pd);
         } else {
+          clickedOn({ kind: 'plant', markerId: markerId });     // 05l-clicked.js
           _cycleDragScope(circle._pd);
           if (bridge) bridge.onPlantMarkerClick(markerId, plantId, lat, lng);
         }

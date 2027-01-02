@@ -37,7 +37,8 @@ a plan cannot be made by other rules. Whether it should be waits on the
 owner's own rules for planting (F380). Nothing here is shown in the app.
 
 The list for a reader is ``docs/PLANTING_RULES.md``, made by
-``python -m src.planting_rules > docs/PLANTING_RULES.md``.
+``python -m src.planting_rules > docs/PLANTING_RULES.md``; what reads the rules
+and writes them out is ``planting_rules_list.py``.
 ``tests/test_planting_rules.py`` holds it equal to ``RULES``, holds every name
 a rule reads to the code, and fails on a number here that no rule names, or a
 number bound at the top of ``llm_design`` or ``placement_score``.
@@ -49,8 +50,6 @@ out. Qt-free.
 
 from __future__ import annotations
 
-import importlib
-import string
 from dataclasses import dataclass
 
 
@@ -96,6 +95,12 @@ MANY_RARE = 1 / 3
 #: The most of a community's plants a plan may leave out and still plant it
 #: (V5.05, F410).
 MAX_LEFT_OUT = 1 / 3
+#: How many of a community's plants, recorded for wet ground and not for dry,
+#: make it one that wants wet ground, and how far from it, metres, it may stand
+#: (V5.48, F422). The seeded ones part there: a marsh's, a wet meadow's, a
+#: bog's and a rain garden's have 83% or more, the next 70%.
+WET_COMMUNITY = 3 / 4
+WET_REACH_M = 2.0
 #: The plantable capacity, in anchor cells, at which one community is placed
 #: twice and a mix of them gets a pocket more, and two more at the second
 #: (about four of the 6 m anchor cells to a pocket); and the most pockets one
@@ -303,6 +308,7 @@ MODULES = {
     "design_critic": "src.design_critic",
     "plant_priority": "src.plant_priority",
     "site_fit": "src.site_fit",
+    "wet_ground": "src.wet_ground",
 }
 
 #: The groups, in the order the list gives them.
@@ -417,6 +423,19 @@ RULES: tuple = (
          "Peavine & Aster Thicket with no peavine in it.",
          also=("plan_leaves_out.communities_for_site",
                "plan_leaves_out.still_itself")),
+    Rule("communities_wet", "What is offered",
+         "A community {rules.WET_COMMUNITY:.0%} or more of whose plants are "
+         "recorded for wet ground, and not for dry, is planted only at wet "
+         "ground: its edge within {rules.WET_REACH_M:g} m of a pond, a rain "
+         "garden or a swale somebody drew, or its middle within that of a "
+         "spot where the fine heights say water stands or gathers. Where "
+         "there is none, or no room there, it is left out, and the plan's "
+         "other plants have its place.",
+         "Since V5.48 (F422)",
+         "With plants known to spread and to poison pets left out, the first "
+         "plan of a 200 m² yard held fifteen asters of a wet meadow where "
+         "nothing was known to be wet (P9).",
+         also=("wet_ground.ground_of", "wet_ground.WetGround")),
     # ── How many ──
     Rule("cover", "How many",
          "A plan aims to cover a share of the ground it plants, once grown: "
@@ -920,78 +939,8 @@ RULES: tuple = (
 )
 
 
-# ── Reading and writing the rules out ──────────────────────────────────────
-
-def _module(short: str):
-    return importlib.import_module(MODULES[short])
-
-
-def fields(rule: Rule) -> list:
-    """The names a rule's sentence reads, ``module.NAME``, an index dropped:
-    ``rules.DRIFT_MAX[tree]`` is ``rules.DRIFT_MAX``."""
-    out = []
-    for _, field, _, _ in string.Formatter().parse(rule.says):
-        if field:
-            out.append(field.split("[")[0])
-    return out
-
-
-def names(rule: Rule) -> list:
-    """Every ``module.NAME`` a rule rests on, its sentence's and ``also``'s,
-    each once, in order."""
-    seen: list = []
-    for n in fields(rule) + list(rule.also):
-        if n not in seen:
-            seen.append(n)
-    return seen
-
-
-def resolve(name: str):
-    """The live object ``module.NAME`` names."""
-    short, attr = name.split(".", 1)
-    return getattr(_module(short), attr)
-
-
-def say(rule: Rule) -> str:
-    """The rule's sentence with its numbers as the code has them now."""
-    shorts = {n.split(".")[0] for n in fields(rule)}
-    mods = {short: _module(short) for short in shorts}
-    return string.Formatter().vformat(rule.says, (), mods)
-
-
-def _code(name: str) -> str:
-    short, attr = name.split(".", 1)
-    return f"`{MODULES[short].split('.')[-1]}.{attr}`"
-
-
-def markdown() -> str:
-    """``docs/PLANTING_RULES.md``: every rule by group, with its reason,
-    when it was set and where its numbers live."""
-    out = [
-        "# The rules Plan My Yard plans by",
-        "",
-        "*Made from `src/planting_rules.py` (F23, V4.42) by "
-        "`python -m src.planting_rules > docs/PLANTING_RULES.md`: change a "
-        "rule there, never here. `tests/test_planting_rules.py` fails when "
-        "this file and the code differ.*",
-        "",
-        "A plan is what these rules make of a yard: its ground, its beds and "
-        "the plants that fit it (principle 1, *encode generative rules, not "
-        "fixed layouts*). Every number below is read from the code that "
-        "plans. Each is a judgement with its reason, not a measurement, and "
-        "each is the owner's to change. A plan cannot yet be made by other "
-        "rules than these (F380).",
-        "",
-    ]
-    for group in GROUPS:
-        out += [f"## {group}", ""]
-        for rule in (r for r in RULES if r.group == group):
-            where = ", ".join(_code(n) for n in names(rule))
-            out += [f"- **{say(rule)}**",
-                    f"  {rule.why} *{rule.since}. In {where}.*", ""]
-    return "\n".join(out).rstrip() + "\n"
-
-
 if __name__ == "__main__":
     import sys
+
+    from src.planting_rules_list import markdown
     sys.stdout.write(markdown())

@@ -222,6 +222,7 @@ class PlantPanel(QWidget):
         self.picker = PlantPicker(self, draggable=True,
                                   scope=catalogue_scope())
         self.picker.results_changed.connect(self._on_results)
+        self.placed_counts_changed.connect(self.picker.design_changed)
         self.color_changed.connect(self.picker.model.recolour)
         self._results_list = self.picker.view
         self._results_model = self.picker.model

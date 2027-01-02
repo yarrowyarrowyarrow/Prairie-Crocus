@@ -738,9 +738,7 @@ class MainWindow(QMainWindow):
         # On-This-Design tab's Plants sub-tab.
         self.plant_panel.placed_counts_changed.connect(
             lambda: self.on_this_design.set_plants_counts(
-                self.plant_panel._placed_counts
-            )
-        )
+                self.plant_panel._placed_counts, self._placed_plants))
 
         # Placement › Yard → map (V3.72): an object, an area or a line, to the
         # handlers the Structures tab and Draw › Shape used before it.
@@ -1935,7 +1933,8 @@ class MainWindow(QMainWindow):
         # new-project paths where placed_counts_changed didn't fire
         # one-for-one). The Report card these also fed went in V3.55 (F270).
         try:
-            self.on_this_design.set_plants_counts(self.plant_panel._placed_counts)
+            self.on_this_design.set_plants_counts(
+                self.plant_panel._placed_counts, self._placed_plants)
             self.on_this_design.set_design_data(enriched)
             # Lawn-to-habitat conversion tally (N2): the Habitat tab's
             # lawn-equivalent counterfactual (F10) and the phased conversion

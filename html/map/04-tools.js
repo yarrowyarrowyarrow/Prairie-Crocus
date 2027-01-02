@@ -332,7 +332,7 @@
           if (oe && (oe.shiftKey || oe.ctrlKey || oe.metaKey)) {
             L.DomEvent.stop(ev);
             toggleSelection({ kind: 'measure', measureId: id });
-          }
+          } else thingClicked({ kind: 'measure', measureId: id }, ev);   // 05l
         });
       });
       if (measureVisible) group.addTo(map);

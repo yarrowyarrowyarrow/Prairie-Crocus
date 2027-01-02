@@ -149,12 +149,15 @@
     // Select every placed marker of one species (V2.13). Driven from Python
     // by the On This Design list (click a species row → its plants light up);
     // replaces the current selection so Delete/group-move then operate on
-    // exactly that species through the normal pipeline.
-    function selectPlantsBySpecies(plantId) {
+    // exactly that species through the normal pipeline. `names`: of those, only
+    // the ones called so, for every plant the catalogue has lost is number 0.
+    function selectPlantsBySpecies(plantId, names) {
+      forgetClick();                                         // 05l-clicked.js
       selectedItems = [];
       Object.keys(plantMarkers).forEach(function(mid) {
         var c = plantMarkers[mid];
-        if (c && c._pd && c._pd.plantId === plantId) {
+        if (c && c._pd && c._pd.plantId === plantId &&
+            (!names || names.indexOf(c._pd.commonName) >= 0)) {
           selectedItems.push(c._pd);
         }
       });
@@ -193,6 +196,9 @@
             // (A bench's back and a cabana's walls keep their own: 05b-yard.js.)
             if (lyr.setStyle) lyr.setStyle({ weight: lyr._own || (sel ? 4 : 2) });
           });
+          // And yellow, as all that is picked is: a click picks one (V5.48).
+          var st = g._pdObject;
+          if (st) st.layer.setStyle({ color: sel ? '#fdd835' : st.ink });
         }
       });
       // Shapes (OSM buildings, shade footprints, custom shapes) — yellow
@@ -222,8 +228,8 @@
     // Tiny floating badge in the top-right corner showing N selected items
     // and a "Delete" affordance — keeps the UI obvious for first-time users.
     function _updateSelectionBadge() {
-      // Edit › Delete is offered while something is selected (V3.19, QF-15).
-      if (bridge && bridge.onSelectionCount) bridge.onSelectionCount(selectedItems.length);
+      // Edit › Delete is offered while something would go (V3.19, QF-15).
+      pickedChanged();                                       // 05l-clicked.js
       var el = document.getElementById('_pd_sel_badge');
       if (selectedItems.length === 0) {
         if (el && el.parentNode) el.parentNode.removeChild(el);
@@ -440,11 +446,16 @@
     // each kind was its own bridge call and so its own undo step, and five
     // plants and two boundaries took three presses of Ctrl+Z to bring back.
     // Python hands each kind to the handler its own removal always used.
+    // With nothing picked it is the one thing that was clicked last, if the map
+    // still shows it (V5.48, F589: 05l-clicked.js).
     function deleteSelected() {
-      var snapshot = selectedItems.slice();
+      var clicked = onlyClicked();
+      var snapshot = clicked ? clickedToGo() : selectedItems.slice();
+      if (clicked && !snapshot.length) return;
       selectedItems = [];
       var gone = { plants: [], boundaries: [], structures: [], shapes: [],
                    measurements: [], sunpath: false };
+      if (clicked) gone.clicked = true;              // and the app says what went
       for (var i = 0; i < snapshot.length; i++) {
         var item = snapshot[i];
         if (item.kind === 'plant') {
@@ -459,9 +470,10 @@
           _removeBoundaryEntry(item.boundaryId);
           gone.boundaries.push(item.boundaryId);
         } else if (item.kind === 'structure') {
-          var sg2 = structureMarkers[item.structureId];
+          // Where it stands now: it may have been dragged since it was picked.
+          var sg2 = structureMarkers[item.structureId], at = (sg2 && sg2._pdStruct) || item;
           if (sg2) { map.removeLayer(sg2); delete structureMarkers[item.structureId]; }
-          gone.structures.push([item.structureId, item.structId, item.lat, item.lng]);
+          gone.structures.push([item.structureId, item.structId, at.lat, at.lng]);
         } else if (item.kind === 'shape') {
           if (shapeEditId === item.shapeId) exitShapeEditMode();
           var shg = shapeLayers[item.shapeId];
@@ -477,6 +489,7 @@
       if (snapshot.length && bridge && bridge.onSelectionDeleted) {
         bridge.onSelectionDeleted(JSON.stringify(gone));
       }
+      if (clicked) dropPick();                     // a drift lit with its plant
       _refreshSelectionVisuals();
     }
 
@@ -667,14 +680,7 @@
         // Nor the click that finished what was drawn (V5.13): closing a bed
         // opened the yard's outline under it, and the next drag moved that.
         if (currentMode !== 'none' || (_toolClick && _toolClick === e.originalEvent)) return;
-        dropPick();                                           // 05j-plants-first.js
-        takeTree(e);                                          // (and so is this)
-        if (boundaryClicked(e)) return;
-        if (shapeEditId !== null) {
-          exitShapeEditMode();
-        } else if (boundaryEditId !== null) {
-          exitBoundaryEditMode();
-        }
+        idleClick(e);                                         // 05l-clicked.js
       });
 
       // Zoom-dependent label visibility

@@ -11,7 +11,9 @@ A routing test confirms generate_terrain prefers HRDEM and falls back to Coperni
 import os
 import sys
 import tempfile
+import types
 import unittest
+from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -115,6 +117,80 @@ class TestFetchGridSeams(unittest.TestCase):
             _REGINA, 20.0, sampler=lambda pts: [505.0] * len(pts))
         self.assertIsNotNone(g)
         self.assertIn("HRDEM", g["source"])
+
+
+class TestNothingIsAskedThatCannotBeRead(unittest.TestCase):
+    """The installers leave rasterio and pyproj out. Until V5.48 an installed
+    copy sent the yard's box to the catalogue all the same, twice, and only then
+    found that it could not read what it was told of (F424)."""
+
+    BBOX = {"south": 50.4451, "north": 50.4454, "west": -104.6192,
+            "east": -104.6184}
+    LOT = [(50.4451, -104.6192), (50.4451, -104.6184), (50.4454, -104.6184),
+           (50.4454, -104.6192)]
+
+    def setUp(self):
+        self.asked = []
+
+        def answer(url, **_kw):
+            self.asked.append(url)
+            return _stac_with_assets()
+        for p in (mock.patch.object(hrdem, "_http_get_json", answer),
+                  mock.patch.object(
+                      _terrain_store, "_db_path",
+                      lambda: os.path.join(self.dir, "terrain.db")),
+                  mock.patch("src.terrain.fetch_openmeteo_grid",
+                             return_value=None)):
+            p.start()
+            self.addCleanup(p.stop)
+        self.dir = tempfile.mkdtemp(prefix="hrdem_asked_")
+
+    def library(self, **there):
+        """``rasterio`` and ``pyproj`` as they are in this copy: a module, or
+        ``None``, which ``import`` takes as not installed."""
+        return mock.patch.dict(sys.modules, {
+            name: types.ModuleType(name) if there.get(name) else None
+            for name in ("rasterio", "pyproj")})
+
+    def test_a_plan_the_3d_and_the_slope_page(self):
+        from src import site_heights, terrain, zoning
+        site = {"latitude": 50.44525, "longitude": -104.6188}
+        for said, ask in (
+                ("a plan", lambda: zoning.plan_elevation_grid(self.LOT, site)),
+                ("the 3D", lambda: zoning.scene_elevation_grid(self.LOT, site)),
+                ("a downspout", lambda: site_heights.fine_grid(self.BBOX)),
+                ("the Slope page", lambda: terrain.generate_terrain(
+                    self.BBOX, {"want_contours": True}))):
+            with self.subTest(said), self.library():
+                ask()
+                self.assertEqual(self.asked, [])
+
+    def test_one_of_the_two_is_not_enough(self):
+        for name in ("rasterio", "pyproj"):
+            with self.subTest(name), self.library(**{name: True}):
+                self.assertIsNone(hrdem.fetch_hrdem_grid(self.BBOX, 20.0))
+                self.assertEqual(self.asked, [])
+
+    def test_a_copy_that_can_read_it_still_asks(self):
+        with self.library(rasterio=True, pyproj=True):
+            hrdem.fetch_hrdem_grid(self.BBOX, 20.0)
+        self.assertEqual(len(self.asked), 2)
+        for url in self.asked:
+            self.assertIn("datacube.services.geo.ca", url)
+
+    def test_heights_already_here_are_read_without_it(self):
+        with self.library():
+            first = hrdem.fetch_hrdem_grid(
+                self.BBOX, 20.0, sampler=lambda pts: [577.0] * len(pts))
+            again = hrdem.fetch_hrdem_grid(self.BBOX, 20.0)
+        self.assertEqual(again["grid"], first["grid"])
+
+    def test_the_check_by_hand(self):
+        with self.library():
+            out = hrdem.diagnose(self.BBOX)
+        self.assertEqual(self.asked, [])
+        self.assertFalse(out["rasterio"])
+        self.assertIn("not installed", out["error"])
 
 
 @unittest.skipUnless(_HAVE_RASTERIO, "rasterio not installed")

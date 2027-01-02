@@ -488,10 +488,11 @@ class PlantPicker(QWidget):
         self._criteria["query"] = self.search_box.text()
         try:
             rows = self._search(self._criteria)
+            own = self._in_the_design(rows)
         except Exception as exc:                                # noqa: BLE001
             self.count_label.setText(f"Search failed: {exc}")
             return
-        self._rows = self._ordered(rows)
+        self._rows = self._ordered(rows + own)
         self.model.set_plants(self._rows)
         n = len(self._rows)
         restricted = bool(pf.filters_on(self._criteria))
@@ -501,12 +502,36 @@ class PlantPicker(QWidget):
         self._sync_soil_toggle()
         if not n:
             self.count_label.setText("No plants match")
-        elif restricted and self._catalogue_size():
+        elif restricted and not own and self._catalogue_size():
             self.count_label.setText(f"{n} of {self._catalogue} plants")
         else:
             self.count_label.setText(f"{n} plant{'s' if n != 1 else ''}")
         self._show_why_empty(restricted and not n)
         self.results_changed.emit()
+
+    def _asks_the_design(self) -> bool:
+        """Whether a name is looked for among the design's own plants as well:
+        when the list is a region's and the yard's pin is outside it."""
+        return bool(self._scope and self._site and not self.place()
+                    and (self._criteria.get("query") or "").strip())
+
+    def _in_the_design(self, rows: list) -> list:
+        """The design's own plants that the search finds and the region's list
+        leaves out (F420, V5.48). A plan outside the region draws on everything
+        native to the province, and eight kinds of thirty could not be found
+        here to place more of. Only by name: the list, its order and its count
+        stay the region's, and inside the region nothing is asked."""
+        if not self._asks_the_design():
+            return []
+        have = {r.get("id") for r in rows}
+        return [r for r in self._search(self._criteria, scope={})
+                if r.get("id") not in have
+                and self.model.placed_count(r.get("id"))]
+
+    def design_changed(self):
+        """Other plants stand in the design than when the name was typed."""
+        if self._asks_the_design():
+            self._search_timer.start()
 
     def _catalogue_size(self) -> Optional[int]:
         """How many plants nothing restricts, for "319 of 424". Counted once;

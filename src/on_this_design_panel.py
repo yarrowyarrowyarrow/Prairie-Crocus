@@ -20,9 +20,16 @@ Plants › On This Design, "the best page in the app, three levels deep, under a
 tab named for browsing plants" (the V3.05 surface audit).
 
 App.py owns the instance and drives both inputs:
-``set_plants_counts(plant_panel._placed_counts)`` whenever the Plants
-tab signals ``placed_counts_changed``; ``set_design_data(enriched)``
+``set_plants_counts(plant_panel._placed_counts, the design's plants)`` whenever
+the Plants tab signals ``placed_counts_changed``; ``set_design_data(enriched)``
 inside ``_sync_planning_panel`` for Communities.
+
+**A plant the catalogue has lost** keeps its name in the design and is number 0
+(``src/design_plants.py``), so counting by number made one row of all of them,
+"Plant #0 ×5" (V5.48, F430). Each kind has its own row and its name, said to be
+*not in the catalogue*; its number there is below nought, as
+``design_plants.told_apart`` gives it to the shopping list and the drawings. It
+is offered what can be done with it: no library page, and no substitute.
 """
 
 from __future__ import annotations
@@ -36,7 +43,9 @@ from PyQt6.QtWidgets import (
 
 from src import planted_rows as rows_of
 from src.design_cards import text
+from src.design_plants import told_apart
 from src.photo_tiles import PhotoCredits, credit, plant_rows, plant_tile
+from src.pictures import plain
 from src.plant_list_view import _RESULTS_LIST_STYLE
 
 #: The rows draw their own padding (``planted_rows``).
@@ -62,11 +71,6 @@ class OnThisDesignPanel(QWidget):
     - **Species**: a row for each kind and how many there are;
     - **Communities**: a row for each and how many times it is on the map.
 
-    App.py owns the instance and drives both inputs:
-    ``set_plants_counts(plant_panel._placed_counts)`` whenever the Plants
-    tab signals ``placed_counts_changed``; ``set_design_data(enriched)``
-    inside ``_sync_planning_panel`` for Communities.
-
     V2.13: the lists are an instrument, not a readout — clicking a species
     or community row locates it on the map, and the species context menu
     selects / removes / opens it in the Plant Library. The panel only emits;
@@ -90,6 +94,7 @@ class OnThisDesignPanel(QWidget):
         self._group_food: dict = {}
         self._row_of: dict = {}          # plant id -> its catalogue row
         self._counts: dict = {}
+        self._lost: dict = {}            # a lost kind's number -> its name
 
         root = QVBoxLayout(self)
         root.setContentsMargins(0, 0, 0, 0)
@@ -221,8 +226,19 @@ class OnThisDesignPanel(QWidget):
         if need:
             self._row_of.update(plant_rows(need))
 
-    def set_plants_counts(self, counts: dict):
-        self._counts = {int(pid): n for pid, n in (counts or {}).items()}
+    def set_plants_counts(self, counts: dict, placed=()):
+        """How many there are of each plant, by its number. ``placed``, the
+        design's plants, tells the kinds the catalogue has lost apart: every
+        one of those is number 0."""
+        counts = {int(pid): n for pid, n in (counts or {}).items()}
+        self._lost = {}
+        for p in told_apart(placed):
+            pid = p.get("plant_id") or 0
+            if pid < 0:
+                self._lost.setdefault(pid, str(p["common_name"]))
+                counts[pid] = counts.get(pid, 0) + 1
+                counts[0] = counts.get(0, 0) - 1
+        self._counts = {pid: n for pid, n in counts.items() if n > 0}
         self._fill_plants()
 
     def _fill_plants(self, *_):
@@ -233,25 +249,28 @@ class OnThisDesignPanel(QWidget):
             self._credits.fill()
             self._plants_count_label.setText("None placed yet")
             return
-        self._rows_for(counts)
-        lines = self._eater_lines(list(counts))
+        known = [pid for pid in counts if pid > 0]
+        self._rows_for(known)
+        lines = self._eater_lines(known)
         kinds = [(pid, n, (self._row_of.get(pid) or {}).get("common_name")
-                  or f"Plant #{pid}", self._food_of.get(pid))
+                  or self._lost.get(pid) or f"Plant #{pid}",
+                  self._food_of.get(pid))
                  for pid, n in counts.items()]
         for pid, n, name, food in rows_of.order(
                 kinds, self._sort.currentData() or "most"):
             row = self._row_of.get(pid) or {}
             tile = plant_tile(row)
-            line = lines.get(pid)
+            note = "not in the catalogue" if pid in self._lost else ""
+            line = note or lines.get(pid)
             item = QListWidgetItem(f"{name}  ×{n}"
                                    + (f"\n{line}" if line else ""))
             item.setData(Qt.ItemDataRole.UserRole, pid)
             item.setData(rows_of.ROW_ROLE, rows_of.row_of(
                 name, f"×{n:,}", (tile,), food,
-                [(rows_of.colour_of(row), (food or {}).get("bloom"))]))
+                [(rows_of.colour_of(row), (food or {}).get("bloom"))], note))
             said = credit(tile)
-            item.setToolTip(item.text() + (f"\nPhotograph {said}" if said
-                                           else ""))
+            item.setToolTip(plain(item.text() + (
+                f"\nPhotograph {said}" if said else "")))
             self._plants_list.addItem(item)
         total = sum(counts.values())
         self._plants_count_label.setText(
@@ -274,15 +293,18 @@ class OnThisDesignPanel(QWidget):
         if pid is None:
             return
         pid = int(pid)
+        # One the catalogue has lost has no page there, and nothing is known of
+        # it to find another by (F430).
+        known = bool(self._row_of.get(pid))
         menu = QMenu(self._plants_list)
         act_focus = menu.addAction("Zoom to on map")
         act_select = menu.addAction("Select on map")
-        act_library = menu.addAction("Show in Plant Library")
+        act_library = known and menu.addAction("Show in Plant Library")
         menu.addSeparator()
         # F91. Placed next to Remove because it belongs to the same moment: you
         # are about to lose this plant — the nursery is out, or it is over
         # budget — and the question is what to put there instead.
-        act_sub = menu.addAction("Find a substitute…")
+        act_sub = known and menu.addAction("Find a substitute…")
         act_remove = menu.addAction("Remove all from design…")
         chosen = menu.exec(self._plants_list.mapToGlobal(pos))
         if chosen is act_focus:
@@ -364,7 +386,7 @@ class OnThisDesignPanel(QWidget):
             item.setData(Qt.ItemDataRole.UserRole, name)
             item.setData(rows_of.ROW_ROLE, self._community_row(
                 name, n_inst, n_mem, species[name]))
-            item.setToolTip(item.text())
+            item.setToolTip(plain(item.text()))
             self._communities_list.addItem(item)
         total_inst = sum(len(v) for v in instances.values())
         n = len(instances)

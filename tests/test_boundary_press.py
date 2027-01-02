@@ -162,9 +162,13 @@ class TheBoundaryIsNotItsOwnClickTarget(unittest.TestCase):
         self.assertNotIn("b.layer.on(", self.boundary)
 
     def test_the_map_routes_to_it(self):
-        for call in ("boundaryClicked(e)", "boundaryContextMenu(e)",
+        for call in ("idleClick(e)", "boundaryContextMenu(e)",
                      "map.on('mousedown', boundaryPressed)", "boundaryHover(e)"):
             self.assertIn(call, self.core, f"01-core.js no longer calls {call}")
+        # A click with no tool in the hand is 05l-clicked.js's (V5.48).
+        idle = re.search(r"function idleClick\(e\) \{.*?\n\}", (
+            _MAP / "05l-clicked.js").read_text(encoding="utf-8"), re.S)
+        self.assertIn("boundaryClicked(e)", idle.group(0))
 
     def test_its_handles_are_marked_as_its_own(self):
         self.assertEqual(self.boundary.count("className: 'sp-boundary-handle'"), 2,

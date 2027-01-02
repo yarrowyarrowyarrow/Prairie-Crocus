@@ -157,7 +157,7 @@ def feature_to_shape(feature: dict) -> Optional[dict]:
         return None
     # canopy_footprint carries a height (it casts shade); plain shapes default
     # to 0. `or 0.0` coalesces a demoted shape's explicit None height.
-    from src import yard_kinds
+    from src import clicked_thing, yard_kinds
     from src.loose_ground import words_for
     return {
         "points": points,
@@ -182,6 +182,9 @@ def feature_to_shape(feature: dict) -> Optional[dict]:
         # what it is made of (V5.22, src/area_details.py).
         "note": words_for(feature),
         "details": yard_kinds.has_details(feature),
+        # It marks what is really there: Delete leaves it when a click is all
+        # that picked it (V5.48).
+        "stays": clicked_thing.stays(feature),
     }
 
 

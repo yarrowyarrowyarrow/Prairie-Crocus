@@ -64,6 +64,11 @@ class SpeciesFlyout(QFrame):
     def show_plant(self, row: dict, *, placed: int = 0, in_mix: bool = False,
                    focus: bool = False, why=None):
         self.page.show_plant(row, placed=placed, in_mix=in_mix, why=why)
+        if not self.page.shown_id():
+            # One the catalogue has lost has no page (V5.48): an empty one lay
+            # over half the yard, and the last plant's is not this one's.
+            self.hide()
+            return
         self.show()
         self.refit()
         if focus:
@@ -167,7 +172,7 @@ def on_plant_clicked(main, plant_id: int, lat: float, lng: float) -> bool:
     fly.show_plant({"id": plant_id}, placed=placed, why=here.get("why_here"))
     from src import scene3d_chosen       # the 3D opens here (V4.22, F308)
     scene3d_chosen.remember(main, plant_id, lat, lng)
-    return True
+    return not fly.isHidden()
 
 
 def _swap(main, row: dict) -> None:

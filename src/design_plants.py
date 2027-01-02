@@ -146,3 +146,11 @@ def told_apart(placed) -> list:
     return [dict(p, plant_id=own.setdefault(_key(p["common_name"]), -1 - len(own)))
             if p.get("plant_id") == 0 and p.get("common_name") else p
             for p in placed or []]
+
+
+def kind_of(placed, number: int) -> list:
+    """The plants in ``placed`` of the kind that a list made by
+    :func:`told_apart` calls ``number``: the same records, not copies."""
+    placed = list(placed or [])
+    return [p for p, told in zip(placed, told_apart(placed))
+            if told.get("plant_id") == number]

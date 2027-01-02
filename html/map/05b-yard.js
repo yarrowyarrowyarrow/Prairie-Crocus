@@ -192,7 +192,8 @@
       group._lineMenu = function(x, y) {
         if (typeof showContextMenu !== 'function') { removeLine(); return; }
         showContextMenu(x, y, [
-          { label: '✎ Move its corners', action: function () { editLineCorners(id); } },
+          { label: '✎ Move its corners', action: function () {
+              clickedOn({ kind: 'line', id: id }, true); editLineCorners(id); } },
           'sep', { label: '🗑 Remove the ' + lineWords, action: removeLine }]);
       };
       mainLine.on('contextmenu', function(e) {
@@ -312,6 +313,7 @@
                  sizeM: sizeM, widthM: widthM, bearing: +structDef.bearing_deg || 0,
                  layer: layer, label: label, group: group, name: name,
                  onWall: !!structDef.on_wall,     // stays with its wall (04b-move.js)
+                 ink: layer.options.color,        // when it is not picked (01-core.js)
                  plan: structDef.plan || '' };
       group._pdObject = st;
       if (structDef.has_back || st.plan) {
@@ -324,6 +326,10 @@
       if (el) el.style.cursor = 'move';
       layer.on('mouseover', function() { _hoverObject = st; });
       layer.on('mouseout', function() { if (_hoverObject === st) _hoverObject = null; });
+      layer.on('click', function(e) {             // not the end of a drag (05l-clicked.js)
+        if (!held || !held()) thingClicked({ kind: 'structure', structureId: id,
+          structId: st.structId, lat: st.lat, lng: st.lng }, e);
+      });
       layer.on('contextmenu', function(e) {
         L.DomEvent.stop(e);
         var oe = e.originalEvent;

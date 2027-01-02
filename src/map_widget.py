@@ -763,9 +763,9 @@ class MapWidget(QWebEngineView):
         """Frame a lat/lng box with padding (species/community zoom, V2.13)."""
         self.run_js(map_js.fit_bounds(south, west, north, east))
 
-    def select_plants_by_species(self, plant_id: int):
+    def select_plants_by_species(self, plant_id: int, names=None):
         """Select every placed marker of one species (On This Design → map)."""
-        self.run_js(map_js.select_plants_by_species(plant_id))
+        self.run_js(map_js.select_plants_by_species(plant_id, names))
 
     # ── LOAD-BEARING RESIZE / INVALIDATE MACHINERY ───────────────────────
     # The block below (invalidate_size + resizeEvent + _do_invalidate) is

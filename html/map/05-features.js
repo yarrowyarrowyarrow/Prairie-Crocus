@@ -419,7 +419,8 @@
         heightM: heightM, planted: !!cfg.planted,       // ground plants stand in (05h)
         boards: cfg.kind === 'deck',                    // solid over a swale (05k)
         note: cfg.note || '', details: !!cfg.details,   // its price, its Details… (02b)
-        casterKind: cfg.caster_kind || ''      // a tree's crown stays put (04b-move.js)
+        casterKind: cfg.caster_kind || '',     // a tree's crown stays put (04b-move.js)
+        stays: !!cfg.stays                     // Delete leaves it when clicked (05l)
       };
 
       if (cfg.dug) dressDug(group, polygon, strokeColor);    // 05k-hollows.js
@@ -549,6 +550,7 @@
       if (!sameToolAgain(currentMode, currentShape || currentHedgerow, mode, data))
         dropDrawing();
       currentMode  = mode;
+      if (toolInHand()) forgetClick();   // Delete is not for what was clicked (05l)
       currentPlant = null;
       currentCommunity = null;
       currentStructure = null;

@@ -70,7 +70,8 @@ MAP_KEYS: tuple = (
                     "Enter alone does, when the mouse drew it"),
     ("Ctrl+Z, Backspace", "While drawing one: take back its last corner"),
     ("Esc", "Stop placing or drawing, and let go of what is selected"),
-    ("Delete, Backspace", "Delete what is selected on the map"),
+    ("Delete, Backspace", "Delete what you selected or last clicked on the "
+                          "map"),
 )
 
 #: Keys in the lists and pages.

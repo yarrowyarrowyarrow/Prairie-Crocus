@@ -185,9 +185,13 @@ def clear_selection() -> str:
     return "clearSelection();"
 
 
-def select_plants_by_species(plant_id: int) -> str:
-    """Select every placed marker of one species (On This Design → map)."""
-    return f"selectPlantsBySpecies({int(plant_id)});"
+def select_plants_by_species(plant_id: int, names=None) -> str:
+    """Select every placed marker of one species (On This Design → map), or of
+    those only the ones called one of ``names``: every plant the catalogue has
+    lost is number 0 (V5.48)."""
+    if names is None:
+        return f"selectPlantsBySpecies({int(plant_id)});"
+    return f"selectPlantsBySpecies({int(plant_id)}, {_jslit(list(names))});"
 
 
 def delete_selected() -> str:

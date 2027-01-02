@@ -308,7 +308,7 @@ class ADesignFromElsewhere(_InTheWindow):
 
     def test_every_page_fills_and_its_words_are_words(self):
         from PyQt6.QtCore import Qt
-        from PyQt6.QtWidgets import QLabel, QWidget
+        from PyQt6.QtWidgets import QLabel, QListWidget, QWidget
         from src.design_cards import Fold
         for name in WORDS:
             with self.subTest(page=name):
@@ -326,6 +326,24 @@ class ADesignFromElsewhere(_InTheWindow):
                     self.assertFalse(said.rstrip().endswith("Not:"), said)
                 for widget in page.findChildren(QWidget):
                     self.assertNotIn(self.ODD, widget.toolTip())
+                for view in page.findChildren(QListWidget):
+                    for i in range(view.count()):
+                        self.assertNotIn(self.ODD, view.item(i).toolTip())
+
+    def test_each_kind_has_its_own_row_on_planted(self):
+        """All of them are number 0 in the design (F430). Told by the window
+        when the design is opened and when a count changes alone."""
+        names = {p["common_name"] for p in self.win._placed_plants}
+        self.assertGreater(len(names), 3)
+        self.assertEqual({p["plant_id"] for p in self.win._placed_plants}, {0})
+        panel = self.win.on_this_design
+        rows = panel._plants_list
+        for told in (lambda: None, self.win.plant_panel.placed_counts_changed.emit):
+            told()
+            self.assertEqual({rows.item(i).text().split("  ×")[0]
+                              for i in range(rows.count())}, names)
+            self.assertEqual(panel._plants_count_label.text(), (
+                f"{len(self.win._placed_plants)} plants of {len(names)} kinds"))
 
 
 @unittest.skipUnless(_HAVE_QT, "PyQt6 and PyQt6-WebEngine needed")

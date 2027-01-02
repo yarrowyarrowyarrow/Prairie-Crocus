@@ -28,6 +28,13 @@ HONEST DEGRADATION (P9)
     is labelled as such. HRDEM covers much of the *settled* prairie; rural gaps
     are expected and handled by the fallback, never a crash.
 
+NOTHING IS ASKED FOR THAT CANNOT BE READ (F424, V5.48)
+    The installers leave rasterio and pyproj out (``requirements-optional.txt``),
+    and until V5.48 an installed copy sent the yard's box to the catalogue all the
+    same, twice, for every plan, 3D and Slope page outside Edmonton, and only then
+    found that it could not open what it was told of. :func:`can_read` is asked
+    first.
+
 TESTABILITY
     The STAC HTTP fetch and the COG point-sampler are **injectable seams**
     (``fetcher`` / ``sampler`` kwargs), so the coverage logic and grid assembly
@@ -74,6 +81,18 @@ DEFAULT_RESOLUTION_M = 5.0
 def _http_get_json(url: str, timeout: float = _TIMEOUT) -> Optional[dict]:
     """Module-local alias so tests can monkeypatch ``hrdem._http_get_json``."""
     return http_get_json(url, timeout=timeout)
+
+
+def can_read() -> bool:
+    """Whether this copy of the app has what reads a detailed survey: rasterio,
+    and pyproj for the survey's own map projection. Nothing is asked of the
+    catalogue without them."""
+    try:
+        import pyproj  # noqa: F401
+        import rasterio  # noqa: F401
+    except Exception:  # noqa: BLE001 — missing, or there and broken: unreadable
+        return False
+    return True
 
 
 # ── STAC search + asset selection (pure JSON; no heavy deps) ──────────────────
@@ -261,6 +280,8 @@ def fetch_hrdem_grid(bbox: dict, resolution_m: float = DEFAULT_RESOLUTION_M, *,
 
     samp = sampler
     if samp is None:
+        if not can_read():
+            return None
         cog = _pick_cog(_stac_search(bbox, fetcher=fetcher), _DTM_KEYS)
         if not cog:
             return None
@@ -284,8 +305,9 @@ def diagnose(bbox: dict) -> dict:
     check for "why are my contours still Copernicus?". Returns a dict with:
     ``rasterio`` (installed?), ``coverage`` (STAC finds a DTM?), ``dtm_cog`` /
     ``dsm_cog`` (the chosen COG URLs), ``cog_opens`` (rasterio can open the DTM
-    over /vsicurl/?), and ``grid_ok`` (a small sample grid came back). Never
-    raises. Run e.g.:
+    over /vsicurl/?), and ``grid_ok`` (a small sample grid came back). Without
+    rasterio and pyproj it says so and asks the catalogue nothing. Never raises.
+    Run e.g.:
 
         python -c "from src import hrdem, json; \\
           print(json.dumps(hrdem.diagnose({'south':50.42,'north':50.47, \\
@@ -294,18 +316,17 @@ def diagnose(bbox: dict) -> dict:
     out: dict = {"rasterio": False, "coverage": False, "dtm_cog": None,
                  "dsm_cog": None, "cog_opens": False, "grid_ok": False,
                  "error": None}
-    try:
-        import rasterio  # noqa: F401
-        out["rasterio"] = True
-    except ImportError:
+    out["rasterio"] = can_read()
+    if not out["rasterio"]:
         out["error"] = "rasterio/pyproj not installed — HRDEM stays on Copernicus."
+        return out
     try:
         items = _stac_search(bbox)
         dtm = _pick_cog(items, _DTM_KEYS)
         out["dtm_cog"] = dtm
         out["dsm_cog"] = _pick_cog(items, _DSM_KEYS)
         out["coverage"] = dtm is not None
-        if out["rasterio"] and dtm:
+        if dtm:
             samp = _rasterio_sampler(dtm)
             out["cog_opens"] = samp is not None
             if samp is not None:

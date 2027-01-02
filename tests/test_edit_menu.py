@@ -62,8 +62,11 @@ class ThePageHasTheFunctions(unittest.TestCase):
         body = re.search(r"function _updateSelectionBadge\(\)\s*\{(.*?)\n    \}",
                          self.js, re.S)
         self.assertIsNotNone(body)
-        self.assertIn("bridge.onSelectionCount(selectedItems.length)",
-                      body.group(1))
+        # What a click was on counts too (V5.48: tests/test_delete_clicked.py).
+        self.assertIn("pickedChanged();", body.group(1))
+        self.assertRegex(self.js, r"function pickedChanged\(\) \{[^}]*tellHowManyGo\(\);")
+        self.assertRegex(self.js, r"function tellHowManyGo\(\) \{[^}]*"
+                                  r"bridge\.onSelectionCount\(")
 
 
 @unittest.skipIf(_find_chromium() is None,

@@ -44,7 +44,7 @@ from typing import Optional
 
 from PyQt6.QtCore import QObject, pyqtSignal
 
-from src import existing_trees, sun_shade
+from src import clicked_thing, existing_trees, sun_shade
 
 #: What a scan adds, and so what the review lists.
 FOUND_TYPES = ("existing_tree", "existing_building", "canopy_footprint")
@@ -329,6 +329,8 @@ def remove(main, features: list, *, answers: list = (),
         for feature, height in tall:
             props = feature.setdefault("properties", {})
             props["height_m"], props["height_measured"] = height, False
+        for feature in add:                 # nobody drew it (clicked_thing.py)
+            feature.setdefault("properties", {})["source"] = clicked_thing.SCAN
         main._project["features"] = [f for f in main._project["features"]
                                      if id(f) not in drop] + list(add)
     main._mark_modified()

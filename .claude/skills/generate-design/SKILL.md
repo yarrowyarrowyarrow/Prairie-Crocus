@@ -147,6 +147,15 @@ and the owner's reasons.
   picks from rows instead of searching asks `rated_high` itself.** Only an
   animal the person chose, whose young eat nothing else here, lifts the rule
   (`needed`); nothing lifts a box. A new *leave out* goal goes in `BOXES`.
+- **A community that wants wet ground** (V5.48, F422): `src/wet_ground.py`.
+  What one wants is its own plants' records (`ground_of`), never a word of its
+  name; where the ground is wet is what is drawn, or the fine heights' spots
+  (`of`). It is asked where a pocket is **placed** (`settle`, through
+  `_plant_pockets`), never by taking such a community out of the pick: the next
+  in the ranking was then a shade community on open lawn. With no wet ground its
+  spot is the plan's other plants', never another community's: that was a third
+  berry thicket's. A new fact about the ground (the soil's drainage, say) goes
+  in `of`.
 - **What is offered at all**: nativity is the pin's region's rule
   (`native_near`, read through `src/native_here.py`; never type a place's name
   or read `native_to_alberta` here), the order is `src/plant_priority.py` then

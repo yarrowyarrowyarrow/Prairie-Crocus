@@ -180,7 +180,9 @@ optional: a path's or a patio's `surface` and, of gravel or wood chips, `depth_c
 how much is to be added, 0 for one that is there already, 10 where it is
 absent); a bed's `now` and `raised_cm`; a bed's or a mulched area's `covered`
 (V5.22: `wood_chips` or `gravel`, wood chips where it is absent). A new
-optional answer does not change the format's version.
+optional answer does not change the format's version. A driveway or a walk that
+*Scan this area* offered and a person kept says `"source": "scan"` (V5.48):
+nobody drew it, so *Delete* leaves it where a click is all that picked it.
 
 ### `canopy_footprint` — Polygon (shade caster)
 A footprint with a `height_m > 0` that casts a true-shape shadow (a drawn

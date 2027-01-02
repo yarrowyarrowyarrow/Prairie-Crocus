@@ -213,6 +213,7 @@ grid, circle or area:
 
 - **Shift+drag** on empty map → marquee-selects every plant, outline, structure, shape, measurement and sun path inside the rectangle (a measurement when an end or its length label is inside).
 - **Delete** removes the whole selection as one step, so one **Ctrl+Z** brings all of it back.
+- **Nothing selected?** Click one thing and press **Delete**: a bed, an object, a fence, a measurement, a note, or one plant by itself. The line at the bottom says what went, and **Ctrl+Z** brings it back. What marks what is really there (your outline, a building, a tree already there, a driveway) stays: right-click it to remove it.
 - **Shift+click** an item to toggle its membership in the selection.
 - **Ctrl+Shift+drag** = additive marquee (extends instead of replaces).
 - The top-right **selection badge** shows the count plus **Delete** and **Clear** links.
@@ -481,7 +482,7 @@ while you use the keyboard; it goes away when you use the mouse.
 | Arrow keys, + and − | Pan and zoom |
 | Enter | With a tool chosen, act at the map's centre (the yellow cross): place, add a corner, measure, pin a note |
 | Shift+Enter | Finish an outline, hedge, shape, fill area or contour. Enter alone does, when the mouse drew it |
-| Delete, Backspace | Delete what is selected |
+| Delete, Backspace | Delete what is selected, or what you clicked last |
 | B · L | Outline your yard, or one bed · show or hide the legend |
 | M · N | Measure · pin a note (with Advanced tools on) |
 | P · G · Y · D | Go to Placement: Plants · Communities · Yard · Design |
