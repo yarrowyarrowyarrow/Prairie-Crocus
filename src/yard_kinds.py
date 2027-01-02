@@ -179,6 +179,11 @@ BED_NOW = (("lawn", "Lawn: the sod comes off first"),
 #: A raised bed's height, centimetres; 0 is a bed at ground level.
 RAISED_CM = ((0, "No, at ground level"), (30, "30 cm"), (45, "45 cm"),
              (60, "60 cm"), (90, "90 cm"))
+#: A deck's, by the steps up to it, which a person knows (V5.42, src/decks.py).
+DECK_CM = ((17, "One step, 17 cm"), (35, "Two steps, 35 cm"),
+           (55, "Three steps, 55 cm"), (75, "Four steps, 75 cm"),
+           (95, "Five steps, 95 cm"), (115, "Six steps, 1.15 m"),
+           (135, "Seven steps, 1.35 m"))
 FENCE_KINDS = (("rail", "Rail"), ("board", "Board"),
                ("chain_link", "Chain link"))
 #: A building's height when a person names only what it is: **stated
@@ -461,8 +466,9 @@ KINDS: tuple = (
     # A deck sits after the objects so the readers' derived tuples keep the
     # order they had: it has no shape type of its own (V3.72).
     Kind("deck", "Deck", AREA, planting=KEEP_OUT, cue="path", look="deck",
-         about="A wooden deck.", colours=("#a1887f", "#6d4c41", 0.40, ""),
-         legacy_shape="Patio / Deck"),
+         about="A wooden deck, as high as you say.",
+         options=(Option("deck_cm", "How high", DECK_CM, 17),),
+         colours=("#a1887f", "#6d4c41", 0.40, ""), legacy_shape="Patio / Deck"),
     # And a driveway (V5.37, F581). No care cue: a path says that somebody
     # walks in here, and there is a drive before a house nobody looks after.
     Kind("driveway", "Driveway", AREA, planting=KEEP_OUT, look="concrete",

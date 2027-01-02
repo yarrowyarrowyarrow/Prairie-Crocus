@@ -33,8 +33,9 @@ def _utc_now_iso() -> str:
 # corner-handle switch). Additive, like 1.7 and 1.8.
 # 1.11 (V3.72): every drawn area and line carries its `kind`
 # (src/yard_kinds.py) and its options (`raised_cm`, `surface`, `fence_kind`,
-# `building`); a drawn Building is a `canopy_footprint` like a scanned one; a
-# placed object may carry `bearing_deg`. Older designs are converted on open
+# `building`, and since V5.42 a deck's `deck_cm`); a drawn Building is a
+# `canopy_footprint` like a scanned one; a placed object may carry
+# `bearing_deg`. Older designs are converted on open
 # (src/yard_upgrade.py), and every drawn area keeps a shape type an older copy
 # reads, so this too is additive for anything a 1.10 copy draws.
 SCHEMA_VERSION = "1.11"
@@ -206,7 +207,7 @@ def kind_words(feature: dict) -> str:
     covers it (V5.22; wood chips go unsaid). Asked for one still being drawn
     too (``controllers/mode.py``), which had said "Building" until the map was
     next drawn afresh (V5.13)."""
-    from src import yard_kinds
+    from src import decks, yard_kinds
     k = yard_kinds.kind_of(feature)
     if k is None:
         return ""
@@ -214,6 +215,8 @@ def kind_words(feature: dict) -> str:
     props = feature.get("properties") or {}
     if k.key == "bed" and props.get("raised_cm"):
         words = f"Raised bed, {int(props['raised_cm'])} cm"
+    elif k.key == "deck" and decks.is_built(feature):
+        words += f", {decks.height_cm(props)} cm up"            # (V5.42)
     elif k.key == "building" and props.get("building"):
         words = str(props["building"]).capitalize()
     elif props.get("surface"):

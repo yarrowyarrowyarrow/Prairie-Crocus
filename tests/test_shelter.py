@@ -81,7 +81,7 @@ _VIEWER = "\n".join([
     _cut(_js("02d-kinds.js"), "let SITE_RISES", "// (x, y) -> those of `list`"),
     _cut(_js("02d-kinds.js"), "function siteRiseAt(", "// The drawn pond (x, y)"),
     _js("02qa-doors.js"),                    # it asks there of a porch (V5.36)
-    _js("02y-shelter.js"),
+    _js("02y-shelter.js"), _js("02ya-deck.js"),
 ])
 
 

@@ -78,6 +78,8 @@ window.SCENE3D_CHUNKS = [
   'scene3d/02x-horizon.js',
   // V5.21 (F528): what of a yard is walked into, a pergola and a cabana: their floors, walls and seats.
   'scene3d/02y-shelter.js',
+  // V5.42 (F344): a deck at the height it was given: its posts, its stairs, its railing, and the door out to it.
+  'scene3d/02ya-deck.js',
   'scene3d/03-herbs.js',
   'scene3d/03b-trees.js',   // V2.92: the procedural trees, split from 03-herbs
   // V3.48: a wildflower built from its own leaf, arrangement and stem count

@@ -471,13 +471,20 @@ DOOR_ON_HOUSE_M = 1.5
 
 def _door_view(house: list, doors: Optional[list], subject: list):
     """From the house at a door: a step out of the door on the house that the
-    planting is nearest, looking at the planting in front of it."""
+    planting is nearest, looking at the planting in front of it. At a deck that
+    stands one goes out to its edge (``stand_m``, ``src/decks.py``, V5.42); and a
+    door there ``by_rule`` is for a planting of which half or more is before it."""
     n = len(house)
     on_house = []
     for d in doors or []:
         if d.get("facing_deg") is None:
             continue
         x, y = float(d["x"]), float(d["y"])
+        if d.get("by_rule"):
+            f = math.radians(float(d["facing_deg"]))
+            if 2 * sum((p[0] - x) * math.sin(f) + (p[1] - y) * math.cos(f) > 0
+                       for p in subject) < len(subject):
+                continue
         near = min(_to_segment(x, y, house[i], house[(i + 1) % n])[0]
                    for i in range(n))
         if near <= DOOR_ON_HOUSE_M:
@@ -491,8 +498,8 @@ def _door_view(house: list, doors: Optional[list], subject: list):
     f = math.radians(float(door["facing_deg"]))
     ox, oy = math.sin(f), math.cos(f)
     back = float(door.get("width_m") or 1.2) / 2.0      # to the door
-    eye = (float(door["x"]) + ox * (HOUSE_STEP_M - back),
-           float(door["y"]) + oy * (HOUSE_STEP_M - back))
+    step = max(HOUSE_STEP_M, float(door.get("stand_m") or 0.0)) - back
+    eye = (float(door["x"]) + ox * step, float(door["y"]) + oy * step)
     ahead = [p for p in subject
              if (p[0] - eye[0]) * ox + (p[1] - eye[1]) * oy > 0]
     if ahead:

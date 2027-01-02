@@ -322,9 +322,7 @@ has the maps and what they were made of.*
 
 *Then, the same day, with two layouts asked for, three notes for later: "The human figure walking walks all wrong, facing backwards from the direction he is heading. I want the platform to be raised and the benches to be benches not just rectangles." They are F343 to F345.*
 
-| ID | Feature | Effort | Risk | P |
-|----|---------|--------|------|---|
-| **F344** | **A deck can be raised.** The park's overlook, which raised it, left the park on 18 December (V4.28); the feature stands for any deck. The park's overlook is a deck, drawn as boards on the ground: the design records no deck height, so `02d-kinds.js` draws none (P9). A height on the deck kind, as a raised bed has `raised_cm` (the Yard palette's option, one stated default): in the 3D on posts with a fascia, a railing past a stated height, and the walker stepping up onto it as onto a raised bed's soil (`siteRiseAt`). The park's overlook raised at the top of the bank | M | Low | P13 |
+*Every row of group Z has shipped: the last, F344, a deck at its own height, in V5.42 ([plan](plans/V5.42-a-deck-at-its-own-height.md)).*
 
 *F346, the park's third version, shipped in V4.28, and F343 and F345, the walker and the benches, in V4.29 with the fire pit as a steel fire ring (F348); the map's labels given room (F349) in V4.30; the plan, keyed (F351) in V4.31; the slope and water maps (F342) in V4.38, which found F386 and F387; the contours joined whole (F387) in V4.43; the fine heights on the City's bare ground (F386) in V5.13; all in the archive.*
 

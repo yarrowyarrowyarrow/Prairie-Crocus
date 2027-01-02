@@ -91,7 +91,8 @@ class ThePaletteTable(unittest.TestCase):
                           "Stepping stones", "Concrete"])
         self.assertEqual([w for _v, w in patio.choices],
                          ["Pavers", "Flagstone", "Concrete", "Gravel"])
-        self.assertEqual(Y.BY_KEY["deck"].options, ())      # a deck is wood
+        # A deck is wood, and since V5.42 as high as one says (F344).
+        self.assertEqual([o.key for o in Y.BY_KEY["deck"].options], ["deck_cm"])
 
     def test_the_height_box_is_only_on_a_building_and_a_hedge(self):
         """The V3.69 trap: a Garden Bed given a height drew as a building. A

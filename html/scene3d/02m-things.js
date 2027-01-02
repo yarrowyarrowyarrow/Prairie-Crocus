@@ -126,7 +126,9 @@ function _tgFrame(s, spec, parts, put) {
 // What is on a house's wall stands at its face, out along +z.
 function _tgOnWall(s, spec, parts) {
   const f = (s.facing_deg != null ? s.facing_deg : 0) * Math.PI / 180, ox = Math.sin(f), oy = Math.cos(f), back = (s.width_m || 0.3) / 2;
-  const wx = s.x - ox * back, wy = s.y - oy * back, g0 = groundHeightAt(wx, wy, lastTerrain);
+  const wx = s.x - ox * back, wy = s.y - oy * back, deck = s.struct_id === 'door' && s.facing_deg != null && typeof deckFloorAt === 'function' ? deckFloorAt([wx, wy, ox, oy], lastTerrain) : null;
+  const g0 = deck === null ? groundHeightAt(wx, wy, lastTerrain) : deck - 0.165;
+  if (deck !== null) parts = parts.filter((p) => p.look !== 'concrete');      // on a deck that stands at a height: on its floor, which is its step (V5.42)
   const stand = new THREE.Matrix4().makeRotationY(Math.atan2(ox, -oy)).setPosition(wx, g0, -wy);
   const out = [], put = (part, x, y, z, kx, ky, kz, along) => out.push({ part: part, along: along || 1, id: s.struct_id, dry: 1,
     at: stand.clone().multiply(new THREE.Matrix4().makeScale(kx || 1, ky || 1, kz || 1).setPosition(x || 0, y || 0, z || 0)) });
@@ -151,9 +153,10 @@ function _tgOnWall(s, spec, parts) {
 
 // The ring round each door's step, which people keep clear of snow: its own size and a boot's width.
 function doorSteps(sc) {
-  return (typeof doorwaysKept === 'function' ? doorwaysKept(sc) : []).concat((sc.structures || []).filter((s) => s.struct_id === 'door').map((s) => {
+  return (typeof doorwaysKept === 'function' ? doorwaysKept(sc) : []).concat((sc.structures || []).filter((s) => s.struct_id === 'door').flatMap((s) => {
     const f = (s.facing_deg || 0) * Math.PI / 180, ox = Math.sin(f), oy = Math.cos(f), back = (s.width_m || 0.3) / 2, w = Math.max(0.6, s.size_m || 0.9) / 2 + 0.3;
-    return [[-0.05, -w], [1.15, -w], [1.15, w], [-0.05, w]].map(([out, side]) => [s.x + ox * (out - back) + oy * side, s.y + oy * (out - back) - ox * side]);
+    if (typeof deckFloorAt === 'function' && deckFloorAt([s.x - ox * back, s.y - oy * back, ox, oy], sc.terrain || null) !== null) return [];      // (up on a deck)
+    return [[[-0.05, -w], [1.15, -w], [1.15, w], [-0.05, w]].map(([out, side]) => [s.x + ox * (out - back) + oy * side, s.y + oy * (out - back) - ox * side])];
   }));
 }
 

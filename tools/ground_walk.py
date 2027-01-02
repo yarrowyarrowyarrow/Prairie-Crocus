@@ -25,7 +25,8 @@ leaves and snow. ``tests/test_yard_year.py`` draws it.
 
 ``docs/walks/the-yards-things.perma.geojson`` (V5.12) is a fourth: one of
 everything Placement → Yard offers, each where a yard would have it, along a
-path from the street to the door, and a concrete walk round its garage (V5.40).
+path from the street to the door, and a concrete walk round its garage (V5.40);
+its deck is four steps up (V5.42).
 ``tests/test_yard_things.py`` fails when one is missing and
 ``tests/test_yard_things_drawn.py`` draws it.
 
@@ -117,7 +118,7 @@ THINGS_LAID = (
     ("driveway", {}, 27.3, 0.0, 32.5, 14.0),
     ("path", {"surface": "flagstone"}, 12.6, 0.0, 13.8, 20.7),
     ("patio", {"surface": "pavers"}, 14.8, 18.6, 18.8, 21.6),
-    ("deck", {}, 7.6, 18.8, 11.6, 21.8),
+    ("deck", {"deck_cm": 75}, 7.6, 18.8, 11.6, 21.8),            # four steps up (V5.42)
     ("bed", {}, 14.8, 14.8, 18.0, 16.4),
 )
 THINGS_ROUND = (

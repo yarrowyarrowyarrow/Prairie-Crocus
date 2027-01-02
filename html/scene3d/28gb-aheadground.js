@@ -42,6 +42,7 @@ function groundWants(sc) {
   if (sc.street) { lies('road'); lies('sidewalk'); }
   if ((sc.mulch_rings || []).length) lies('mulch');
   if (!snow && typeof firesOnLawn === 'function' && firesOnLawn(sc).length) { lies('scorch'); lies('dead_grass'); }
+  if (!snow && surfaces.some((s) => s.level)) lies('scorch');                 // under a deck that stands at a height (V5.42, 02ya-deck.js)
   for (const ln of sc.lines || []) {
     if (ln.kind === 'strip') { if (SURFACE_LOOK[ln.look]) lies(ln.look); if (ln.floor_m) lies(ln.look === 'swale' ? 'river' : 'rain_floor'); }
     else if (ln.kind === 'wall') { if (!(typeof wallSet === 'function' && wallSet((sc.lines || []).filter((l) => l.kind === 'wall').map((l) => [l.points || [], l.height_m || 1.2])))) want('stones'); }
@@ -87,7 +88,7 @@ function yardMaterials(sc) {
   _gdStandIn = _agNothing || (_agNothing = new THREE.DataTexture(new Uint8Array(4), 1, 1));
   try {
     for (const kind of new Set([...(sc.surfaces || []).flatMap((s) => [layAs(s, m), s.shore_m && 'shore', s.floor && 'rain_floor']),
-      ...(sc.street ? ['road', 'sidewalk'] : []), ...(!snow && firesOnLawn(sc).length ? ['scorch', 'dead_grass'] : [])])) if (kind) siteMat(kind, m);
+      ...(sc.street ? ['road', 'sidewalk'] : []), ...(!snow && firesOnLawn(sc).length ? ['scorch', 'dead_grass'] : []), ...(!snow && (sc.surfaces || []).some((s) => s.level) ? ['scorch'] : [])])) if (kind) siteMat(kind, m);
     siteOpenGround(sc);
     { const open = openGround(sc); if (open && TUFTS[open]) uprightMat(tuftsOf(open, m), open, wildTone(open, m), false); if (typeof horizonMats === 'function') horizonMats(sc); }
     if (snow) { snowMat('field'); snowMat('snow'); snowMat('snow', { side: THREE.DoubleSide }); snowMat('roof', { side: THREE.DoubleSide }); } else if (hasFringe(sc)) fringeMat(false);

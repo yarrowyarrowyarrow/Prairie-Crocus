@@ -408,7 +408,7 @@ almost none. Fifteen findings, eight increments, nine decisions, all in the
 
 ### Z · The owner's notes on the example park (the V4.27 plan)
 
-*The owner's notes on the example park's versions, from 17 December 2026. A raised deck (F344) stays open in the backlog; the fine heights on the bare ground (F386) shipped in V5.13 and are under its heading; the slope and water maps (F342) shipped in V4.38 and are under its heading; the contours joined whole (F387), which those maps found, shipped in V4.43 and are below.*
+*The owner's notes on the example park's versions, from 17 December 2026. A raised deck (F344) shipped in V5.42 and is under its heading; the fine heights on the bare ground (F386) shipped in V5.13 and are under its heading; the slope and water maps (F342) shipped in V4.38 and are under its heading; the contours joined whole (F387), which those maps found, shipped in V4.43 and are below.*
 
 | ID | Feature | Effort | Risk | P |
 |----|---------|--------|------|---|
@@ -454,6 +454,14 @@ almost none. Fifteen findings, eight increments, nine decisions, all in the
 | ID | Feature | Effort | Risk | P |
 |----|---------|--------|------|---|
 | ~~**F501**~~ | ✅ **Shipped in V5.15** ([plan](plans/V5.15-the-plants-of-the-wild-landscapes.md)), its twenty-one grasses, sedges and flowers; the six trees and shrubs stay open under F402. *As it stood:* **The crude plants that stand in the seven wild landscapes** (Learn → Walk a wild landscape), whose ground was made real in [V5.14](plans/V5.14-the-ground-of-a-wild-landscape.md): 27 kinds with no made model, 129 of the 636 plants. **Grasses and sedges**, most of them: Bluebunch Fescue (23 plants), Foothills Rough Fescue (22), Western Fescue and Spike Trisetum (8 each), Northern Wheat Grass (7), Sideoats Grama and Lakeshore Sedge (5 each), Alpine Bluegrass (4), Porcupine Sedge (3), Tufted Tall Manna Grass (2), Sandberg Bluegrass (1). **Flowers**: Heart-leaved Arnica (5), Yellow and White Mountain Avens (5 and 2), Dotted Blazingstar and Scarlet Globemallow (4 each), Leafy Aster, Sticky and Tall Goldenrod (2 each), Drummond's Milkvetch and Woolly Cinquefoil (1 each). **Trees and shrubs** (five of F402's): Lodgepole Pine (4), Low Bilberry (3), Douglas Fir and Dwarf Birch (2 each), Silver Sagebrush and Narrow-leaf Willow (1 each). Many are kin of a plant already made, and so a row of its model (`.claude/skills/hand-models/queue.md`) | M | Low | P5, P13 |
+
+### Shipped in V5.42
+
+*[The plan](plans/V5.42-a-deck-at-its-own-height.md). The owner's note of 17 December 2026: "I want the platform to be raised".*
+
+| ID | Feature | Effort | Risk | P |
+|----|---------|--------|------|---|
+| ~~**F344**~~ | ✅ **Shipped in V5.42** ([plan](plans/V5.42-a-deck-at-its-own-height.md)). *How high*, asked of a *Deck* by the steps up to it, one to seven. From two on it is built in 3D: a level floor on posts, stairs to the path that comes to it, a railing where the drop is over 0.6 m, and a glass door out to it in your own house. *As it stood:* **A deck can be raised.** The park's overlook, which raised it, left the park on 18 December (V4.28); the feature stands for any deck. The park's overlook is a deck, drawn as boards on the ground: the design records no deck height, so `02d-kinds.js` draws none (P9). A height on the deck kind, as a raised bed has `raised_cm` (the Yard palette's option, one stated default): in the 3D on posts with a fascia, a railing past a stated height, and the walker stepping up onto it as onto a raised bed's soil (`siteRiseAt`). The park's overlook raised at the top of the bank | M | Low | P13 |
 
 ### Shipped in V5.41
 

@@ -30,11 +30,14 @@ in place of one, the house first, each with its own ``ring``, ``height_m``,
   on), ``floor`` (metres over that level) and ``step`` (``[x, y, nx, ny]``),
   where one comes up to it.
 
-And any building may have ``doors``, by rule: ``[{"kind": "garage" | "front",
-"at": [x, y, nx, ny], "w", "h"}, …]``, ``at`` its middle on the wall and the way
-out. A front door has its ``sill``, metres over that level, ``"porch": True``
-where a porch is before it, and ``"shown": True`` where the house or a path shows
-where it is (``house_doors.Door``).
+And any building may have ``doors``, by rule: ``[{"kind": "garage" | "front" |
+"garden", "at": [x, y, nx, ny], "w", "h"}, …]``, ``at`` its middle on the wall and
+the way out. A front door has its ``sill``, metres over that level, ``"porch":
+True`` where a porch is before it, and ``"shown": True`` where the house or a path
+shows where it is (``house_doors.Door``). One that opens on to a deck that stands
+at a height (``src/decks.py``, V5.42) has ``"deck": True``: its sill is that
+deck's floor, which the viewer knows. And ``floors`` says of such a deck's wall
+which of its windows are up with the floor in there (``decks.floors``).
 
 Nothing of it depends on the month or the hour, and ``build_scene`` runs at every
 step of a slider: what a design's buildings come to is kept (:func:`_drawn`), and
@@ -47,7 +50,9 @@ import math
 from functools import lru_cache
 from typing import Optional
 
-from src import house_doors, house_parts, scene_house, scene_roofs, yard_kinds
+from src import (
+    decks, house_doors, house_parts, scene_house, scene_roofs, yard_kinds,
+)
 from src.frontage import boundary_ring, house_of
 from src.geometry import in_ring, ring_bbox, signed_area
 from src.lidar_features import ROOF_KEYS
@@ -114,7 +119,7 @@ def finish(buildings: list, project: dict, proj, boundary_xy: Optional[list],
         for bld, t in zip(buildings, kept))
     drawn = _drawn(rows, _ways(project, proj, boundary_xy, site),
                    tuple(scene_house.doors(project, proj)),
-                   *_ground(buildings, project, proj))
+                   *_ground(buildings, project, proj), decks.built_up(site))
     out = []
     for bld, bodies in zip(buildings, drawn):
         out += [dict(bld, **body) for body in bodies] or [bld]
@@ -128,30 +133,40 @@ def doors_of(project: dict, street: str = "") -> list:
     …]``, ``bearing`` the way out; a front door's with ``shown``
     (``house_doors.Door``) and ``step``, the lat, lng and bearing of where one
     steps up to it. Read off the scene, so that they are where the 3D draws
-    them. ``street``: its side, as told."""
+    them. ``street``: its side, as told. And where stairs come down from a deck
+    (``src/decks.py``): ``"stairs"``, with ``run_m``, how far out they reach."""
     from src.projection import Projector
     from src.scene_contract import build_scene
     ring = boundary_ring(project)
     if len(ring) < 3:
         return []                       # nobody can say which buildings are its own
-    props = dict(project.get("properties") or {})
+    props, near = dict(project.get("properties") or {}), decks.round_boxes(project)
     if street:
         props["site_config"] = dict(props.get("site_config") or {},
                                     street_side=street)
     scene = build_scene(dict(project, properties=props, features=[
-        f for f in project.get("features") or [] if _counts(f, ring)]),
+        f for f in project.get("features") or [] if _counts(f, ring, near)]),
         get_plant=lambda _i: None, wind=False)
     proj = Projector(scene["origin"]["lat"], scene["origin"]["lng"])
     out = []
+    for deck in scene["surfaces"]:
+        if deck.get("stairs"):
+            lat, lng, bearing = _on_earth(proj, deck["stairs"][:4])
+            out.append({"kind": "stairs", "lat": lat, "lng": lng,
+                        "bearing": bearing, "width_m": deck["stairs"][4],
+                        "run_m": round(decks.run_m(deck["lift_m"]), 2)})
     for bld in scene["buildings"]:
         for door in bld.get("doors", ()) if bld.get("own") else ():
+            if door["kind"] == "garden":
+                continue                                # (its deck is before it)
             lat, lng, bearing = _on_earth(proj, door["at"])
             out.append({"kind": door["kind"], "lat": lat, "lng": lng,
                         "bearing": bearing, "width_m": door["w"]})
             if door["kind"] == "front":
                 out[-1].update(
                     shown=bool(door.get("shown")), step=_on_earth(
-                        proj, steps_up(bld, door, scene["buildings"])))
+                        proj, steps_up(bld, door, scene["buildings"],
+                                       scene["surfaces"])))
     return out
 
 
@@ -161,10 +176,15 @@ def _on_earth(proj, at) -> tuple:
     return (*proj.to_latlng(x, y), math.degrees(math.atan2(nx, ny)) % 360.0)
 
 
-def steps_up(bld: dict, door: dict, drawn: list) -> tuple:
+def steps_up(bld: dict, door: dict, drawn: list, areas=()) -> tuple:
     """Where one steps up to a front ``door`` of ``bld``, ``(x, y, out x, out
     y)``: its own place, or the edge of the porch before it (another of the
-    ``drawn`` rows of that house)."""
+    ``drawn`` rows of that house), or of the deck (one of a scene's ``areas``)."""
+    if door.get("deck"):
+        for row in areas:
+            if row.get("stairs") and decks.before(
+                    *door["at"], [(row["ring"], row["lift_m"])]):
+                return tuple(row["stairs"][:4])
     if door.get("porch"):
         for row in drawn:
             if row.get("step") and row.get("outline") == bld.get("outline"):
@@ -172,14 +192,17 @@ def steps_up(bld: dict, door: dict, drawn: list) -> tuple:
     return tuple(door["at"])
 
 
-def _counts(feature: dict, yard: list) -> bool:
-    """Whether a yard's own doors go by a thing of its design: no plant, and no
-    building down the street (a scan brings a whole block, whose roofs take a
-    second to work out)."""
+def _counts(feature: dict, yard: list, near: list = ()) -> bool:
+    """Whether a yard's own doors go by a thing of its design: no plant but by a
+    deck's stairs (``near``, ``decks.round_boxes``), and no building down the
+    street (a scan brings a whole block, whose roofs take a second to work
+    out)."""
     from src.sun_shade import is_tree
     props = feature.get("properties") or {}
     if props.get("element_type") == "plant" or is_tree(props):
-        return False
+        at = (feature.get("geometry") or {}).get("coordinates") or ()
+        return any(len(at) == 2 and s <= at[1] <= n and w <= at[0] <= e
+                   for s, w, n, e in near)
     if not yard_kinds.is_building_footprint(props):
         return True
     south, west, north, east = ring_bbox(yard)
@@ -260,7 +283,7 @@ def _behind(ring: list, front: tuple) -> tuple:
 
 @lru_cache(maxsize=16)
 def _drawn(rows: tuple, ways: house_doors.Ways, placed: tuple,
-           paths: tuple, beds: tuple, drives: tuple = ()) -> tuple:
+           paths: tuple, beds: tuple, drives: tuple = (), up: tuple = ()) -> tuple:
     """For each of ``rows`` the records it is drawn as: what of each differs
     from the building's own, or nothing where that is drawn as it is."""
     from src.scene_site import roof_for
@@ -285,14 +308,16 @@ def _drawn(rows: tuple, ways: house_doors.Ways, placed: tuple,
     stand = [h for h in houses if h is not None]
     return tuple(() if house is None else
                  _records(house, roof, stand, ways, list(placed), paths, beds,
-                          drives, bool(row[6]))
+                          drives, bool(row[6]), up)
                  for row, house, roof in zip(rows, houses, roofs))
 
 
 def _records(house, roofs: list, houses: list, ways, placed: list,
-             paths: tuple, beds: tuple, drives: tuple, roofless: bool) -> tuple:
+             paths: tuple, beds: tuple, drives: tuple, roofless: bool,
+             up: tuple = ()) -> tuple:
     """A building's records, or none where it is drawn as it is. ``roofless``:
-    low parts were told of it, so ``scene_site.add_roofs`` left it to this."""
+    low parts were told of it, so ``scene_site.add_roofs`` left it to this.
+    ``up``: the yard's decks that stand at a height (``decks.built_up``)."""
     pick = int(round(abs(signed_area(house.ring)) * 10))
     garage, used, front = house_doors.Garage(), (), None
     if house_doors.is_garage(house):
@@ -307,7 +332,11 @@ def _records(house, roofs: list, houses: list, ways, placed: list,
             beds if house.own else (), pick)
     used = used or ("room",) * len(house.lows)
     doors = list(garage.doors) + ([front] if front else [])
-    if not doors and not house.lows and not roofless:
+    if house.own is False or not house_doors.is_house(house):
+        up = ()
+    if up:
+        doors += _out_to_decks(house, used, doors, placed, up)
+    if not doors and not house.lows and not roofless and not up:
         return ()
     holes = placed + [(d.x, d.y, d.width) for d in doors]
     closed = [low["ring"] for low, use in zip(house.lows, used)
@@ -322,9 +351,9 @@ def _records(house, roofs: list, houses: list, ways, placed: list,
         for low, roof, use in zip(house.lows, lows, used):
             if walled and use == "porch":
                 continue
-            up = scene_roofs.height_at(roof, x, y)
-            if up is not None:
-                high.append(low["eave_m"] + up)
+            rise = scene_roofs.height_at(roof, x, y)
+            if rise is not None:
+                high.append(low["eave_m"] + rise)
             elif not roof.get("faces") and in_ring(x, y, low["ring"]):
                 high.append(low["height_m"])
         return max(high, default=None)
@@ -335,8 +364,9 @@ def _records(house, roofs: list, houses: list, ways, placed: list,
         bld["windows"] = scene_house.windows_for(
             bld, holes, before=closed, over=over if lows else None,
             small=None if not lows else False)
+        _floors(bld, holes, closed + [m for m in house.mains if m != ring], up)
         if i == 0:
-            mine = [_door(d, porches) for d in doors if d.part is None]
+            mine = [_door(d, porches, up) for d in doors if d.part is None]
             if mine:
                 bld["doors"] = mine
         out.append(bld)
@@ -348,6 +378,10 @@ def _records(house, roofs: list, houses: list, ways, placed: list,
         if use == "room":
             bld["windows"] = scene_house.windows_for(bld, holes, small=False,
                                                      before=others)
+            _floors(bld, holes, others, up)
+            mine = [_door(d, (), up) for d in doors if d.part == k]
+            if mine:
+                bld["doors"] = mine
         elif use == "garage":
             bld["doors"] = [_door(d, ()) for d in doors if d.part == k]
         if use != "porch":
@@ -432,13 +466,17 @@ def _before(d: house_doors.Door, porches) -> Optional[dict]:
         d.x + d.nx * 0.3, d.y + d.ny * 0.3, low["ring"])), None)
 
 
-def _door(d: house_doors.Door, porches) -> dict:
+def _door(d: house_doors.Door, porches, up=()) -> dict:
     out = {"kind": d.kind, "at": [round(d.x, 2), round(d.y, 2), round(d.nx, 4),
                                   round(d.ny, 4)],
            "w": round(d.width, 2), "h": round(d.height, 2)}
+    if d.kind == "garden":
+        out["deck"] = True
     if d.kind != "front":
         return out
     sill, high, porch = scene_house.FLOOR_M, d.height, _before(d, porches)
+    if porch is None and decks.before(*out["at"], up):
+        out["deck"] = True                    # the deck is before the front door
     if porch is not None:
         # A porch's ceiling is at its eaves, and some are low.
         most = porch["eave_m"] - OVER_DOOR_M
@@ -448,6 +486,36 @@ def _door(d: house_doors.Door, porches) -> dict:
     if d.shown:
         out["shown"] = True
     return dict(out, sill=round(sill, 2), h=round(high, 2))
+
+
+def _out_to_decks(house, used: tuple, doors: list, placed: list,
+                  up: tuple) -> list:
+    """The doors a house has out to the yard's decks (``decks.garden_doors``),
+    in the walls of its main body and of the rooms built on to it."""
+    closed = [low["ring"] for low, use in zip(house.lows, used)
+              if use != "porch"]
+    rows = [(None, w, house.top, closed + [m for m in house.mains if m != ring])
+            for ring in house.mains for w in scene_house.walls(ring)]
+    for k, (low, use) in enumerate(zip(house.lows, used)):
+        if use == "room":
+            others = list(house.mains) + [r for r in closed if r != low["ring"]]
+            rows += [(k, w, low["eave_m"], others)
+                     for w in scene_house.walls(low["ring"])]
+    there = [(x, y, w, True) for x, y, w in placed]
+    there += [(d.x, d.y, d.width, d.kind != "garage") for d in doors]
+    return [house_doors.Door("garden", *got)
+            for got in decks.garden_doors(rows, there, up)]
+
+
+def _floors(bld: dict, holes: list, others: list, up: tuple) -> None:
+    """Say which windows of a body are behind a deck that stands at a height
+    (``decks.floors``). ``holes``: the house's doors; ``others``: its other
+    bodies."""
+    got = up and decks.floors(
+        bld["ring"], bld["windows"], holes, others, up,
+        scene_house.FLOOR_M + scene_house.SILL_M + 0.05)
+    if got:
+        bld["floors"] = got
 
 
 # ── a low part's roof, and a porch ───────────────────────────────────────────

@@ -199,7 +199,7 @@ class AskedAgain(unittest.TestCase):
     def test_only_what_has_something_to_change(self):
         from src import area_details as ad
         with mock.patch("src.area_details._exec") as asked:
-            for f in (drawn("lawn"), drawn("deck"), drawn("building")):
+            for f in (drawn("lawn"), drawn("pond"), drawn("building")):
                 self.assertFalse(ad.open_for(_Main(f), "s1"))
             self.assertFalse(ad.open_for(_Main(drawn("path")), "gone"))
         asked.assert_not_called()

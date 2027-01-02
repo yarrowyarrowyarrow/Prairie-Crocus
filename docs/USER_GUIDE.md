@@ -247,6 +247,11 @@ where a garage, a porch or an entry says where it runs: along the garage into th
 sidewalk. To draw it yourself choose **Place it as: A line, along its middle** and click from the door to the street,
 once at each corner. Rain runs off it, and in 3D it lies in slabs, the corner one of its own.
 
+**How high your deck is.** Choose **Deck** and say how many steps go up to it in **How high**, or right-click one that is drawn →
+**Details…**. In 3D a deck of two steps or more stands on posts, with stairs, a railing where it is high, and a glass door out of
+your house. The stairs go to the path that comes to the deck, so draw the path to where yours are; with no path they stand at an
+end. The app guesses the stairs and the door, for the picture only: it says nothing of what the City asks of a deck.
+
 **What a gravel path costs.** Choose **Path**, *Surface: Gravel* (or *Wood chips*), and say how deep in **Gravel to
 add**: 10 cm is a garden path, 15 what the City of Edmonton builds, 3 a top-up, 0 a path that is there already. The form
 then says what a metre or a square metre of it costs, and once the path is drawn the map says the whole of it when you

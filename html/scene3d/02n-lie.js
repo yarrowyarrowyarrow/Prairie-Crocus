@@ -423,9 +423,11 @@ function buildScorch(group, sc) {
 
 // What a surface lies on, as (x, y, terrain) -> metres: the ground as it lies, but a deck goes over whatever was dug under
 // it (V5.21, F529: laid with the ground, one across a swale sagged into it), and one that is a swale's footbridge
-// (`spans`, src/scene_kinds.py) is straight from end to end, as the beams under it are.
+// (`spans`, src/scene_kinds.py) is straight from end to end, as the beams under it are. One that stands at a height is
+// level (`level`, V5.42, 02ya-deck.js): its floor is as far over this as it is high.
 function liesOn(s) {
   if (!s || s.edge !== 'boards') return groundHeightAt;
+  if (s.level) { let of = 0, z = s.at; const on = (x, y, t) => { if (s.at === undefined && of !== t) { of = t; z = deckLevel(s, t) - s.lift_m; } return z; }; on.level = true; return on; }
   if (!s.spans) return landHeightAt;
   const n = s.ring.length, mx = s.ring.reduce((a, p) => a + p[0], 0) / n, my = s.ring.reduce((a, p) => a + p[1], 0) / n; let of = 0, z = null;
   const on = (x, y, t) => {
@@ -471,8 +473,9 @@ function bridgeEdge(s, terrain, snow) {
   return { geos: out, mat };
 }
 // A deck is one step up (src/scene_kinds.py, DECK_M): its floor stands a little past the
-// boards that close it in, which are nailed round what carries it.
-function deckEdge(ring, lift, terrain, snow, on) {
+// boards that close it in, which are nailed round what carries it. `joist`: one that stands at a height has boards that
+// high, and is open under them (02ya-deck.js, V5.42).
+function deckEdge(ring, lift, terrain, snow, on, joist) {
   const mat = typeof uprightMat === 'function' ? uprightMat('boards', 'boards', UP_WOOD.deck, snow) : null, out = [], thick = 0.028, top = lift + _SITE_LIFT_M * (SURFACE_LOOK.deck.rank + 1);
   const area = ring.reduce((s, p, i) => { const q = ring[(i + 1) % ring.length]; return s + p[0] * q[1] - q[0] * p[1]; }, 0), way = area > 0 ? ring : ring.slice().reverse(), n = way.length;
   const inset = (by) => way.map((p, i) => {
@@ -486,8 +489,8 @@ function deckEdge(ring, lift, terrain, snow, on) {
   side(inset(0.02), top - thick - 0.001, thick, 0.04, 1);             // the ends of its floor
   // And the board under them, in their shade: clear of the wet ground, with the dark under the deck below it (V5.12: it
   // ran straight down into the turf). What closes that dark stands well back.
-  const clear = Math.min(0.045, top * 0.25);
+  const clear = joist ? top - thick - 0.012 - joist : Math.min(0.045, top * 0.25);
   side(inset(0.052), clear, top - thick - 0.012 - clear, 0.03, 2);
-  side(inset(0.15), 0, clear + 0.05, 0.02, 3);
-  return { geos: out, mat };
+  if (!joist) side(inset(0.15), 0, clear + 0.05, 0.02, 3);
+  return { geos: out, mat, inset };
 }

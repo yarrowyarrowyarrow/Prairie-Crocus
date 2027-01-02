@@ -286,7 +286,7 @@ function boardsLaid(group, s, terrain) {
   set('position', pos, 3); set('normal', nor, 3); set('uv', uv, 2); set('aBoard', board, 4); set('aEnds', ends, 2);
   geo.setAttribute('color', new THREE.BufferAttribute(new Uint8Array(col), 4, true)); geo.setAttribute('aDry', new THREE.BufferAttribute(new Uint8Array(v), 1, true)); geo.setIndex(ix);
   const mesh = new THREE.Mesh(geo, thingMat(BOARD.look, 'boards'));
-  mesh.name = 'deck_floor'; mesh.receiveShadow = true; mesh.castShadow = !!s.spans; mesh.userData.count = many;      // (the water's stones lie in its shade)
+  mesh.name = 'deck_floor'; mesh.receiveShadow = true; mesh.castShadow = !!(s.spans || s.level); mesh.userData.count = many;      // (the water's stones lie in its shade)
   group.add(mesh);
   return many;
 }

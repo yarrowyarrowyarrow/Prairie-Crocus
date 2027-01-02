@@ -207,8 +207,8 @@ from typing import Callable, Optional
 from src.member_colors import TYPE_COLORS as _TYPE_COLORS
 from src.projection import Projector
 from src.project_store import plant_record_from_feature
-from src import scene_drives, scene_memo, scene_parts, scene_structures
-from src import yard_kinds
+from src import decks, scene_drives, scene_memo, scene_parts
+from src import scene_structures
 from src.scene3d import first_summer, plant_3d_state
 from src.taxon_names import two_words
 
@@ -496,7 +496,7 @@ def build_scene(project: dict, *, year: int = 0,
     from src import planting_years, reference_ecosystem, scene_views
     boundary = _boundary_ring(project)
     lat0, lng0 = scene_views.origin_of(project, boundary)   # the same in each
-    project, stage = planting_years.present(project, year)
+    whole, (project, stage) = project, planting_years.present(project, year)
     stood = reference_ecosystem.stood(project)
 
     proj = Projector(lat0, lng0)
@@ -931,7 +931,8 @@ def build_scene(project: dict, *, year: int = 0,
 
     # What the ground is (V3.45, the owner's D3): the drawn areas, the lines,
     # the street where its side is known, and a roof hint on each building.
-    site = scene_site.site_fields(project, proj, boundary_xy, buildings, plants)
+    site = scene_site.site_fields(project, proj, boundary_xy, buildings, plants,
+                                  whole)
     # And how its buildings stand: each part of a house at its own height, and
     # its doors (V5.36). Whoever goes by a whole outline reads ``buildings``.
     drawn = scene_parts.finish(buildings, project, proj, boundary_xy, site)
@@ -962,8 +963,7 @@ def build_scene(project: dict, *, year: int = 0,
             views["street"] = street
         house = scene_views.house_view(
             boundary_xy, plants, buildings, pin=pin, extent=yard,
-            doors=[s for s in structures
-                   if yard_kinds.is_door(s.get("struct_id"))])
+            doors=decks.views_out(structures, drawn, site))
         if house:
             views["house"] = house
 

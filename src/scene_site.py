@@ -646,12 +646,14 @@ def add_roofs(buildings: list) -> None:
 
 
 def site_fields(project: dict, proj, boundary_xy: Optional[list],
-                buildings: list, plants: Optional[list] = None) -> dict:
+                buildings: list, plants: Optional[list] = None,
+                whole: Optional[dict] = None) -> dict:
     """The scene's ``ground``, ``surfaces``, ``lines`` and ``street``, and a
     ``roof`` and ``windows`` on each of ``buildings`` (in place; the
     windows by rule since V4.15, ``src/scene_house.py``; whose each is and
     your house's paint since V4.17). ``plants`` are the scene's: under a walk's
-    trees lies what came down from them."""
+    trees lies what came down from them. ``whole``: the design with what has not
+    gone in yet by this year (``planting_years.present``)."""
     add_roofs(buildings)
     from src import scene_house
     scene_house.dress(buildings, project, proj, boundary_xy)
@@ -662,8 +664,10 @@ def site_fields(project: dict, proj, boundary_xy: Optional[list],
         [thing for b in buildings if b.get("kind") != "canopy"
          for thing in _closed(b.get("ring"))]
         + [(ln["points"], ln["width_m"] / 2) for ln in runs])
-    from src import scene_kinds
+    from src import decks, scene_kinds
     scene_kinds.bridges(areas, runs)              # a deck over a swale (V5.21)
+    decks.stand(areas, whole or project, proj, boundary_xy, buildings,
+                runs if whole is None or whole is project else None)
     if areas and areas[0].get("base"):
         # What was meant to meet does (V4.94): over the lawn, and under all that is drawn.
         areas[1:1] = scene_seams.seams(areas, boundary_xy, buildings, runs)

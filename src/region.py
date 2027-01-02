@@ -58,11 +58,11 @@ STREET_SIDES = ("north", "south", "east", "west")
 #: options, and an object which way it faces (``src/yard_kinds.py``); since
 #: V5.13 a bed what is there now, which its work is counted from, and a
 #: downspout how far its water is led; since V5.22 a path of gravel how much of
-#: it to add, and a bed what covers it.
+#: it to add, and a bed what covers it; since V5.42 a deck how high it stands.
 EXAMPLE_POLYGONS = {
     "custom_shape": ("label", "shape_type", "fill_color", "stroke_color",
                      "fill_opacity", "dash_array", "kind", "raised_cm",
-                     "surface", "now", "depth_cm", "covered"),
+                     "surface", "now", "depth_cm", "covered", "deck_cm"),
     "canopy_footprint": ("label", "shape_type", "fill_color", "stroke_color",
                          "fill_opacity", "dash_array", "height_m",
                          "cast_shade", "caster_kind", "tree_foliage", "kind",

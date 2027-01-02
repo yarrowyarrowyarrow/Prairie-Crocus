@@ -266,7 +266,7 @@ function _surfaceMesh(group, ring, kind, mat, terrain, name, lift, base) {
     : typeof base === 'function' ? floorOver(ring, base, terrain, up, look.tile)       // a deck, over what was dug (V5.21)
     : soft ? softSurface(ring, terrain, up, look.tile, wide)
       : slabs ? slabsLaid(slabs, over) : over(ring));
-  const mesh = new THREE.Mesh(typeof lieKept === 'function' ? lieKept(['laid', size, soft, wide, base && base.spans ? base.spans.join() : !!base, up, look.tile, !!slabs, JSON.stringify(ring)].join('|'), lay) : lay(), mat);
+  const mesh = new THREE.Mesh(typeof lieKept === 'function' ? lieKept(['laid', size, soft, wide, base && base.spans ? base.spans.join() : base && base.level ? 'level' : !!base, up, look.tile, !!slabs, JSON.stringify(ring)].join('|'), lay) : lay(), mat);
   if (has.GD_RUN < 3) _streetRun += groundRun(mesh.geometry, ring, _streetRun); else if (has.GD_RUN && !slabs) slabRun(mesh.geometry, ring);
   mesh.name = name;
   mesh.receiveShadow = true;
@@ -451,6 +451,7 @@ function* siteSteps(group, sc) {
     // stood through it, a pale patch with a hard edge (V5.32, F564).
     const lawn = s.base && s.kind === 'lawn';
     const mesh = _surfaceMesh(group, s.ring, kind, mat, t, 'surface:' + (s.driven ? kind : s.kind), s.lift_m, s.edge === 'boards' && typeof liesOn === 'function' ? liesOn(s) : lawn);
+    if (s.level && mesh) mesh.castShadow = true;                  // it stands clear of the ground (V5.42, 02ya-deck.js)
     if (lawn && mesh) group.userData.lawn = mesh.renderOrder;                       // (a swale in it is painted next, 02n-lie.js)
     if (flags) flagsLaid(group, s, t); else if (typeof boardsLie === 'function' && boardsLie(s, m)) boardsLaid(group, s, t); else if (kind === 'pavers' && typeof courseLaid === 'function') courseLaid(group, s, t, m);
     yield;
@@ -812,11 +813,12 @@ function buildBuildings(group, buildings, terrain, month) {
     }
     // The extrusions' UVs are metres; the gable ends get the same.
     for (const w of walls) b.walls.push(look.lap ? (w.attributes.uv ? w : _lapUV(w, lo)) : w);
-    const h = { ring, lo, hi, wallTop, walls, windows: bld.windows, corners: bld.corners, open, bld,
+    const windows = typeof deckWindows === 'function' ? deckWindows(bld, hi, wallTop, terrain) : bld.windows;      // (behind a deck they are up with its floor, V5.42)
+    const h = { ring, lo, hi, wallTop, walls, windows, corners: bld.corners, open, bld,
                 small: !bld.outline && top - hi < 3.4, pitched: wallTop < top - _FLAT_ROOF_M - 0.01 };
     if (look.corners && !open) _corners(h, b.trims);
     b.houses.push(h); b.eaves.push(..._EAVES.slice(eaves));
-    for (const w of bld.windows || []) _window(w, hi, b.trims, b.panes);
+    for (const w of windows || []) _window(w, hi, b.trims, b.panes);
     if (typeof doorsPlain === 'function') doorsPlain(h, look, terrain, b);      // V5.36, 02qa-doors.js
   }
   const add = (geos, mat, name, keepUV) => {

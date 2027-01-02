@@ -61,7 +61,8 @@ function doorStairs(at, half, top, landing, terrain) {
   return out;
 }
 // The stairs of a house's front door, or null where there is a porch before it; and of a porch.
-function _drFront(d, level, terrain) { return d.porch ? null : doorStairs(d.at, d.w / 2 + DOORS.side, level + d.sill - 0.012, DOORS.landing, terrain); }
+// (Nor where it opens on to a deck that stands at a height: 02ya-deck.js, V5.42.)
+function _drFront(d, level, terrain) { return d.porch || d.deck ? null : doorStairs(d.at, d.w / 2 + DOORS.side, level + d.sill - 0.012, DOORS.landing, terrain); }
 function _drPorch(bld, level, terrain) { return bld.step ? doorStairs(bld.step, 0.65, level + bld.floor, 0, terrain) : []; }
 
 // ── in one colour ───────────────────────────────────────────────────────────
@@ -90,10 +91,12 @@ function doorsPlain(h, look, terrain, b) {
       b.trims.push(_drPut(d.at, foot)(_faces(trims))); b.panes.push(_drPut(d.at, foot)(_faces(panes)));
       continue;
     }
-    const put = _drPut(d.at, h.hi + d.sill), stairs = _drFront(d, h.hi, terrain);
+    const at = d.deck ? deckDoor(d, h, terrain) : [d.sill, d.h]; if (!at) continue;
+    if (d.kind === 'garden') { glassDoorPlain(d, h, at, b); continue; }
+    const [sill, tall] = at, put = _drPut(d.at, h.hi + sill), stairs = _drFront(d, h.hi, terrain);
     // A storm door before it, glass in a frame: dark from top to foot it was a hole in the wall.
-    _drBoard(panes, -w, w, 0, d.h, 0.035); _drBoard(trims, -w, w, 0, 0.2, 0.045); _drBoard(trims, -w, w, d.h * 0.42, d.h * 0.42 + 0.1, 0.045);
-    _drBoard(trims, -w - 0.1, -w + 0.06, 0, d.h, 0.065); _drBoard(trims, w - 0.06, w + 0.1, 0, d.h, 0.065); _drBoard(trims, -w - 0.1, w + 0.1, d.h - 0.06, d.h + 0.1, 0.07);
+    _drBoard(panes, -w, w, 0, tall, 0.035); _drBoard(trims, -w, w, 0, 0.2, 0.045); _drBoard(trims, -w, w, tall * 0.42, tall * 0.42 + 0.1, 0.045);
+    _drBoard(trims, -w - 0.1, -w + 0.06, 0, tall, 0.065); _drBoard(trims, w - 0.06, w + 0.1, 0, tall, 0.065); _drBoard(trims, -w - 0.1, w + 0.1, tall - 0.06, tall + 0.1, 0.07);
     b.trims.push(put(_faces(trims))); b.panes.push(put(_faces(panes)));
     if (stairs) blocks(d.at, w + DOORS.side, stairs);
   }
@@ -185,8 +188,10 @@ function doorsDressed(h, group, { trim, below, wood, glass, stone }) {
       block(d.at, -w - c, w + c, 0, DOORS.lip, foot + 0.02);
       continue;
     }
+    const at = d.deck ? deckDoor(d, h, terrain) : [d.sill, d.h]; if (!at) continue;
+    if (d.kind === 'garden') { glassDoor(d, h, at, trim, wood, glass); continue; }
     const treads = _drFront(d, h.hi, terrain); if (treads) stairs(d.at, d.w / 2 + DOORS.side, treads);
-    (group.userData.doors = group.userData.doors || []).push([d, h.hi + d.sill]);
+    (group.userData.doors = group.userData.doors || []).push([d.deck ? Object.assign({}, d, { h: at[1] }) : d, h.hi + at[0]]);
   }
   if (!h.open) return;
   const top = h.hi + bld.floor, turn = _drTurn(h.ring), { post } = DOORS;
@@ -269,7 +274,7 @@ function doorwaysKept(sc) {
     }
     if (b.step) { const steps = _drPorch(b, level, terrain); add(b.step, 0.8, (steps.length ? steps[steps.length - 1][1] : 0) + 0.6); }
   }
-  return out;
+  return out.concat(deckKept(sc, _drMine(sc).flatMap((b) => (b.doors || []).filter((d) => d.deck && d.kind === 'front'))));
 }
 function porchRooms(sc) { return porchesOf(sc).map((b) => b.ring); }
 // What one stands on: a porch's floor, the steps up to it or to a door, and the step a placed door has, as `SITE_RISES` has
@@ -291,14 +296,15 @@ function porchFloors(sc) {
     if (b.part === 'porch') add(b.ring, (x, y) => level() + b.floor - groundHeightAt(x, y, terrain));
     if (b.step) stairs(b.step, 0.65, () => _drPorch(b, level(), terrain));
     for (const d of b.doors || []) {
-      if (d.kind === 'front' && !d.porch) stairs(d.at, d.w / 2 + DOORS.side, () => _drFront(d, level(), terrain));
+      if (d.kind === 'front' && !d.porch && !d.deck) stairs(d.at, d.w / 2 + DOORS.side, () => _drFront(d, level(), terrain));
       if (d.kind !== 'garage') continue;
       const w = d.w / 2 + DOORS.casing, foot = once(() => _drGarageFoot(d, terrain)); add([[-w, 0], [w, 0], [w, DOORS.lip], [-w, DOORS.lip]].map(([t, z]) => _drAt(d.at, t, z)), (x, y) => Math.max(0, foot() + 0.02 - groundHeightAt(x, y, terrain)));
     }
   }
   for (const s of (sc && sc.structures) || []) if (s.struct_id === 'door' && s.facing_deg != null) {
     const f = s.facing_deg * Math.PI / 180, nx = Math.sin(f), ny = Math.cos(f), back = (s.width_m || 0.3) / 2, at = [s.x - nx * back, s.y - ny * back, nx, ny], half = _DR_PLACED.half * (Math.max(0.6, s.size_m || 0.9) + 0.3) / _DR_PLACED.wide;
-    const foot = once(() => groundHeightAt(at[0], at[1], terrain)); add([[-half, 0], [half, 0], [half, _DR_PLACED.deep], [-half, _DR_PLACED.deep]].map(([t, z]) => _drAt(at, t, z)), (x, y) => Math.max(0, foot() + _DR_PLACED.high - groundHeightAt(x, y, terrain)));
+    // (None where it is up on a deck: that is its step.)
+    const foot = once(() => (deckFloorAt(at, terrain) === null ? groundHeightAt(at[0], at[1], terrain) : -99)); add([[-half, 0], [half, 0], [half, _DR_PLACED.deep], [-half, _DR_PLACED.deep]].map(([t, z]) => _drAt(at, t, z)), (x, y) => Math.max(0, foot() + _DR_PLACED.high - groundHeightAt(x, y, terrain)));
   }
   return out;
 }

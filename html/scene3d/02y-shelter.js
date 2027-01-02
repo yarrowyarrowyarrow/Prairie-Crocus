@@ -65,12 +65,12 @@ function shelterFloors(sc) {
     // (Its own height is asked for when somebody first stands there: the ground has been shaped by then.)
     return { ring, x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys),
              floor: (x, y) => (level === null ? (level = thingFoot(s, sc.terrain || null) + SHELTER.floor) : level) - groundHeightAt(x, y, sc.terrain || null) };
-  }).concat(porchFloors(sc));
+  }).concat(porchFloors(sc), deckFloors(sc));
 }
 
 // In the walker's axes, x and z = -y: each post, and a cabana's three walls. Its front is open.
 function shelterWalls(sc) {
-  const out = porchPosts(sc);
+  const out = porchPosts(sc).concat(deckWalls(sc));      // (and a deck's railing, V5.42)
   for (const s of _shOf(sc)) {
     const room = s.struct_id === 'cabana', posts = _shPosts(s);
     for (const [x, y] of room ? posts.slice(0, 2) : posts) out.push({ x, z: -y, r: SHELTER.post * 0.7 });

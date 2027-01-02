@@ -673,7 +673,7 @@ class WhatCoversTheGround(unittest.TestCase):
 
     def test_which_have_details_to_change(self):
         for key, want in (("path", True), ("bed", True), ("mulch", True),
-                          ("patio", True), ("lawn", False), ("deck", False),
+                          ("patio", True), ("lawn", False), ("deck", True),
                           ("building", False), ("pond", False)):
             self.assertEqual(Y.has_details(area(key, 0, 0, 4, 4)), want, key)
         self.assertFalse(Y.has_details(outline()))

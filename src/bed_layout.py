@@ -193,8 +193,7 @@ class Yard:
         feats = [f for f in project.get("features") or []
                  if (f.get("properties") or {}).get("element_type") != "plant"]
         stand = _Standing(feats, proj, lot, shape)
-        stand.ruled = _ruled(project, feats, proj, street) \
-            if stand.built.area else []
+        stand.ruled = _ruled(project, proj, street) if stand.built.area else []
         house = stand.house
         if lot.area > ACREAGE_M2:
             if house is None:
@@ -754,6 +753,9 @@ class _Edges:
             out.append((stand.front() or max(
                 fronts, key=lambda s: s.length_m).middle, toward, 60.0))
         out = [(*way, DOOR_M) for way in out]
+        # Down from a deck, and a step or two on (V5.42).
+        out += [(d.at, d.way, d.down + DOORSTEP_M, d.width / 2.0)
+                for d in stand.ruled if d.kind == "stairs"]
         # What a car comes in by, as far as the next building in its way, where
         # no drive is drawn.
         out += [(d.at, d.way, 60.0, d.width / 2.0 + DRIVE_M)
@@ -772,21 +774,24 @@ class _Edges:
 
 
 class _Door(NamedTuple):
-    """A door by rule, in metres; ``way``: out of it."""
+    """A door by rule, in metres; ``way``: out of it. And a deck's stairs
+    (``src/decks.py``), which come ``down`` so far out."""
     kind: str
     at: tuple
     way: tuple
     width: float
+    down: float = 0.0
 
 
-def _ruled(project: dict, feats: list, proj, street: str) -> list:
+def _ruled(project: dict, proj, street: str) -> list:
     """The doors nobody drew, where the 3D has them (``src/scene_parts.py``)."""
     from src import scene_parts
     out = []
-    for d in scene_parts.doors_of(dict(project, features=feats), street):
+    for d in scene_parts.doors_of(project, street):
         b = math.radians(d["bearing"])
         out.append(_Door(d["kind"], proj.to_xy(d["lat"], d["lng"]),
-                         (math.sin(b), math.cos(b)), d["width_m"]))
+                         (math.sin(b), math.cos(b)), d["width_m"],
+                         d.get("run_m", 0.0)))
     return out
 
 

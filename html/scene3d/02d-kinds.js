@@ -163,7 +163,7 @@ function setSiteRises(surfaces, sc) {
     const rise = { ring: s.ring, lift: s.lift_m + _SITE_LIFT_M * (look.rank + 1), x0: Math.min(...xs),
                    x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
     // A deck goes over what was dug under it, so there it stands the higher (V5.21).
-    if (s.edge === 'boards' && typeof liesOn === 'function') { const on = liesOn(s), t = (sc || {}).terrain || null; rise.over = (x, y) => on(x, y, t) - groundHeightAt(x, y, t); }
+    if (s.edge === 'boards' && typeof liesOn === 'function') { const on = liesOn(s), t = (sc || {}).terrain || null; rise.over = (x, y) => on(x, y, t) - groundHeightAt(x, y, t); rise.deck = !!s.level; }      // (`deck`: 02ya-deck.js, V5.42)
     SITE_RISES.push(rise);
   }
 }
@@ -296,7 +296,8 @@ function* kindExtrasSteps(group, sc) {
   group.add(mesh);
 }
 function _deckBoards(group, s, terrain, month) {
-  const { geos, mat } = s.spans ? bridgeEdge(s, terrain, seasonSnow(month)) : deckEdge(s.ring, s.lift_m, terrain, seasonSnow(month), liesOn(s));
+  if (s.level) deckDark(group, s, terrain, month);
+  const { geos, mat } = s.level ? deckBuilt(s, terrain, seasonSnow(month)) : s.spans ? bridgeEdge(s, terrain, seasonSnow(month)) : deckEdge(s.ring, s.lift_m, terrain, seasonSnow(month), liesOn(s));
   if (!geos.length) return;
   const mesh = new THREE.Mesh(geos.length === 1 ? geos[0] : mergeGeometries(geos, false), mat || new THREE.MeshStandardMaterial({ color: 0x8a6a4c, roughness: 1 }));
   mesh.name = 'deck_edge'; mesh.castShadow = mesh.receiveShadow = true;

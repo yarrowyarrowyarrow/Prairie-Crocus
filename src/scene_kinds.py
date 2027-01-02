@@ -436,6 +436,7 @@ def bridges(surfaces: list, lines: list) -> None:
                     or max(wide) - min(wide) > BRIDGE_WIDE_M):
                 continue
             row["lift_m"] = BRIDGE_M
+            row.pop("level", None)
             row["spans"] = [round(ux, 4), round(uy, 4), ln["sunk_m"]]
             break
 
@@ -472,6 +473,10 @@ def dress(row: dict, feature: dict, ring: list, plants_xy=()) -> dict:
         row["bank_m"] = round(min(HEAP_SIDE_M, 0.75 * half), 2)
     elif k.look == "deck" and not row.get("lift_m"):
         row["lift_m"], row["edge"] = DECK_M, "boards"
+        from src import decks
+        if decks.is_built(feature):      # it stands, and is level (V5.42)
+            row["level"] = True
+            row["lift_m"] = decks.height_cm(feature.get("properties")) / 100.0
     elif k.key == "driveway":
         row["driven"] = True             # it reaches the road, and is ploughed (V5.37)
     return row

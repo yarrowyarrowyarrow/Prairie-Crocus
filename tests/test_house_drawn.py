@@ -38,7 +38,9 @@ _VIEWER = "\n".join([
     viewer_function("houseCorner", "02c-site.js"),
     viewer_function("_inRing", "02d-kinds.js"),
     viewer_function("ringNearest", "08-modes.js"),
-    (_JS / "scene3d" / "02qa-doors.js").read_text(encoding="utf-8"),
+    "const SITE_RISES = [];",                    # no deck is before these doors
+    *((_JS / "scene3d" / name).read_text(encoding="utf-8")
+      for name in ("02qa-doors.js", "02ya-deck.js")),
 ])
 
 

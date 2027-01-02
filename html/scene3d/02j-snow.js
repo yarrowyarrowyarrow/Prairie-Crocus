@@ -119,6 +119,11 @@ function* snowFieldSteps(sc, deep) {
     else if (woody && ever && tall < 1.2) near(p.x, p.y, r * 1.15, (k, t) => { heap[k] = Math.max(heap[k], Math.min(tall * 0.75, deep * 1.2) * (1 - _snowSmooth(t))); });
     else if (tall > deep * 1.2) near(p.x, p.y, r * 1.3 + 0.1, (k, t) => { caught[k] = Math.max(caught[k], (woody ? 1 : 0.75) * (1 - _snowSmooth(t))); });
   }
+  // Under a deck that stands at a height little of it gets in (V5.42, 02ya-deck.js).
+  for (const s of (sc.surfaces || []).filter((q) => q.level && (q.ring || []).length > 2)) {
+    const r = [_snowRing(s.ring)], i0 = Math.max(0, Math.ceil((r[0].x0 - x0) / step)), i1 = Math.min(nx - 1, Math.floor((r[0].x1 - x0) / step)), j0 = Math.max(0, Math.ceil((r[0].y0 - y0) / step)), j1 = Math.min(ny - 1, Math.floor((r[0].y1 - y0) / step));
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const e = _snowEdge(r, x0 + i * step, y0 + j * step, 0.01), k = j * nx + i; if (e && e.inside) kept[k] = Math.min(kept[k], 0.1 + 0.9 * _snowSmooth(Math.max(0, 1 - e.d / (0.25 + s.lift_m * 0.5)))); }
+  }
   const walls = (sc.buildings || []).filter((s) => s.kind !== 'canopy' && s.ring && s.ring.length > 2).map((s) => _snowRing(s.ring));
   const lines = (sc.lines || []).filter((s) => s.kind !== 'strip' && s.kind !== 'frame' && (s.points || []).length > 1).map((s) => { const r = _snowRing(s.points); r.open = true; return r; });
   const out = new Float32Array(nx * ny);
@@ -252,7 +257,8 @@ function* snowSteps(group, sc) {
   mesh.name = 'snow'; mesh.receiveShadow = true; mesh.renderOrder = 1;
   _snowBuries(group, b);
   group.add(mesh);
-  _snowOnBeds(group, sc);
+  _snowOnBeds(group, sc, (sc.surfaces || []).filter((q) => !q.level), 'snow');
+  if (typeof deckSnow === 'function') _snowOnBeds(group, sc, deckSnow(sc), 'roof');      // (the ground's shade is under it and not on it)
   return mesh;
 }
 
@@ -266,12 +272,12 @@ function _snowBuries(group, b) {
   });
 }
 
-// On a raised bed it is a loaf: over the soil's edge it is rounded down to the frame.
-function _snowOnBeds(group, sc) {
-  const pos = [], uv = [], idx = [], mat = snowMat('snow', { side: THREE.DoubleSide }), t = sc.terrain || null, d = _snow.deep * 0.9;
-  for (const s of sc.surfaces || []) {
+// On a raised bed it is a loaf: over the soil's edge it is rounded down to the frame. `thin`: of a stair's tread, which is trodden.
+function _snowOnBeds(group, sc, beds, look) {
+  const pos = [], uv = [], idx = [], mat = snowMat(look, { side: THREE.DoubleSide }), t = sc.terrain || null;
+  for (const s of beds) {
     if (!(s.lift_m > 0) || !s.ring || s.ring.length < 3 || !mat) continue;
-    const at = _waterRing(s.ring), n = at.length, from = pos.length / 3, rows = 6, on = typeof liesOn === 'function' ? liesOn(s) : groundHeightAt; let area = 0, round = 0;
+    const d = _snow.deep * 0.9 * (s.thin || 1), at = _waterRing(s.ring), n = at.length, from = pos.length / 3, rows = 6, on = typeof liesOn === 'function' ? liesOn(s) : groundHeightAt; let area = 0, round = 0;
     at.forEach(([x, y], i) => { const q = at[(i + 1) % n]; area += (x * q[1] - q[0] * y) / 2; round += Math.hypot(q[0] - x, q[1] - y); });
     const r = Math.min(0.2, 1.4 * area / round);                                             // and no wider than a narrow one allows
     const put = (x, y, high, nx, ny) => { pos.push(x, on(x, y, t) + s.lift_m + high, -y); uv.push(nx * (d - high), ny * (d - high)); };

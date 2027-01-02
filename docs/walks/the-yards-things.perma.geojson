@@ -3,7 +3,7 @@
   "properties": {
     "schema_version": "1.11",
     "project_name": "One of everything on the Yard list",
-    "created": "2027-01-02T03:59:10.534863",
+    "created": "2027-01-02T05:02:00.440011",
     "hardiness_zone": null,
     "notes": "",
     "site_config": {
@@ -50,7 +50,7 @@
       },
       "properties": {
         "element_type": "property_boundary",
-        "boundary_id": "b_api_bd4c944f",
+        "boundary_id": "b_api_b9374122",
         "color": "green",
         "show_lengths": true,
         "show_area": true
@@ -396,6 +396,7 @@
       },
       "properties": {
         "kind": "deck",
+        "deck_cm": 75,
         "element_type": "custom_shape",
         "shape_type": "Patio / Deck",
         "fill_color": "#a1887f",
@@ -603,7 +604,7 @@
         "element_type": "plant",
         "plant_id": 145,
         "common_name": "Joe-Pye Weed",
-        "feature_id": "pf_749cf63c3082",
+        "feature_id": "pf_875981bd6038",
         "quantity": 1
       }
     },
@@ -620,7 +621,7 @@
         "element_type": "plant",
         "plant_id": 145,
         "common_name": "Joe-Pye Weed",
-        "feature_id": "pf_647c422476f2",
+        "feature_id": "pf_0fcb9a18c9b9",
         "quantity": 1
       }
     },
@@ -637,7 +638,7 @@
         "element_type": "plant",
         "plant_id": 25,
         "common_name": "Bebb's Sedge",
-        "feature_id": "pf_da8b7fa2b0f9",
+        "feature_id": "pf_aacc02c4db02",
         "quantity": 1
       }
     },
@@ -654,7 +655,7 @@
         "element_type": "plant",
         "plant_id": 390,
         "common_name": "Wire Rush",
-        "feature_id": "pf_74c0f47259d5",
+        "feature_id": "pf_15f4443f8f8f",
         "quantity": 1
       }
     },
@@ -671,7 +672,7 @@
         "element_type": "plant",
         "plant_id": 56,
         "common_name": "Canada Anemone",
-        "feature_id": "pf_c668fa87aab6",
+        "feature_id": "pf_de8119e4333d",
         "quantity": 1
       }
     },
@@ -688,7 +689,7 @@
         "element_type": "plant",
         "plant_id": 56,
         "common_name": "Canada Anemone",
-        "feature_id": "pf_896bd8e7f619",
+        "feature_id": "pf_1cd1c2eee71f",
         "quantity": 1
       }
     },
@@ -981,7 +982,7 @@
         "element_type": "plant",
         "plant_id": 34,
         "common_name": "Blanketflower",
-        "feature_id": "pf_7cc016080ea1",
+        "feature_id": "pf_043f98a88329",
         "quantity": 1
       }
     },
@@ -998,7 +999,7 @@
         "element_type": "plant",
         "plant_id": 37,
         "common_name": "Blue Grama Grass",
-        "feature_id": "pf_ee3ff733f3c0",
+        "feature_id": "pf_db7297eda549",
         "quantity": 1
       }
     },
@@ -1015,7 +1016,7 @@
         "element_type": "plant",
         "plant_id": 134,
         "common_name": "Harebell",
-        "feature_id": "pf_e7d02e329552",
+        "feature_id": "pf_0bedd5526605",
         "quantity": 1
       }
     },
@@ -1032,7 +1033,7 @@
         "element_type": "plant",
         "plant_id": 37,
         "common_name": "Blue Grama Grass",
-        "feature_id": "pf_1afaec0e4288",
+        "feature_id": "pf_c7c10ae12556",
         "quantity": 1
       }
     },
@@ -1188,7 +1189,7 @@
         "element_type": "plant",
         "plant_id": 228,
         "common_name": "Prairie Rose",
-        "feature_id": "pf_a58d1f999de2",
+        "feature_id": "pf_8e57edd1ca9a",
         "quantity": 1
       }
     },
@@ -1205,7 +1206,7 @@
         "element_type": "plant",
         "plant_id": 71,
         "common_name": "Common Snowberry",
-        "feature_id": "pf_ea40391cc28f",
+        "feature_id": "pf_bf9c7d0f54e6",
         "quantity": 1
       }
     },
@@ -1360,7 +1361,7 @@
         "element_type": "plant",
         "plant_id": 37,
         "common_name": "Blue Grama Grass",
-        "feature_id": "pf_05b2d571c4e7",
+        "feature_id": "pf_7736402a484a",
         "quantity": 1
       }
     },
@@ -1377,7 +1378,7 @@
         "element_type": "plant",
         "plant_id": 43,
         "common_name": "Boreal Yarrow",
-        "feature_id": "pf_4dcd27ed3b63",
+        "feature_id": "pf_0e223908f869",
         "quantity": 1
       }
     },
@@ -1394,7 +1395,7 @@
         "element_type": "plant",
         "plant_id": 34,
         "common_name": "Blanketflower",
-        "feature_id": "pf_08f08f75c0c7",
+        "feature_id": "pf_bf7e9ee6badb",
         "quantity": 1
       }
     },
@@ -1549,7 +1550,7 @@
         "element_type": "plant",
         "plant_id": 301,
         "common_name": "Smooth Aster",
-        "feature_id": "pf_f7aa081ca8db",
+        "feature_id": "pf_74ab4ca58579",
         "quantity": 1
       }
     },
@@ -1566,7 +1567,7 @@
         "element_type": "plant",
         "plant_id": 226,
         "common_name": "Prairie Goldenrod",
-        "feature_id": "pf_0df44ae096dc",
+        "feature_id": "pf_bd92eae7f326",
         "quantity": 1
       }
     },
@@ -1583,7 +1584,7 @@
         "element_type": "plant",
         "plant_id": 192,
         "common_name": "Northern Bedstraw",
-        "feature_id": "pf_335723282331",
+        "feature_id": "pf_b7a6032971a6",
         "quantity": 1
       }
     },
@@ -1876,7 +1877,7 @@
         "element_type": "plant",
         "plant_id": 374,
         "common_name": "Wild Bergamot",
-        "feature_id": "pf_091ba3ebf288",
+        "feature_id": "pf_602321304874",
         "quantity": 1
       }
     },
@@ -1893,7 +1894,7 @@
         "element_type": "plant",
         "plant_id": 86,
         "common_name": "Dotted Blazingstar",
-        "feature_id": "pf_939115917dc5",
+        "feature_id": "pf_c2acab829a69",
         "quantity": 1
       }
     },
@@ -1910,7 +1911,7 @@
         "element_type": "plant",
         "plant_id": 374,
         "common_name": "Wild Bergamot",
-        "feature_id": "pf_0617076238b8",
+        "feature_id": "pf_4f489e440b3a",
         "quantity": 1
       }
     },
@@ -1927,7 +1928,7 @@
         "element_type": "plant",
         "plant_id": 34,
         "common_name": "Blanketflower",
-        "feature_id": "pf_e0c3517a0e79",
+        "feature_id": "pf_7d9aa30142c4",
         "quantity": 1
       }
     },
@@ -1944,7 +1945,7 @@
         "element_type": "plant",
         "plant_id": 37,
         "common_name": "Blue Grama Grass",
-        "feature_id": "pf_0973c2d25397",
+        "feature_id": "pf_8bcc0945db76",
         "quantity": 1
       }
     },

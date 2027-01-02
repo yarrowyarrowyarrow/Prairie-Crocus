@@ -256,7 +256,7 @@ class Project:
         """Draw an area of a Yard palette ``kind`` (``src/yard_kinds.py``:
         ``"bed"``, ``"path"``, ``"pond"``, ``"building"``…) on ``ring``, a list
         of ``(lat, lng)``, with its options (``raised_cm=45``,
-        ``surface="gravel"``, ``building="garage"``…). V3.72.
+        ``surface="gravel"``, ``building="garage"``, ``deck_cm=55``…). V3.72.
 
         Raises:
             ValueError: for a kind that is not an area.

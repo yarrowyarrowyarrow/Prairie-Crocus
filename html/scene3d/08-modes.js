@@ -156,6 +156,7 @@ function buildCritterObstacles() {
     const top = terrainHeightAt(cx, cy, lastTerrain) + (b.height_m || 4);
     critterObstacles.push(b.kind === 'canopy' ? { x: cx, z: -cy, r: 0.32, top } : { x: cx, z: -cy, r, top, ring: ring.map((pt) => [pt[0], -pt[1]]) });
   }
+  if (typeof deckSolids === 'function') critterObstacles.push(...deckSolids(sc));         // V5.42, 02ya-deck.js
 }
 
 // Push a flying/walking animal out of anything solid it has entered, in place
@@ -553,7 +554,9 @@ function walkStep(t) {
   const [sx, sz] = resolveWalkCollision(walkAvatar.position.x, walkAvatar.position.z);
   walkAvatar.position.x = sx; walkAvatar.position.z = sz;
   if (typeof fenceStep === 'function') fenceStep(moving ? move : null, dt);
-  walkAvatar.position.y = groundAt(walkAvatar.position.x, walkAvatar.position.z);
+  // Up a step in a few frames, and not in one (V5.42): a deck's stairs are seven of them.
+  const on = groundAt(walkAvatar.position.x, walkAvatar.position.z), up = on - walkAvatar.position.y;
+  walkAvatar.position.y = Math.abs(up) > 1.5 ? on : walkAvatar.position.y + Math.max(-7 * dt, Math.min(4 * dt, up));
   walkAvatar.rotation.y = walkerTurn(walkFacing);
   // The walk: hips, knees, arms, the bob and the net's swing (V4.14, F328),
   // in 20b-gardener.js, which loads after the loop starts, hence the guard.

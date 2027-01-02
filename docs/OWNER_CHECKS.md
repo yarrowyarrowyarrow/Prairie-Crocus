@@ -599,7 +599,7 @@ tree, a bee log and a patch of bare ground, a bee hotel, a pond, a mulched bed, 
 beyond them a hedge, wild ground, a brush pile and a snag. Along its right: a native lawn, a rock garden,
 a rain garden with a swale running into it, a bed, a fire ring, a patio, a compost bin and a shed, with
 the downspout and the rain barrel at the corner of the house. At the right edge, since V5.37, a garage and its
-concrete driveway, and since V5.40 a concrete walk round it.
+concrete driveway, and since V5.40 a concrete walk round it. Since V5.42 the deck stands four steps up.
 
 - [ ] **Walk up the path and round each side, and stop two steps from each thing.**
   - Should see: each of them the thing it is, without having to think. Compare with [the sheet](plans/V5.12/the-things.jpg).
@@ -619,6 +619,7 @@ concrete driveway, and since V5.40 a concrete walk round it.
   - From: [V5.12](plans/V5.12-the-yards-things-made-real.md) (F431)
 - [ ] **Walk straight through the rain garden, along the swale, over the rock garden, and onto the deck.**
   - Should see: the ground going down, and up, and he with it; one step up onto the boards.
+  - Since V5.42 that deck stands four steps up: he goes up it by its stairs, from the path.
   - Wrong if: he wades or floats, a thin bright line runs along the lip of a dip, or lawn comes up through the middle of one.
   - From: [V5.12](plans/V5.12-the-yards-things-made-real.md) (F431)
 - [ ] **Same walk → Season: October, January, April.**
@@ -639,6 +640,7 @@ concrete driveway, and since V5.40 a concrete walk round it.
   - From: [V5.12](plans/V5.12-the-yards-things-made-real.md) (F431)
 - [ ] **Do the bench, the fire ring, the deck and the snag look like the ones you know?** Say what is off: the size, the colour of the wood, how it is put together.
   - Should see: a park bench of slats on iron ends, a steel ring with a grate on a post, a deck one step up, a dead trunk that has lost its bark.
+  - Since V5.42 the deck is four steps up, with posts, stairs and a railing.
   - Wrong if: you would not have one like it in Edmonton.
   - From: [V5.12](plans/V5.12-the-yards-things-made-real.md) (F431)
 
@@ -1248,6 +1250,31 @@ Before and now, drawn without a graphics card, of made-up streets: [the picture]
   - Should see: a concrete walk from the driveway round the garage and behind the shed, which turns two corners.
   - Wrong if: the slabs at the corners look cut off or run into one another, or the walk looks like another thing than the driveway's concrete.
   - From: [V5.40](plans/V5.40-the-walk-to-the-front-door.md) (F586)
+
+### A deck at its own height (V5.42)
+
+Before and now, drawn without a graphics card, of a made-up yard: [the picture](plans/V5.42/before-and-now.jpg).
+
+- [ ] **Your own yard → right-click your deck → Details… (or Placement → Yard → Beds and ground → Deck, and draw it along the wall) → How high → the steps that go up to yours → 3D window → Walk round it.**
+  - Should see: your deck, near enough: as high as yours, on posts, its stairs at the path you drew to it or at one end, a railing if it is four steps up or more, and a glass door out to it. The windows of that wall are up with its floor.
+  - Wrong if: its stairs go into a bed, the door hangs in the air or stands under the floor, the boards run across a window, or there is a gap between the deck and the wall. Say too if the question asks in other words than you would use: do you know how many steps go up to your deck?
+  - From: [V5.42](plans/V5.42-a-deck-at-its-own-height.md) (F344)
+- [ ] **No deck of your own: [`walks/the-yards-things.perma.geojson`](walks/the-yards-things.perma.geojson) → 3D window → ⚙ → Detail: Lifelike → 🚶 Walk → up the stairs from the path, along the railing, and down again. Then walk at the railing from the lawn.**
+  - Should see: he goes up step by step, stands on the boards, and the railing stops him from both sides.
+  - Wrong if: he rises in one jump, goes through a board or the railing, sinks into the floor, or the view is under the boards.
+  - From: [V5.42](plans/V5.42-a-deck-at-its-own-height.md) (F344)
+- [ ] **The same yard → stand on the lawn two steps from the deck and look at it: its posts, the boards round it, the railing's bars, the dark under it. Then 👁 Look → wheel in to it, from as low as the view goes.**
+  - Should see: wood that is put together as a deck is here, with its grain along each board, and dark, bare ground beneath.
+  - Wrong if: the bars crawl or flicker as you move, a board ends in the air, the underside is as bright as the top, or you would not have one like it in Edmonton. Say what is off.
+  - From: [V5.42](plans/V5.42-a-deck-at-its-own-height.md) (F344)
+- [ ] **The same yard → Season: January.**
+  - Should see: snow on the floor and on each stair, little under the deck, and the railing bare.
+  - Wrong if: snow hangs over an edge, lies in the air under the floor or covers the door.
+  - From: [V5.42](plans/V5.42-a-deck-at-its-own-height.md) (F344)
+- [ ] **A design of yours that has a deck from before → 3D window.**
+  - Should see: it lies as it did, one step up.
+  - Wrong if: anything about it is another than it was.
+  - From: [V5.42](plans/V5.42-a-deck-at-its-own-height.md) (F344)
 
 ### The trees of an Edmonton street (V5.39)
 
