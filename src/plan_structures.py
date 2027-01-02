@@ -24,7 +24,11 @@ def seat(project, ids, boundary, keepout, fills,
 
     The plants already in the design count as taken too (V3.81): a bee hotel
     had been seated 0.35 m from a plant an earlier plan put there, which it
-    shades once objects cast (F293)."""
+    shades once objects cast (F293). With nothing drawn, neither an outline
+    nor a bed, there is no yard to stand one in: only the command line can ask
+    for that, and it stopped here with a TypeError until V5.48."""
+    if not boundary:
+        return 0
     from src.exclusion import is_clear
     from src.geometry import point_in_ring
     from src.llm_design import _cell_dist_m as _apart_m

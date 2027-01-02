@@ -186,6 +186,21 @@ class TestCli(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertTrue(os.path.exists(path))
 
+    def test_generate_a_back_yard_with_nothing_drawn(self):
+        """The command line has no outline to give, and a back yard's plan
+        seats a brush pile and a bee hotel inside one: it stopped with a
+        TypeError until V5.48. The plants are planned, and neither is put
+        where nobody has said there is a yard."""
+        path = os.path.join(_TMP_DIR, "gen_back.perma.geojson")
+        code, _out, _ = _run(["generate", "--setting", "back", "--lat",
+                              "53.5461", "--lng", "-113.4938", "--out", path])
+        self.assertEqual(code, 0)
+        with open(path, encoding="utf-8") as f:
+            kinds = [x["properties"]["element_type"]
+                     for x in json.load(f)["features"]]
+        self.assertGreater(kinds.count("plant"), 5)
+        self.assertNotIn("structure", kinds)
+
     def test_generate_rejects_unknown_goal(self):
         path = os.path.join(_TMP_DIR, "gen_bad.perma.geojson")
         with self.assertRaises(SystemExit):   # argparse `choices` rejects it
