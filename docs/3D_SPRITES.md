@@ -464,7 +464,7 @@ each part. Each now has its own form and its own plumage
 
 | Shape | Birds |
 |---|---|
-| tit, warbler, finch, thrush, waxwing, jay, nuthatch, dove | 32 songbirds, a magpie and a dove among them |
+| tit, warbler, finch, thrush, waxwing, jay, nuthatch, dove | 33: the songbirds, with the magpie, and a dove |
 | woodpecker | Downy Woodpecker, Northern Flicker |
 | hummer | three hummingbirds |
 | hawk, falcon, owl | Red-tailed Hawk, Merlin, American Kestrel, Great Horned Owl |
@@ -487,4 +487,8 @@ each part. Each now has its own form and its own plumage
 - **Bill, eye, legs, and what it holds** (`21k-birds.js`): a songbird brings a
   short twig, for it sits on the axis of its plant where no branch may be; a
   woodpecker a length of stem; who walks or swims stands on its own feet.
-- **Two drawings at rest, four in the air**, six to eight thousand triangles.
+- **Who walks takes steps** (`birdSteps`): each leg hangs at the hip and is turned
+  by the ground gone over, not by a clock, so a foot stands while the body goes
+  over it and nothing slides.
+- **Two drawings at rest** (four of those that walk), **four in the air**, six to
+  nine thousand triangles.

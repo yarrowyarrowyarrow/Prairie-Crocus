@@ -864,6 +864,9 @@ Rules that keep it green:
   its photograph shows it, put the two side by side and sample both.
 - **A folded wing is a `share` of the span** and `cover` says how far the coverts run
   out on the tail: wings drawn by eye came out 14 to 31% too short.
+- **A leg that steps is turned by the ground gone over** (`birdSteps`, from
+  `07-wildlife.js`), never by the clock: `userData.step` has the two hips. A perched
+  bird keeps the way it landed (`c.sat`): its twig is its own and turns with it.
 - **What is painted is made once to a look** (`birdCoat`): `_plSheets` keeps 28.
   Its program, and the thinned one of a hummingbird's wing, are asked for ahead
   (`birdLooks`, `28ga-links.js`).
