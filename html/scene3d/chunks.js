@@ -119,6 +119,9 @@ window.SCENE3D_CHUNKS = [
   // V4.92 (F400): the markers over the flowers it can drink from, one drawing for
   // all of them. Called from 06-fly.js at run time.
   'scene3d/06d-markers.js',
+  // V5.47 (F118): the shadow of the insect one flies as, on whatever the sun lights. It adds to three.js's own
+  // text for the light, so it comes before anything is drawn.
+  'scene3d/06e-flyershade.js',
   'scene3d/07-wildlife.js',
   // V4.92 (F400): an animal, the flyer and the walker are one drawing between two
   // joints. Called when one is built, through typeof guards.

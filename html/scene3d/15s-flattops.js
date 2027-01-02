@@ -907,12 +907,11 @@
         return [c[0] * v, c[1] * v, c[2] * v, 0.12];
       });
       if (B.whole() && !dry && (mat || T.head === 'yarrow') && !T.face) {
-        // Wool on the stem: a fringe down one side of it, or (`locks`, V4.80) short white
-        // locks lying up it all round, so that it is pale at both its edges from anywhere.
+        // Wool on the stem: short white locks lying up it all round (`locks` of them, V4.80; on a pussytoes' too
+        // since V5.47, which had a strip down one side), so that it is pale at both its edges from anywhere.
         const at0 = rnd();
-        if (!T.locks) handFringe(B.fuzz, pts, _hdPerp(handAlong(pts, 0.5).dir), T.thick * 2.2, handLit(C.wool, 0.9), handRun(HAND_COAT, 0.5, at0), 0.2);
-        for (let j = 0; j < (T.locks || 0); j++) {
-          const k = (j + (j * 0.618 + at0) % 1) / T.locks, q = handAlong(pts, k), f = handRing(q.dir, j * 2.39996 + i, 0.02 + 0.08 * ((j * 0.755) % 1)), r = T.thick * (1 - 0.45 * k);
+        for (let j = 0, many = T.locks || 50; j < many; j++) {
+          const k = (j + (j * 0.618 + at0) % 1) / many, q = handAlong(pts, k), f = handRing(q.dir, j * 2.39996 + i, 0.02 + 0.08 * ((j * 0.755) % 1)), r = T.thick * (1 - 0.45 * k);
           handSliver(B.pig, _hdAdd(q.at, _hdMul(f.r, r * 0.9)), f.t, _hdCross(f.t, f.n), r * (5 + 6 * ((j * 0.57) % 1)), r * 0.75, 0, handLit(handMix(C.stem, C.wool, 0.15), 0.3), handLit(C.wool, 0.6));
         }
       }

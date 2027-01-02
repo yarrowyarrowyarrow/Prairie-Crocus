@@ -110,6 +110,9 @@ function figureJoined(root, joints) {
     let p = o.parent; p.remove(o);
     while (!turns.has(p) && !p.isMesh && !p.children.length) { const q = p.parent; q.remove(p); p = q; }
   }
+  // It is in the shade where it is in the shade (V5.47, F590): until then a robin under a spruce, and the bee one flew as
+  // behind a house, were lit as if nothing stood between them and the sun.
+  root.traverse((o) => { if (o.isMesh) o.receiveShadow = true; });
   return root;
 }
 

@@ -170,8 +170,8 @@
       up_: { n: 7, from: 0.12, to: 0.94, len: [0.06, 0.037], stalk: [0.06, 0.012], lean: 0.95 },
       head: { n: [11, 9], wide: 0.044, deep: 0.03, lift: 0.042, forks: 3, bract: 0.019, straight: 0.6, fine: 1 },
       flower: { R: 0.0135, tilt: 0.75 },
-      // `bare`: hairy in the head only (300979340); `nap`: how long its hairs are, in its stalks' thickness.
-      hair: '#c4aa98', bare: 1, nap: 1.1, stem: ['#7a4f40', '#8c7850'], stalk: ['#87784f', '#94705a'], dead: '#5b4a40',
+      // `bare`: hairy in the head only (300979340); `nap`: how many hairs to a metre of a stem, and how long (m).
+      hair: '#c4aa98', bare: 1, nap: [1500, 0.0011], stem: ['#7a4f40', '#8c7850'], stalk: ['#87784f', '#94705a'], dead: '#5b4a40',
       husk: { rad: 0.0049, bud: 0.55, tall: 1.4, beak: 0.32, rib: 0.16, fur: 0.0011, face: '#8a4c5c', ridge: '#c9a3a2', tip: '#7a3340', bract: '#8a5a4e',
               ripe: ['#5f4038', '#c0a68e'], dry: ['#5f5854', '#8f8880'] },
     },
@@ -205,7 +205,7 @@
               late: (a, i, k) => (a < 0.45 ? 'shut' : k % 4 === 0 ? 'old' : a > 0.9 ? 'bud' : 'open') },
     },
     'geum aleppicum': {
-      green: '#738f36', under: ['#bac892', 0.5], dry: '#6d5a44', hair: '#cfb894', nap: 1.3,
+      green: '#738f36', under: ['#bac892', 0.5], dry: '#6d5a44', hair: '#cfb894', nap: [900, 0.0021],
       basal: { n: [20, 18, 7], len: [0.07, 0.096], reach: [0.05, 0.31], rise: [0.28, 0.1], set: [1.35, 0.8], be: [0.5, -0.05], stalk: 0.0014 },
       // Its leaflets are wedges: three lobes at the end of each, their teeth blunt.
       feather: { pairs: [[0.2, 0.88, 0.86], [0.66, 0.16, 1.2], [0.98, 0.64, 1.05], [1.3, 0.13, 1.2], [1.55, 0.36, 1.15]], few: [[0.2, 0.88, 0.86], [0.98, 0.64, 1.05]],
@@ -274,7 +274,7 @@
     // 589562287, 291140249: a flower 19 mm across, petals clear of each other and a little notched, green points between them, some
     // twenty orange anthers. 253699140: buds, woolly and ribbed. Its seed and winter are estimates.
     'potentilla hippiana': {
-      skin: 'pubescent', green: '#7f9a70', under: ['#cdd4c2', 0.95], dry: '#8a7c6c', across: 0.42, grey: 0.055, hair: '#eceee4', nap: 0.9,
+      skin: 'pubescent', green: '#7f9a70', under: ['#cdd4c2', 0.95], dry: '#8a7c6c', across: 0.42, grey: 0.055, hair: '#eceee4', nap: [1400, 0.0012],
       basal: { n: [26, 24, 8], len: [0.036, 0.05], reach: [0.05, 0.34], rise: [0.36, 0.13], set: [1.4, 0.75], be: [0.65, 0.05], stalk: 0.0013, over: 0.12, silk: 0.1, young: 0, lie: 8 },
       feather: { pairs: [[0.03, 1, 0.66], [0.34, 0.86, 0.92], [0.68, 0.62, 1.1], [0.98, 0.36, 1.2]], few: [[0.05, 1, 0.7], [0.55, 0.75, 1.05]],
                  leaflet: { teeth: 7, from: 0.1, wide: 0.34, peak: 0.62, foot: 0.16, tip: 0.6, cut: 0.97, bite: 0.24, slant: 0.4, lead: 0.42, pleat: 0.05, fold: 0.4, rise: 0.1, hang: [0.02, 0.22], asym: 0.05, edge: [1.5, 1.32, 1.75] } },
@@ -332,11 +332,10 @@
     const p = handPath([0, 0, 0], d0, d1, 1, steps, ease), e = p[steps], len = to[1] / Math.max(0.05, e[1]);
     return p.map((q) => [to[0] + (q[0] - e[0]) * len, q[1] * len + 0.002, to[2] + (q[2] - e[2]) * len]);
   }
-  // Hair standing off a stem or a stalk, `wide` of it, two ribbons crossed.
-  function coat(B, pts, wide, sides) {
-    if (!T.hair || !B.whole()) return;
-    const d = _hdUnit(_hdSub(pts[pts.length - 1], pts[0])), U = _hdPerp(d), V = _hdCross(d, U), c = handLit(C(T.hair), 0.5);
-    for (const out of [U, _hdMul(U, -1), V, _hdMul(V, -1)].slice(0, sides)) handFringe(B.fuzz, pts, out, wide, c, HAND_COAT, 0.2);
+  // Hair standing off a stem or a stalk as thick as `rad` says, each one by itself (V5.47).
+  function coat(B, pts, rad) {
+    const own = C(T.stem[1]), hair = T.hair && C(T.hair), nap = T.nap || [1100, 0.0019];
+    if (hair && B.whole()) handHairs(B.pig, pts, rad, { per: nap[0], len: nap[1], wid: 0.00036, lean: 1.2, c0: handLit(handMix(own, hair, 0.25), 0.3), c1: handLit(handMix(own, hair, 0.7), 0.5) });
   }
   function square(up, d) { return _hdUnit(_hdSub(up, _hdMul(d, _hdDot(up, d)))); }
 
@@ -756,7 +755,7 @@ handPod(P, _hdSub(e, _hdMul(f.t, R * 0.02)), f.t, R * 0.125, R * 0.047, 0.52, ha
       const set = D.straight ? _hdUnit(_hdLerp(from[1], _hdUnit(_hdSub(p, from[0])), D.straight)) : from[1];
       const line = arc(from[0], set, p, B.n(T.hair ? 5 : n > 24 ? 3 : 4, 1)), g = _hdUnit(_hdSub(p, line[line.length - 2]));
       handTube(B.pig, line, T.thick[1] * 0.55, B.n(D.fine ? 3 : 4, 3), col);
-      if (!dry) coat(B, line, T.thick[1] * (T.nap || 1.7), 2);
+      if (!dry) coat(B, line, () => T.thick[1] * 0.55);
       const face = _hdUnit(_hdAdd(_hdMul(g, 0.35), _hdAdd(_hdMul(w, T.flower.tilt * (0.7 + 0.8 * rnd())), _hdMul(up, 0.5))));
       hold(B, what, p, g, face, rnd);
     }
@@ -859,7 +858,7 @@ handPod(P, _hdSub(e, _hdMul(f.t, R * 0.02)), f.t, R * 0.125, R * 0.047, 0.52, ha
       feet.push(pts[0]);
       handTube(B.pig, pts, (k) => T.thick[0] + (T.thick[1] - T.thick[0]) * k, B.n(5, 3),
                (k) => handLit(dry ? C(T.dead) : handMix(C(T.stem[0]), C(T.stem[1]), Math.min(1, k * 1.4)), 0.12));
-      if (!dry && !T.bare) coat(B, pts, T.thick[1] * 2, 4);
+      if (!dry && !T.bare) coat(B, pts, (k) => T.thick[0] + (T.thick[1] - T.thick[0]) * k);
       const U = T.up_, nl = dry ? 2 : B.n(U.n, 3), a0 = rnd() * 6.283;
       for (let j = 0; j < nl; j++) {
         const last = !bears && j >= nl - 2 ? 1 : 0, k = last ? 1 : U.from + (U.to - U.from) * (nl > 1 ? j / (nl - 1) : 0.5), q = handAlong(pts, k), qj = mulberry32(Math.floor(rnd() * 1e9));
@@ -877,7 +876,7 @@ handPod(P, _hdSub(e, _hdMul(f.t, R * 0.02)), f.t, R * 0.125, R * 0.047, 0.52, ha
         const D = T.head.side, q = handAlong(pts, D[1] - 0.08 * rnd()), a = rnd() * 6.283, w = [Math.cos(a), 0, Math.sin(a)], long = pts[pts.length - 1][1] * (0.14 + 0.05 * rnd());
         const line = arc(q.at, _hdUnit(_hdAdd(q.dir, _hdMul(w, 0.9))), _hdAdd(q.at, _hdAdd(_hdMul(q.dir, long), _hdMul(w, long * 0.55))), B.n(4, 2));
         handTube(B.pig, line, T.thick[1] * 0.75, B.n(4, 3), handLit(C(dry ? T.dead : T.stem[1]), 0.12));
-        if (!dry) coat(B, line, T.thick[1] * 1.7, 2);
+        if (!dry) coat(B, line, () => T.thick[1] * 0.75);
         spray(B, line, D[0] + Math.round(2 * rnd() - 1), S, say, i + 1, dry, rnd, 0.62);
       }
       if (bears && S.what) spray(B, pts, Math.max(3, Math.round((many - 2 + 4 * rnd()) * (dry ? 0.75 : 1) * B.n(1, T.head.set ? 0.4 : 0.6))), S, say, i, dry, rnd);

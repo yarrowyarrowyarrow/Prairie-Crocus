@@ -149,10 +149,8 @@
         return [c[0] * v, c[1] * v, c[2] * v, 0.1];
       });
       if (B.whole() && !dry) {
-        const d = handAlong(pts, 0.5).dir, a = _hdPerp(d);
-        for (let j = 0; j < 3; j++) {
-          handFringe(B.fuzz, pts, _hdTurn(a, d, j * 2.094), 0.006, handLit(C.hair, 0.9), handRun(HAND_COAT, 0.5, rnd()), 0.3);
-        }
+        handHairs(B.pig, pts, (k) => 0.004 - 0.0018 * k, { per: 1100, len: 0.0017, wid: 0.00036, lean: 1.2, spin: rnd() + rnd() + rnd(),
+          c0: handLit(handMix(C.stem1, C.hair, 0.15), 0.3), c1: handLit(handMix(C.stem1, C.hair, 0.6), 0.5) });
       }
       // The leaves: long at the ground, shorter and shorter up the stem.
       const foot = what ? 0.64 : 0.94;
@@ -293,7 +291,13 @@
         const t = j / n, k = 0.01 + low * 0.98 * Math.pow(t, 1.1), q = handAlong(pts, k), f = handRing(q.dir, j * 2.39996 + i, 0.62 + 0.4 * rnd() + (t < 0.2 ? 0.25 : 0));
         const l = size * (0.105 - 0.062 * Math.pow(k, 0.8)) * (0.75 + 0.4 * rnd());
         narrow(q.at, f, l, 0.0042, 0.78 + 0.3 * rnd());
-        if (B.whole() && j % 2 === 0) handFringe(B.fuzz, [0, 0.5, 1].map((x) => _hdAdd(q.at, _hdAdd(_hdMul(f.t, l * 0.45 * x), _hdMul(f.n, l * 0.02 * x)))), _hdCross(f.t, f.n), 0.0034, handLit(C.hair, 0.8), handRun(HAND_COAT, 0.3, rnd()), 0.3);
+        // (Stiff hairs off the two edges of its foot, turn about.)
+        const edge = _hdCross(f.t, f.n), at = B.whole() && j % 2 === 0 ? rnd() : 0;
+        for (let e = 0; at && e < 10; e++) {
+          const x = (e + at) / 22, s = e % 2 ? 1 : -1;
+          handSliver(B.pig, _hdAdd(q.at, _hdAdd(_hdMul(f.t, l * x), _hdAdd(_hdMul(f.n, l * 0.05 * x), _hdMul(edge, s * 0.0015)))), _hdUnit(_hdAdd(_hdMul(edge, s), _hdMul(f.t, 0.4))), f.t, 0.0012 + 0.0008 * ((e * 0.57) % 1), 0.0003, 0,
+                     handLit(handMix(C.stem, C.hair, 0.2), 0.3), handLit(handMix(C.stem, C.hair, 0.65), 0.5));
+        }
       }
       if (!what) continue;
       const heads = B.n(i ? 24 : 32, 12);

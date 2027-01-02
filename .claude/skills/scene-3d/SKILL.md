@@ -595,6 +595,8 @@ anything you add to it:
   by `tests/test_one_wind.py`.
 - **In Fly the garden behind the flower ahead is soft** (V5.45, `28p-soft.js`): what flies along with the eye, or falls
   between it and the garden, is named in `softFrame`'s `mine`, or it goes soft too (`tests/test_soft_background.py`).
+- **The insect one flies as has a shadow that nobody draws** (V5.47, `06e-flyershade.js`): every look that is lit by the sun
+  works it out in three.js's own light chunk. An animal's figure takes the sun's shadows (`figureJoined`) and throws none.
 - **The words are the simple app's.** The window's modules are in the
   vocabulary ratchet's `SIMPLE_MODULES`; the page and its scripts are under
   the 12 px floor (`tests/test_visual_floor.py`); the line over the picture

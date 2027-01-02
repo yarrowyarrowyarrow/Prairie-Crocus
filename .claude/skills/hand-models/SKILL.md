@@ -308,8 +308,8 @@ Read this before step 3. Each cost a round of pictures at least once.
   millimetres, or down a stem thicker than it, shows as white scratches.
   Leave hair off until it reads as hair close up. Down any stem it is two rows
   of white dots from half a metre, which no sheet shows (V4.80's pussytoes,
-  V4.82's hedge nettle): single slivers, half the stem's own colour, and look at
-  them in the owner's walk.
+  V4.82's hedge nettle): single slivers, half the stem's own colour (`handHairs`, V5.47:
+  how many to a metre, how long, how far off the stem), and look at them in the owner's walk.
 - **What floats, hidden.** A pond in a yard is an opaque sheet 2 cm up. A model
   that lies on it says `afloat: true` beside its `stage` (the duckweed's), is
   drawn from a distance as its light plant and not as a card, and is

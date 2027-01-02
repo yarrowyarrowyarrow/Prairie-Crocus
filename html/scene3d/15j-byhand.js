@@ -438,6 +438,19 @@ function handStar(part, c, ax, turn, n, tip, notch, c0, c1, vary) {
   for (let j = 0; j < m; j++) part.idx.push(at, at + 1 + j, at + 1 + (j + 1) % m);
 }
 
+// The hair of a stem or a stalk, each one a sliver that stands off it, all round and all along (V5.47, F570): hair
+// painted on a strip (`handFringe`) is two rows of white dashes beside a stem. `rad`: how thick the stem is by how far
+// along. o: {per (to a metre of stem), len (m), wid (at its foot), lean (radians off the stem: 1.5 is straight out,
+// 0.1 lies up it), c0 and c1 (at its foot and its point: mostly the stem's own colour, or it is a white dash again), spin}.
+function handHairs(part, pts, rad, o) {
+  let far = 0;
+  for (let i = 1; i < pts.length; i++) far += _hdLen(_hdSub(pts[i], pts[i - 1]));
+  for (let j = 0, n = Math.round(far * o.per); j < n; j++) {
+    const k = (j + (j * 0.618034) % 1) / n, q = handAlong(pts, k), f = handRing(q.dir, j * 2.39996 + (o.spin || 0), o.lean + 0.15 * ((j * 0.755) % 1));
+    handSliver(part, _hdAdd(q.at, _hdMul(f.r, 0.9 * rad(k))), f.t, _hdCross(f.t, f.n), o.len * (0.6 + 0.8 * ((j * 0.57) % 1)), o.wid, 0, o.c0, o.c1);
+  }
+}
+
 // One seed case in the round: a point at its foot, fat `belly` of the way
 // along, drawn out to a long beak.
 function handPod(part, p, t, len, rad, belly, c0, c1, c2) {
@@ -969,6 +982,6 @@ if (typeof window !== 'undefined') {
   window.handShared = handShared;
 }
 if (typeof module !== 'undefined') {
-  module.exports = { handPen, handSheet, handTube, handLathe, handPath, handAlong, handEgg, handFringe,
+  module.exports = { handPen, handSheet, handTube, handLathe, handPath, handAlong, handEgg, handFringe, handHairs,
                      handOutline, handPhase, handDir, handRun, handRing, handLeaf, handLeaves, handPleat, HAND_NEAR, HAND_MODELS };
 }

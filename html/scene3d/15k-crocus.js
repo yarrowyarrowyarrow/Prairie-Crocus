@@ -157,13 +157,15 @@
       return [c[0] * v, c[1] * v, c[2] * v, 0.1];
     });
     if (!B.whole()) return;
-    const d = handAlong(pts, 0.5).dir, a = _hdPerp(d);
-    for (let j = 0; j < 4; j++) {
-      // Two close and thick, two long and thin, round the stalk.
-      const long = j % 2;
-      handFringe(B.fuzz, pts, _hdTurn(a, d, j * 1.571 + rnd()), r0 * (long ? 4.2 : 2.4),
-                 handLit(C.silk, 0.9), handRun(long ? HAND_COAT : HAND_SILK, long ? 0.5 : 0.3, rnd()), 0.7);
-    }
+    // Silk all round it, close and short, and as much again long (V5.47: strips of it were a bottle brush). A stalk that
+    // has shot up in seed has the hairs it had in flower, further apart.
+    let spin = 0, far = 0;
+    for (let j = 0; j < 8; j++) spin += rnd();
+    for (let i = 1; i < pts.length; i++) far += _hdLen(_hdSub(pts[i], pts[i - 1]));
+    const rad = (k) => r0 + (r1 - r0) * k, apart = Math.min(1, 0.075 / far);
+    const coat = { per: 5200 * apart, len: 0.0032, wid: 0.0003, lean: 1.0, spin: spin, c0: handLit(handMix(C.stem1, C.silk, 0.4), 0.5), c1: handLit(C.silk, 0.95) };
+    handHairs(B.pig, pts, rad, coat);
+    handHairs(B.pig, pts, rad, Object.assign({}, coat, { per: 4400 * apart, len: 0.0054, wid: 0.00028, lean: 1.25, spin: spin + 1 }));
   }
 
   // A bud: an egg of fur, lilac where the sepals show at its tip.

@@ -97,8 +97,10 @@ const pieces = (root) => { let n = 0; root.traverseVisible((o) => { if (o.isMesh
 const casts = (root) => { let n = 0; root.traverseVisible((o) => { if (o.isMesh && o.castShadow) n++; }); return n; };
 const kept_look = (m) => !!(m && m.userData && m.userData.kept);          // (one that every animal of a kind wears: nobody's to change or to throw away)
 const joined = figureJoined, twice = (root) => root.traverse((o) => { if (o.material && o.material.transparent && !kept_look(o.material)) o.material.forceSinglePass = false; });
-// The same thing twice: apart as it was built, each wing in its two passes; and as it is now.
-const both = (make) => { figuresTrim(0); figureJoined = (r) => r; const was = make(true); figuresTrim(0); figureJoined = joined; const is = make(false); return [was, is]; };
+// The same thing twice: apart as it was built, each wing in its two passes; and as it is now. (Apart it takes the shade it
+// stands in as well, which a joined one is told at the end of its joining since V5.47: the house here shades six of them.)
+const shaded = (r) => { r.traverse((o) => { if (o.isMesh) o.receiveShadow = true; }); return r; };
+const both = (make) => { figuresTrim(0); figureJoined = shaded; const was = make(true); figuresTrim(0); figureJoined = joined; const is = make(false); return [was, is]; };
 
 let day = null; const asMade = {};
 for (const dark of [false, true]) {

@@ -154,11 +154,8 @@
       return [c[0], c[1], c[2], 0.15];
     });
     if (!B.whole()) return;
-    const d = handAlong(pts, 0.5).dir, a = _hdPerp(d);
-    for (let j = 0; j < 2; j++) {
-      handFringe(B.fuzz, pts, _hdTurn(a, d, j * 3.1416 + rnd()), r0 * 2.6, handLit(C.hair, 0.9),
-                 handRun(HAND_COAT, 0.45, rnd()), 0.3);
-    }
+    handHairs(B.pig, pts, (k) => r0 + (r1 - r0) * k, { per: 1500, len: 0.0019, wid: 0.00036, lean: 1.15, spin: rnd() + rnd() + rnd() + rnd(),
+      c0: handLit(handMix(C.stem1, C.hair, 0.3), 0.3), c1: handLit(handMix(C.stem1, C.hair, 0.8), 0.6) });
   }
 
   // A leaflet: a wedge cut at its end into `n` pointed teeth.

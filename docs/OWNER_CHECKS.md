@@ -1035,6 +1035,7 @@ Every insect has the body, the colours and the length of its own genus since V5.
 - [ ] **Example yard → 3D window → put the pointer on the stem of a Blanketflower in the front bed → roll the wheel until the stem is as thick as a pencil on the screen.**
   - Should see: short fine hairs standing off the stem.
   - Wrong if: white dashes lie along the stem, as they did until V5.30. Tall Cinquefoil, Three Flowered Avens and Wild Strawberry still have them (F570).
+  - Since V5.47 these three and ten more have hairs as well ([close up](#close-up-v547)).
   - From: [V5.30](plans/V5.30-insects-with-bodies-of-their-own.md)
 
 ### The birds (V5.38)
@@ -1188,6 +1189,23 @@ Before and now, drawn without a graphics card: [the picture](plans/V5.35/before-
   - Should see: every bed green, the one to the right of the front walk as well, its flowers in their own colours and a pale glint on a leaf here and there.
   - Wrong if: the plants past about five metres are as pale as straw while the nearest ones are green.
   - From: [V5.35](plans/V5.35-the-evening-in-a-far-bed.md) (F577)
+
+### Close up (V5.47)
+
+Before and now, drawn without a graphics card: [a butterfly over the sidewalk and in the shade, and two stems](plans/V5.47/before-and-now.jpg).
+
+- [ ] **Example yard → 3D window → 🐝 Fly → choose *Canadian Tiger Swallowtail* → fly over the sidewalk with the sun behind you, about a metre up → sink towards it with Q, then rise with E.**
+  - Should see: your own shadow ahead of you on the concrete, in the shape of a butterfly, its wings beating. It grows dark and sharp as you sink and runs to meet you, and grows soft and faint as you rise. Over the lawn and the front bed it lies on the grass and on the flowers.
+  - Wrong if: there is none, it lies in a place the sun does not throw it, it is a block or a disc, or it flickers. As a bee it is a small dark spot, and gone from two or three metres up: that is right.
+  - From: [V5.47](plans/V5.47-close-up.md) (F118)
+- [ ] **The same flight → go round to the side of the house that lies in the shade.**
+  - Should see: you grow darker as you pass into the shade, and your own shadow goes. In the sun both come back.
+  - Wrong if: you stay as bright as in the sun, or are so dark that you cannot see yourself. The same goes for the robin and the sparrow about the yard.
+  - From: [V5.47](plans/V5.47-close-up.md) (F590)
+- [ ] **Example yard → 3D window → Season: Spring (May) → put the pointer on a stem of *Three Flowered Avens*, and then of *Prairie Crocus*, in the front bed → roll the wheel until the stem is as thick as a pencil on the screen.**
+  - Should see: short fine hairs all round the stem; on the crocus long silky ones.
+  - Wrong if: white dashes lie beside the stem, the hairs look like thorns, or they flicker as you move.
+  - From: [V5.47](plans/V5.47-close-up.md) (F570)
 
 ### A soft garden behind the flower ahead, in Fly (V5.45)
 

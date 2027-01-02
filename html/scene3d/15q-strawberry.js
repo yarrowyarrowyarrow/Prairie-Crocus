@@ -167,8 +167,8 @@
                          W * (0.1 + 0.1 * rank + 0.05 * rnd()) * size, B.n(4, 2), 1);
     handTube(B.leaf, pts, 0.0009, B.n(4, 3), [shade * 0.75, shade * 0.72, shade * 0.6]);
     if (B.whole()) {
-      const d = handAlong(pts, 0.5).dir;
-      handFringe(B.fuzz, pts, _hdPerp(d), 0.0028, handLit(C.hair, 0.9), handRun(HAND_COAT, 0.4, rnd()), 0.2);
+      const own = _hdMul(handRgb(T.green), 0.8);
+      handHairs(B.pig, pts, () => 0.0009, { per: 1100, len: 0.0017, wid: 0.00026, lean: 1.3, spin: 6.283 * rnd(), c0: handLit(handMix(own, C.hair, 0.2), 0.3), c1: handLit(handMix(own, C.hair, 0.55), 0.5) });
     }
     const end = handAlong(pts, 1), el = (0.18 - 0.3 * rank) * (1 - lie);
     const dir = handDir(az, el), up = handDir(az, el + 1.571), len = W * Lf.len * size;

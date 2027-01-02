@@ -499,6 +499,9 @@ def main(argv=None) -> int:
         for shot in shots:
             if "at" in stood.get(shot["name"], {}):
                 shot.update(at=stood[shot["name"]]["at"], looks_at=stood[shot["name"]]["looks_at"], part=None)
+                glass = shot.pop("loupe", None)          # (it would pick a place of its own from this model, V5.47)
+                if glass:
+                    shot["fov"] = math.degrees(2 * math.atan(glass["field"] / 2 / glass["off"]))
     job = out / "job.json"
     asked = {"px": PX, "shots": shots, "draw": args.draw, "quality": args.detail, "still": bool(args.woody)}
     if args.loupe or args.bed:

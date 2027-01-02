@@ -667,7 +667,7 @@
       });
       if (T.wool && !dry) wool(B, pts, T.wool, i, rad);
       if (B.whole() && !dry && T.fuzzy && !T.wool) {
-        handFringe(B.fuzz, pts, _hdPerp(handAlong(pts, 0.5).dir), T.thick * 2.4, handLit(C.hair, 0.9), handRun(HAND_COAT, 0.5, rnd()), 0.2);
+        handHairs(B.pig, pts, rad, { per: 700, len: 0.0015, wid: 0.00036, lean: 1.1, spin: 6.283 * rnd(), c0: handLit(handMix(C.stemB, C.hair, 0.25), 0.3), c1: handLit(handMix(C.stemB, C.hair, 0.7), 0.5) });
       }
       if (!dry) {
         const one = (k) => leaf(Math.min(L.most || 0.15, H * L.len) * (1 - (L.taper || 0.4) * k) * (0.9 + 0.2 * rnd()), k);

@@ -539,6 +539,59 @@ console.log(JSON.stringify(out));
         self.assertEqual([round(r, 3) for r in got["rays"]["rad"][:5]], [0, 1, 0.3, 1, 0.3])
         self.assertEqual({round(r, 3) for r in got["dome"]["rad"][1:]}, {1})
 
+    def test_a_hair_stands_on_its_stem(self):
+        # V5.47 (F570): the hair of a stem was painted on strips down two sides of it, and came out
+        # as two rows of white dashes. Each is a sliver of its own now, all round and all along.
+        got = run_node(_STUBS + _js("15j-byhand.js") + """
+            const part = { pos: [], col: [], uv: [], idx: [], back: [] }, pts = [[0, 0, 0], [0, 0.125, 0], [0, 0.25, 0]];
+            handHairs(part, pts, (k) => 0.004 - 0.002 * k, { per: 400, len: 0.002, wid: 0.0003, lean: 1.2, c0: [1, 0, 0, 0], c1: [0, 1, 0, 0] });
+            const V = (i) => part.pos.slice(3 * i, 3 * i + 3), out = [];
+            for (let i = 0; i < part.idx.length; i += 3) {
+              const [end, a, b] = [0, 1, 2].map((j) => V(part.idx[i + j])), foot = a.map((x, j) => (x + b[j]) / 2);
+              out.push({ up: foot[1] / 0.25, off: Math.hypot(foot[0], foot[2]), way: Math.atan2(foot[2], foot[0]), wide: Math.hypot(...a.map((x, j) => x - b[j])),
+                         len: Math.hypot(...end.map((x, j) => x - foot[j])), gains: Math.hypot(end[0], end[2]) - Math.hypot(foot[0], foot[2]), rises: end[1] - foot[1] });
+            }
+            console.log(JSON.stringify(out));""")
+        self.assertEqual(len(got), 100, "400 to a metre of a stem a quarter of one long")
+        for hair in got:
+            self.assertAlmostEqual(hair["off"], 0.9 * (0.004 - 0.002 * hair["up"]), places=6, msg="its foot is in the stem's skin")
+            self.assertAlmostEqual(hair["wide"], 0.0003, places=6)
+            self.assertGreater(hair["gains"], 0.6 * hair["len"], "it stands off the stem")
+            self.assertGreater(hair["rises"], 0, "and leans up it")
+        self.assertLess(max(hair["len"] for hair in got), 1.41 * 0.002)
+        for part in range(4):
+            with self.subTest(part=part):
+                self.assertEqual(sum(part <= 4 * hair["up"] < part + 1 for hair in got), 25, "as many along each quarter of it")
+                ways = [hair for hair in got if part == int((hair["way"] + math.pi) / (math.pi / 2)) % 4]
+                self.assertGreater(len(ways), 20, "and on every side")
+
+    def test_each_of_the_thirteen_has_its_hair(self):
+        """The plants whose stems were two rows of white dashes until V5.47. Each has hairs that
+        stand, about as many as it was looked at with, and where a plant has no flower or
+        seed made of painted strips, no strip is left."""
+        least = {"pulsatilla nuttalliana": 5000, "geum triflorum": 2000, "fragaria virginiana": 800, "fragaria vesca": 800,
+                 "liatris ligulistylis": 400, "liatris punctata": 300, "heterotheca villosa": 2500, "antennaria rosea": 300,
+                 "drymocallis arguta": 1500, "comarum palustre": 2500, "potentilla hippiana": 5500, "geum macrophyllum": 2500,
+                 "geum aleppicum": 2000}
+        got = run_node(_all_code() + "const NAMES = " + json.dumps(list(least)) + """, out = {}; let hairs = 0, slivers = 0;
+            { const was = handHairs; handHairs = (part, ...a) => { const n = part.idx.length; was(part, ...a); hairs += (part.idx.length - n) / 3; }; }
+            { const was = handSliver; handSliver = (...a) => { slivers++; was(...a); }; }
+            for (const key of NAMES) {
+              hairs = slivers = 0;
+              const B = handPen(2);
+              HAND_MODELS[key].build(B, { stage: 'flower', v: 0, H: 0.4, W: 0.4, rnd: mulberry32(7) });
+              out[key] = { hairs, slivers, strips: B.fuzz.idx.length };
+            }
+            console.log(JSON.stringify(out));""")
+        # (Two have theirs set one by one: off the edges of its leaves' feet, and as a wool.)
+        own_way = ("liatris punctata", "antennaria rosea")
+        for key, many in least.items():
+            with self.subTest(key):
+                self.assertGreater(got[key]["slivers" if key in own_way else "hairs"], many)
+        for key in ("geum triflorum", "fragaria virginiana", "fragaria vesca", "liatris ligulistylis", "liatris punctata", "heterotheca villosa"):
+            with self.subTest(key):
+                self.assertEqual(got[key]["strips"], 0)
+
     def test_every_stage_builds_both_ways(self):
         self.assertGreaterEqual(len(self.got), len(_models()) * 4 * 2)
         for key, g in self.got.items():

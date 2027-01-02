@@ -455,6 +455,16 @@ almost none. Fifteen findings, eight increments, nine decisions, all in the
 |----|---------|--------|------|---|
 | ~~**F501**~~ | ✅ **Shipped in V5.15** ([plan](plans/V5.15-the-plants-of-the-wild-landscapes.md)), its twenty-one grasses, sedges and flowers; the six trees and shrubs stay open under F402. *As it stood:* **The crude plants that stand in the seven wild landscapes** (Learn → Walk a wild landscape), whose ground was made real in [V5.14](plans/V5.14-the-ground-of-a-wild-landscape.md): 27 kinds with no made model, 129 of the 636 plants. **Grasses and sedges**, most of them: Bluebunch Fescue (23 plants), Foothills Rough Fescue (22), Western Fescue and Spike Trisetum (8 each), Northern Wheat Grass (7), Sideoats Grama and Lakeshore Sedge (5 each), Alpine Bluegrass (4), Porcupine Sedge (3), Tufted Tall Manna Grass (2), Sandberg Bluegrass (1). **Flowers**: Heart-leaved Arnica (5), Yellow and White Mountain Avens (5 and 2), Dotted Blazingstar and Scarlet Globemallow (4 each), Leafy Aster, Sticky and Tall Goldenrod (2 each), Drummond's Milkvetch and Woolly Cinquefoil (1 each). **Trees and shrubs** (five of F402's): Lodgepole Pine (4), Low Bilberry (3), Douglas Fir and Dwarf Birch (2 each), Silver Sagebrush and Narrow-leaf Willow (1 each). Many are kin of a plant already made, and so a row of its model (`.claude/skills/hand-models/queue.md`) | M | Low | P5, P13 |
 
+### Shipped in V5.47
+
+*[The plan](plans/V5.47-close-up.md). From the list of 3D work the owner was given on 31 December, on "take on some more 3d work".*
+
+| ID | Feature | Effort | Risk | P |
+|----|---------|--------|------|---|
+| ~~**F118**~~ | ✅ **The rest of it shipped in V5.47** ([plan](plans/V5.47-close-up.md)). The insect one flies as has a shadow in its own shape on whatever lies under it. *As it stood:* **A shadow under the flyer.** A soft one on the ground under the insect one flies as, so that its height over the plants can be judged (the V3.98 review). The other half of this row, better birds, shipped in [V5.38](plans/V5.38-birds-with-feathers.md): each of the 49 has the body, the feathers and the marks of its kind | S | Low | P13 |
+| ~~**F570**~~ | ✅ **Shipped in V5.47** ([plan](plans/V5.47-close-up.md)). Thirteen plants have single hairs all round their stems. *As it stood:* **Hairs on a stem that read as white dashes.** A plant made by hand has its stem's hairs painted on strips beside the stem (`handFringe`, `html/scene3d/15j-byhand.js`), and close by they are white dashes: plain on Tall Cinquefoil, Three Flowered Avens and Wild Strawberry (photographed in July and May, [V5.30](plans/V5.30-insects-with-bodies-of-their-own.md)). Blanketflower had the same and has standing hairs since (`wool` and `stand`, `15u-daisies.js`); the same for the others, each looked at from 30 cm before and after | S | Low | P13 |
+| ~~**F590**~~ | ✅ **Shipped in V5.47** ([plan](plans/V5.47-close-up.md)). An animal in the shade of a house or a tree is in the shade: until then it was lit as in the sun | S | Low | P13 |
+
 ### Shipped in V5.46
 
 *[The plan](plans/V5.46-the-flowering-trees-of-yards.md). The second half of V5.39, on the owner's "Can you break out one additional agent
