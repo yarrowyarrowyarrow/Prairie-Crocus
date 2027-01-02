@@ -32,8 +32,9 @@ in place of one, the house first, each with its own ``ring``, ``height_m``,
 
 And any building may have ``doors``, by rule: ``[{"kind": "garage" | "front",
 "at": [x, y, nx, ny], "w", "h"}, …]``, ``at`` its middle on the wall and the way
-out. A front door has its ``sill``, metres over that level, and ``"porch": True``
-where a porch is before it.
+out. A front door has its ``sill``, metres over that level, ``"porch": True``
+where a porch is before it, and ``"shown": True`` where the house or a path shows
+where it is (``house_doors.Door``).
 
 Nothing of it depends on the month or the hour, and ``build_scene`` runs at every
 step of a slider: what a design's buildings come to is kept (:func:`_drawn`), and
@@ -122,10 +123,12 @@ def finish(buildings: list, project: dict, proj, boundary_xy: Optional[list],
 
 def doors_of(project: dict, street: str = "") -> list:
     """The doors by rule of a design's own buildings, for whoever keeps the way
-    to them clear (the beds the app lays) or offers one (``src/driveway.py``):
-    ``[{"kind", "lat", "lng", "bearing", "width_m"}, …]``, ``bearing`` the way
-    out. Read off the scene, so that they are where the 3D draws them.
-    ``street``: its side, as told."""
+    to them clear (the beds the app lays) or offers one (``src/driveway.py``,
+    ``src/front_walk.py``): ``[{"kind", "lat", "lng", "bearing", "width_m"},
+    …]``, ``bearing`` the way out; a front door's with ``shown``
+    (``house_doors.Door``) and ``step``, the lat, lng and bearing of where one
+    steps up to it. Read off the scene, so that they are where the 3D draws
+    them. ``street``: its side, as told."""
     from src.projection import Projector
     from src.scene_contract import build_scene
     ring = boundary_ring(project)
@@ -142,12 +145,31 @@ def doors_of(project: dict, street: str = "") -> list:
     out = []
     for bld in scene["buildings"]:
         for door in bld.get("doors", ()) if bld.get("own") else ():
-            x, y, nx, ny = door["at"]
-            lat, lng = proj.to_latlng(x, y)
+            lat, lng, bearing = _on_earth(proj, door["at"])
             out.append({"kind": door["kind"], "lat": lat, "lng": lng,
-                        "bearing": math.degrees(math.atan2(nx, ny)) % 360.0,
-                        "width_m": door["w"]})
+                        "bearing": bearing, "width_m": door["w"]})
+            if door["kind"] == "front":
+                out[-1].update(
+                    shown=bool(door.get("shown")), step=_on_earth(
+                        proj, steps_up(bld, door, scene["buildings"])))
     return out
+
+
+def _on_earth(proj, at) -> tuple:
+    """A place in a scene and the way it looks, as ``(lat, lng, bearing)``."""
+    x, y, nx, ny = at
+    return (*proj.to_latlng(x, y), math.degrees(math.atan2(nx, ny)) % 360.0)
+
+
+def steps_up(bld: dict, door: dict, drawn: list) -> tuple:
+    """Where one steps up to a front ``door`` of ``bld``, ``(x, y, out x, out
+    y)``: its own place, or the edge of the porch before it (another of the
+    ``drawn`` rows of that house)."""
+    if door.get("porch"):
+        for row in drawn:
+            if row.get("step") and row.get("outline") == bld.get("outline"):
+                return tuple(row["step"])
+    return tuple(door["at"])
 
 
 def _counts(feature: dict, yard: list) -> bool:
@@ -423,6 +445,8 @@ def _door(d: house_doors.Door, porches) -> dict:
         sill = min(sill, max(LEAST_SILL_M, most - high))
         high = min(high, most - sill)
         out["porch"] = True
+    if d.shown:
+        out["shown"] = True
     return dict(out, sill=round(sill, 2), h=round(high, 2))
 
 

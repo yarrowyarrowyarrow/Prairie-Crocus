@@ -32,8 +32,9 @@ find's size is said in it (``scan_review``, ``scan_review_map``); since V5.13
 (F457) your own yard's finds come first and the map stays on the yard.
 
 **Since V5.37 (F581) the review offers the driveway a garage has** and no scan
-sees (``driveway.guess``), after a scan that found nothing new as well; and what
-was asked of one design is not written into another opened meanwhile.
+sees (``driveway.guess``), after a scan that found nothing new as well, and since
+V5.40 (F586) the walk to the front door (``front_walk.guess``); and what was asked
+of one design is not written into another opened meanwhile.
 """
 
 from __future__ import annotations
@@ -266,15 +267,18 @@ def _apply(main, results: dict, *, boundary, margin, area_note, bbox,
 
 
 def _offers(project: dict) -> list:
-    """The driveways the yard may have; none where working them out failed: a
-    guess never costs a person their scan."""
-    from src import driveway
-    try:
-        return driveway.guess(project)
-    except Exception:                                      # noqa: BLE001
-        from src.log import get_logger
-        get_logger(__name__).exception("no driveway could be guessed")
-        return []
+    """The driveways the yard may have and the walk to its front door; none
+    where working them out failed: a guess never costs a person their scan."""
+    from src import driveway, front_walk
+    out: list = []
+    for guess in (lambda: driveway.guess(project),
+                  lambda: front_walk.guess(project, list(out))):
+        try:
+            out += guess()
+        except Exception:                                  # noqa: BLE001
+            from src.log import get_logger
+            get_logger(__name__).exception("no driveway or walk was guessed")
+    return out
 
 
 def put_away(main) -> None:
@@ -290,8 +294,8 @@ def put_away(main) -> None:
 
 def finish(main, review, *, keep_ticked: bool) -> None:
     """The review closed: what the person said about each tree (V3.81, F276)
-    and building (V3.96), a driveway they ticked (V5.37) and, with *Keep the
-    ticked*, the unticked taken out, as one undo step."""
+    and building (V3.96), a driveway or a walk they ticked (V5.37, V5.40) and,
+    with *Keep the ticked*, the unticked taken out, as one undo step."""
     review.leave_map()
     answers, heights = review.answers(), review.heights()
     drop, add = review.unticked() if keep_ticked else [], review.taken()
@@ -306,14 +310,16 @@ def remove(main, features: list, *, answers: list = (),
     about the trees (``(feature, choice, height, crown)``) and buildings
     (``(feature, height)``) kept, and put in what was offered and ticked
     (``add``), as one undo step."""
+    from src.scan_review_map import offered_as
     drop = {id(f) for f in features}
+    new = " and the ".join(dict.fromkeys(offered_as(f) for f in add))
     kept = [a for a in answers if id(a[0]) not in drop]
     tall = [(f, h) for f, h in heights if id(f) not in drop]
     if not drop and not kept and not tall and not add:
         return 0
     persistence = getattr(main, "_persistence", None)
     label = ("remove scanned features" if drop else "tree details" if kept
-             else "building heights" if tall else "add the driveway")
+             else "building heights" if tall else f"add the {new}")
     cm = (persistence.checkpoint(label) if persistence is not None
           else nullcontext())
     with cm:
@@ -330,9 +336,10 @@ def remove(main, features: list, *, answers: list = (),
         persistence.render_project_to_map()
     main._sync_planning_panel()
     main._map_events._refresh_shade_if_active()
+    one = " and " not in new
     said = ([f"Took out the {len(drop)} you unticked."] if drop else []) + (
-        ["The driveway is on the map: right-click it to say what it is made "
-         "of."] if add else [])
+        [f"The {new} {'is' if one else 'are'} on the map: right-click "
+         f"{'it' if one else 'one'} to say what it is made of."] if add else [])
     if said:
         main.site_panel.set_osm_status(" ".join(said))
     return len(drop)

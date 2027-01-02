@@ -80,14 +80,15 @@ class ThePaletteTable(unittest.TestCase):
                           "other"])
 
     def test_the_owners_surfaces(self):
-        """Q6, answered "those surfaces are fine"; and gravel for a patio since
-        V5.22 (F537): "should not include hardscaping. replace with gravel", of
-        a park whose fire circle is one."""
+        """Q6, answered "those surfaces are fine"; gravel for a patio since V5.22
+        (F537): "should not include hardscaping. replace with gravel", of a park
+        whose fire circle is one; and after them concrete for a path since V5.40
+        (F586), which is what the walk to a front door is made of."""
         path = Y.option(Y.BY_KEY["path"], "surface")
         patio = Y.option(Y.BY_KEY["patio"], "surface")
         self.assertEqual([w for _v, w in path.choices],
                          ["Flagstone", "Pavers", "Gravel", "Wood chips",
-                          "Stepping stones"])
+                          "Stepping stones", "Concrete"])
         self.assertEqual([w for _v, w in patio.choices],
                          ["Pavers", "Flagstone", "Concrete", "Gravel"])
         self.assertEqual(Y.BY_KEY["deck"].options, ())      # a deck is wood

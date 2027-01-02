@@ -46,6 +46,13 @@ def bent_road(*points, kind="residential"):
     return got
 
 
+def drives_of(street):
+    """The crossings that are a drive's. A walk's (V5.40, F586; they are
+    ``test_front_walk.py``'s) are narrower than half of one."""
+    return [c for c in (street or {}).get("crossings", ())
+            if c["width_m"] > 2.2]
+
+
 def old_tree(x, y):
     return {"type": "Feature",
             "geometry": {"type": "Point", "coordinates": made.ll(x, y)},
@@ -195,7 +202,7 @@ class TheNeighbours(unittest.TestCase):
         scene = made.scene(made.yard(
             made.front_garage(), made.front_garage(-17.5),
             made.front_garage(17.5), made.STREET))
-        xs = sorted(round(c["at"][0]) for c in scene["street"]["crossings"])
+        xs = sorted(round(c["at"][0]) for c in drives_of(scene["street"]))
         self.assertEqual(xs, [-22, -19, 13, 16])
         # Mine is not drawn, and nobody said whether it is there.
         self.assertFalse([s for s in scene["surfaces"] if s.get("driven")])
@@ -213,7 +220,7 @@ class TheNeighbours(unittest.TestCase):
                      made.building(made.box(-22, -18, -18, -14), 2.6)):
             street = made.scene(made.yard(
                 made.bungalow(), garage, what, made.STREET))["street"]
-            self.assertFalse(street.get("crossings"))
+            self.assertFalse(drives_of(street))
 
     def test_never_over_the_yard(self):
         """Their drive on the person's own map is theirs to draw."""

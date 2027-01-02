@@ -19,7 +19,7 @@ if they had drawn it, and its corners can be moved.
 
 The guess: out of the garage's door, straight, to the outline, as wide as the
 door and a shoulder more on either side. None where a thing the person drew says
-otherwise (:class:`_There`): whoever planted the ground before a door, or fenced
+otherwise (:class:`There`): whoever planted the ground before a door, or fenced
 it, knows that nobody drives there.
 
 Qt-free, DB-free, network-free. Needs shapely; without it nothing is offered.
@@ -64,7 +64,7 @@ def guess(project: dict) -> list:
         return []
     proj = Projector(doors[0]["lat"], doors[0]["lng"])
     yard = Polygon([proj.to_xy(p[1], p[0]) for p in ring]).buffer(0)
-    there = _There(project, proj)
+    there = There(project, proj)
     out = []
     for x, y, ux, uy, wide in _runs(doors, proj):
         strip = _strip(x, y, ux, uy, wide, yard)
@@ -122,7 +122,7 @@ def _strip(x, y, ux, uy, wide, yard):
     return part.simplify(0.02)
 
 
-class _There:
+class There:
     """What a design has on the ground already, in metres."""
 
     def __init__(self, project: dict, proj):
@@ -164,13 +164,15 @@ class _There:
             unary_union(g) if g else Polygon()
             for g in (solid, paved, planted))
 
-    def says_no(self, strip) -> bool:
-        """Whether something stands where the driveway would be."""
-        inner, core = strip.buffer(-EDGE_M), strip.buffer(-TRUNK_M)
+    def says_no(self, strip, walk: bool = False) -> bool:
+        """Whether something stands where the driveway would be, or the ``walk``
+        (which keeps clear of walls itself, and no trunk fits beside one)."""
+        inner = strip.buffer(-EDGE_M)
+        core = inner if walk else strip.buffer(-TRUNK_M)
         return bool(
             self.paved.intersection(strip).area > PAVED * strip.area
             or self.planted.intersection(strip).area > PLANTED * strip.area
-            or self.solid.intersection(inner).area > 0.05
+            or not walk and self.solid.intersection(inner).area > 0.05
             or any(inner.contains(p) for p in self.feet)
             or any(core.contains(p) for p in self.trunks)
             or any(line.intersects(inner) for line in self.lines))

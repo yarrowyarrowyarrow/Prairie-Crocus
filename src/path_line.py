@@ -69,7 +69,16 @@ def strip(points: list, width_m: float = WIDTH_M) -> Optional[list]:
     lat0 = sum(p[0] for p in pts) / len(pts)
     lng0 = sum(p[1] for p in pts) / len(pts)
     kx = _M_PER_DEG * (math.cos(math.radians(lat0)) or 1e-9)
-    xy = [((lng - lng0) * kx, (lat - lat0) * _M_PER_DEG) for lat, lng in pts]
+    ring = [[lng0 + x / kx, lat0 + y / _M_PER_DEG] for x, y in strip_m(
+        [((lng - lng0) * kx, (lat - lat0) * _M_PER_DEG) for lat, lng in pts],
+        width_m)]
+    return ring + [list(ring[0])]
+
+
+def strip_m(xy: list, width_m: float) -> list:
+    """:func:`strip` in metres, and open: along one side of the line ``xy`` and
+    back along the other, so that corner ``i`` faces corner ``-1 - i``
+    (``stripOf``, 02h-groundlook.js, cuts a walk's slabs by that)."""
     h = width_m / 2.0
 
     def normal(p, q):
@@ -97,9 +106,7 @@ def strip(points: list, width_m: float = WIDTH_M) -> Optional[list]:
         s = h / cos
         left.append((p[0] + s * mx / ml, p[1] + s * my / ml))
         right.append((p[0] - s * mx / ml, p[1] - s * my / ml))
-    ring_xy = left + right[::-1]
-    ring = [[lng0 + x / kx, lat0 + y / _M_PER_DEG] for x, y in ring_xy]
-    return ring + [list(ring[0])]
+    return left + right[::-1]
 
 
 def crosses_itself(ring: list) -> bool:

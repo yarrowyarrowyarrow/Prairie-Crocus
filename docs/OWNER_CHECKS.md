@@ -599,7 +599,7 @@ tree, a bee log and a patch of bare ground, a bee hotel, a pond, a mulched bed, 
 beyond them a hedge, wild ground, a brush pile and a snag. Along its right: a native lawn, a rock garden,
 a rain garden with a swale running into it, a bed, a fire ring, a patio, a compost bin and a shed, with
 the downspout and the rain barrel at the corner of the house. At the right edge, since V5.37, a garage and its
-concrete driveway.
+concrete driveway, and since V5.40 a concrete walk round it.
 
 - [ ] **Walk up the path and round each side, and stop two steps from each thing.**
   - Should see: each of them the thing it is, without having to think. Compare with [the sheet](plans/V5.12/the-things.jpg).
@@ -1201,6 +1201,27 @@ Before and now, drawn without a graphics card, of made-up yards: [the picture](p
   - Should see: it lies as it did, its joints now along its sides. It is still a patio, and ends at the sidewalk: for the rest, delete it and draw it as a *Driveway*.
   - Wrong if: anything of it is another size or in another place, or its name has changed.
   - From: [V5.37](plans/V5.37-a-driveway.md) (F581)
+
+### The walk to the front door (V5.40)
+
+Before and now, drawn without a graphics card, of made-up streets: [the picture](plans/V5.40/before-and-now.jpg).
+
+- [ ] **A yard in Edmonton with a garage in front, outlined, with no path drawn to its front door, internet on → Placement → Yard → Already here → Scan this area → the last rows of What the scan found.**
+  - Should see: "Front walk: a guess, tick it if it is there", unticked, under the driveway's, and its outline broken on the map: from the front door along the garage and into the driveway. An older house with a porch or an entry of its own has one straight out to the sidewalk; one with a door in a plain wall has none.
+  - Wrong if: it lies more than a metre beside yours on the satellite picture, it runs over a bed or through a wall, or it is offered although a path comes to the door already.
+  - From: [V5.40](plans/V5.40-the-walk-to-the-front-door.md) (F586)
+- [ ] **Tick it and the driveway → Keep the ticked → 3D window → 👁 Look → From the street → 🚶 Walk → from the road to your front door, and look at your feet where the walk leaves the driveway.**
+  - Should see: concrete all the way to the step, in slabs as long as they are wide, with the corner one of its own. In January both are shovelled.
+  - Wrong if: a strip of grass lies across it, its joints run slantwise, or it stops before the step.
+  - From: [V5.40](plans/V5.40-the-walk-to-the-front-door.md) (F586)
+- [ ] **The same → 👁 Look → From above → the neighbours' houses.** Then go outside and look at theirs.
+  - Should see: where a neighbour's garage stands in front, a pale walk along it from the front door into the driveway.
+  - Wrong if: one runs over a hedge, a tree or your yard. Say too if a neighbour's walk goes another way than the one drawn: the rule was made on eight blocks of Edmonton.
+  - From: [V5.40](plans/V5.40-the-walk-to-the-front-door.md) (F586)
+- [ ] **No scan: [`walks/the-yards-things.perma.geojson`](walks/the-yards-things.perma.geojson) → 3D window → ⚙ → Detail: Lifelike → 🚶 Walk → to the garage at the right edge, and round it between its wall and the fence.**
+  - Should see: a concrete walk from the driveway round the garage and behind the shed, which turns two corners.
+  - Wrong if: the slabs at the corners look cut off or run into one another, or the walk looks like another thing than the driveway's concrete.
+  - From: [V5.40](plans/V5.40-the-walk-to-the-front-door.md) (F586)
 
 ### The trees of an Edmonton street (V5.39)
 

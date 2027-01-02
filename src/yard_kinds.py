@@ -144,7 +144,8 @@ def _zone_colours(key: str) -> tuple:
 #: The surfaces a path and a patio are made of (the owner's Q6).
 PATH_SURFACES = (("flagstone", "Flagstone"), ("pavers", "Pavers"),
                  ("gravel", "Gravel"), ("wood_chips", "Wood chips"),
-                 ("stepping_stones", "Stepping stones"))
+                 ("stepping_stones", "Stepping stones"),
+                 ("concrete", "Concrete"))      # (the walk to the door, V5.40)
 PATIO_SURFACES = (("pavers", "Pavers"), ("flagstone", "Flagstone"),
                   ("concrete", "Concrete"), ("gravel", "Gravel"))
 #: And a driveway (V5.37, F581), the usual one here first.

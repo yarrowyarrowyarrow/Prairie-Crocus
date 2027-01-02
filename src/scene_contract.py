@@ -173,7 +173,8 @@ Scene schema (``SCENE_VERSION`` = 1)::
                                        #   no outline). roads: the recorded lines,
                                        #   and how they lie: scene_site.street;
                                        #   crossings and lips: where driveways
-                                       #   go over to it (src/scene_drives.py)
+                                       #   and walks go over to it
+                                       #   (src/scene_drives.py)
       "structures": [{x, y, struct_id, name, size_m, height_m,
                       width_m?, bearing_deg?}, ...],  # V3.70: a rectangle's
                                        #   short side and the bearing of its

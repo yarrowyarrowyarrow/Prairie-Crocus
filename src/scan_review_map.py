@@ -16,9 +16,10 @@ house before anything was pressed. ``in_order`` puts what stands inside the
 outline first and says which is the house, and a chosen find that is out of
 sight brings the map back only as far as shows it and the yard both.
 
-**What is only offered (V5.37, F581)**, the driveway ``src/driveway.py`` guesses,
-is on the map nowhere else: its spot says ``offer`` and in which colours, and the
-page draws it, its outline broken until the row is ticked.
+**What is only offered (V5.37, F581)**, the driveway ``src/driveway.py`` guesses
+and the walk ``src/front_walk.py`` does (V5.40), is on the map nowhere else: its
+spot says ``offer`` and in which colours, and the page draws it, its outline
+broken until the row is ticked.
 
 This is the Qt-free half: what a find is on the map (``spot``), which find a
 click is in (``spot_at``), and the calls the page is sent. The page finds a
@@ -62,6 +63,13 @@ def spot(feature: dict, n: int, *, offer: bool = False) -> Optional[dict]:
         out["struct_id"] = props.get("element_type") or ""
         out["radius"] = radius_of(props)
     return out
+
+
+def offered_as(feature: dict) -> str:
+    """What the review calls a thing it only offers."""
+    from src import yard_kinds
+    return {"path": "front walk"}.get(
+        getattr(yard_kinds.kind_of(feature), "key", ""), "driveway")
 
 
 def in_order(found: list, project: Optional[dict]) -> tuple:

@@ -22,7 +22,8 @@
 //
 // And two things at an edge: grass hangs over a bed's (`buildFringe`), and a
 // road has a gutter, a sidewalk its joints (the `run` of a street). A slab of
-// concrete has its own, along its own sides (`slabRun`, V5.37).
+// concrete has its own, along its own sides (`slabRun`, V5.37), and a walk that bends
+// one to each stretch (`stripSlabs`, V5.40).
 //
 // Stylised detail and winter keep the painted look (02c-site.js).
 
@@ -662,6 +663,101 @@ function slabRun(geo, ring) {
     run[i * 3] = from + (x * ux + y * uy - s0) / pitch[0]; run[i * 3 + 1] = (y * ux - x * uy - c0) / pitch[1]; run[i * 3 + 2] = (pitch[0] + pitch[1]) / 2;
   }
   geo.setAttribute('aRun', new THREE.BufferAttribute(run, 3));
+}
+
+// ── and a walk that bends (V5.40) ───────────────────────────────────────────
+
+// Cut by one box's sides, as a drive is, a walk that turns had joints askew to all but one of its stretches. A mason
+// cuts each stretch square, and makes the corner a slab of its own; a walk that winds is cut as its sides fan out.
+
+// A strip of one width along a line that turns (`strip_m`, src/path_line.py), wherever its ring begins: its two sides from
+// one end to the other, corner facing corner, and which way each stretch runs; the longer of the two ends first. null for
+// anything else, a straight one too.
+function stripOf(ring) {
+  const all = ring.length, n = all / 2;
+  if (n < 3 || n % 1) return null;
+  const way = ([ax, ay], [bx, by]) => { const l = Math.hypot(bx - ax, by - ay) || 1e-9; return [(bx - ax) / l, (by - ay) / l]; };
+  for (let from = 0; from < n; from++) {
+    const one = [], other = [], ways = [], wide = [];
+    for (let i = 0; i < n; i++) { one.push(ring[(from + i) % all]); other.push(ring[(from + all - 1 - i) % all]); }
+    for (let i = 0; i + 1 < n; i++) {
+      const u = way(one[i], one[i + 1]), v = way(other[i], other[i + 1]), off = (p) => (p[1] - one[i][1]) * u[0] - (p[0] - one[i][0]) * u[1];
+      if (u[0] * v[0] + u[1] * v[1] < 0.9986) break;                     // two sides of one stretch run alike
+      ways.push(u); wide.push(off(other[i]), off(other[i + 1]));
+    }
+    const w = wide.reduce((m, v) => m + v, 0) / wide.length;
+    if (ways.length < n - 1 || Math.abs(w) < 0.1 || wide.some((v) => Math.abs(v - w) > 0.04 * Math.abs(w) + 0.02)) continue;
+    const long = (i) => Math.hypot(one[i][0] + other[i][0] - one[i + 1][0] - other[i + 1][0], one[i][1] + other[i][1] - one[i + 1][1] - other[i + 1][1]);
+    return long(0) >= long(n - 2) ? { one, other, ways, wide: w } : { one: one.reverse(), other: other.reverse(), ways: ways.reverse().map(([x, y]) => [-x, -y]), wide: -w };
+  }
+  return null;
+}
+
+// Its slabs, in pieces with four corners: [{ring, x, y, each}], `x` and `y` what `aRun` says along its first side and the one
+// across from it, and along the two between (the joints are where either is a whole number). Every turn over `SLAB_TURN`
+// (radians) is a corner, and where the walk goes on from one by less than `SLAB_SCRAP` of a slab, to its end or to the
+// next, that is poured with it. null where two corners run into each other.
+const SLAB_TURN = 0.7, SLAB_SCRAP = 0.35;
+function stripSlabs(ring) {
+  const s = stripOf(ring); if (!s) return null;
+  const n = s.one.length, w = Math.abs(s.wide), side = Math.sign(s.wide), across = w < 2 * SLAB_M.least ? 1 : Math.max(2, Math.ceil(w / SLAB_M.most - 0.05)), each = w / across;
+  const turn = (i) => Math.atan2(s.ways[i - 1][0] * s.ways[i][1] - s.ways[i - 1][1] * s.ways[i][0], s.ways[i - 1][0] * s.ways[i][0] + s.ways[i - 1][1] * s.ways[i][1]);
+  const mid = s.one.map(([x, y], i) => [(x + s.other[i][0]) / 2, (y + s.other[i][1]) / 2]);
+  // The line square across stretch `i`, `t` metres on from its beginning; and how far on a line's two ends are there.
+  const square = (i, t) => { const [x, y] = mid[i], [ux, uy] = s.ways[i], h = s.wide / 2; return [[x + t * ux + h * uy, y + t * uy - h * ux], [x + t * ux - h * uy, y + t * uy + h * ux]]; };
+  const on = (i, p) => (p[0] - mid[i][0]) * s.ways[i][0] + (p[1] - mid[i][1]) * s.ways[i][1];
+  // Its runs, from corner to corner: where each begins and ends, and the gentle turns in it.
+  const runs = [{ stops: [{ i: 0, t: 0, line: [s.one[0], s.other[0]] }] }], stop = (i, t, line) => ({ i, t, line });
+  for (let i = 1; i < n; i++) {
+    const run = runs[runs.length - 1], t = on(i - 1, mid[i]), a = i + 1 < n ? turn(i) : 0;
+    if (Math.abs(a) <= SLAB_TURN) { run.stops.push(stop(i - 1, t, [s.one[i], s.other[i]])); continue; }
+    const back = w / 2 * Math.tan(Math.abs(a) / 2), inner = a * side > 0 ? 1 : 0;      // which side of the line is the inside of the turn
+    run.stops.push(stop(i - 1, t - back, square(i - 1, t - back)));
+    runs.push({ stops: [stop(i, back, square(i, back))], corner: { inner, out: [s.one[i], s.other[i]][1 - inner] } });
+  }
+  const from = Math.abs(Math.floor(ring[0][0] * 7 + ring[0][1] * 13)) % 97, out = []; let k = from;
+  for (let r = 0; r < runs.length; r++) {
+    const { stops, corner } = runs[r], z = stops[stops.length - 1]; let long = 0;
+    stops.forEach((p, j) => { const q = stops[j - 1]; p.at = long += !q ? 0 : q.i === p.i ? p.t - q.t : Math.hypot(mid[p.i][0] + p.t * s.ways[p.i][0] - q.line[0][0] / 2 - q.line[1][0] / 2, mid[p.i][1] + p.t * s.ways[p.i][1] - q.line[0][1] / 2 - q.line[1][1] / 2); });
+    if (long < -0.01 || stops.some((p, j) => j && p.at < stops[j - 1].at - 0.01)) return null;
+    const scrap = corner && across === 1 && long < SLAB_SCRAP * each, low = scrap ? long / (long + w) : 0;
+    if (corner) {
+      const before = runs[r - 1].stops, [f1, f2] = [before[before.length - 1].line, stops[0].line].map((l) => l[1 - corner.inner]), c = stops[0].line[corner.inner];
+      out.push({ ring: [c, f1, corner.out, f2], x: [k, k + across], y: [low, across], each });
+      if (scrap && long > 0.01) out.push({ ring: [z.line[corner.inner], c, f2, z.line[1 - corner.inner]], x: [k, k + 1], y: [0, low], each });
+      k += across;
+    }
+    if (scrap || long < 0.01) continue;
+    const count = Math.max(1, Math.round(long / each)), pitch = long / count, cuts = stops.slice();
+    for (let j = 1; j < count; j++) {
+      const at = j * pitch, next = stops.findIndex((p) => p.at > at), i = stops[next].i, t = stops[next].t - (stops[next].at - at), line = square(i, t);
+      // Square across its stretch, but where that runs into a turn: there it is cut as the sides fan out, by `x` alone.
+      if (Math.min(...stops[next].line.map((p) => on(i, p))) - t > 0.05 && t - Math.max(...stops[next - 1].line.map((p) => on(i, p))) > 0.05) cuts.push({ i, t, at, line });
+    }
+    cuts.sort((a, b) => a.at - b.at);
+    for (let j = 1; j < cuts.length; j++) {
+      const a = cuts[j - 1], b = cuts[j];
+      if (b.at - a.at > 1e-4) out.push({ ring: [a.line[0], a.line[1], b.line[1], b.line[0]], x: [k + a.at / pitch, k + b.at / pitch], y: [0, across], each: (each + pitch) / 2 });
+    }
+    k += count;
+  }
+  return out;
+}
+
+// Those slabs as one geometry, each laid by `lay(ring)`: a place in one is as far along it as it is from the one side and the other.
+function slabsLaid(slabs, lay) {
+  const off = ([ax, ay], [bx, by], x, y) => Math.abs((bx - ax) * (y - ay) - (by - ay) * (x - ax)) / (Math.hypot(bx - ax, by - ay) || 1e-9);
+  const geos = slabs.map(({ ring: [a, b, c, d], x, y, each }) => {
+    const geo = lay([a, b, c, d]), pos = geo.attributes.position, run = new Float32Array(pos.count * 3);
+    for (let i = 0; i < pos.count; i++) {
+      const px = pos.getX(i), py = -pos.getZ(i), x0 = off(a, b, px, py), x1 = off(c, d, px, py), y0 = off(d, a, px, py), y1 = off(b, c, px, py);
+      run[i * 3] = x[0] + (x[1] - x[0]) * x0 / (x0 + x1 || 1); run[i * 3 + 1] = y[0] + (y[1] - y[0]) * y0 / (y0 + y1 || 1); run[i * 3 + 2] = each;
+    }
+    geo.setAttribute('aRun', new THREE.BufferAttribute(run, 3));
+    return geo;
+  });
+  const laid = geos.filter((g) => g.attributes.position.count);
+  return laid.length > 1 ? mergeGeometries(laid, false) : laid[0] || geos[0];
 }
 
 // ── stones let into a lawn ──────────────────────────────────────────────────

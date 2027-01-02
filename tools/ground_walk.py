@@ -25,8 +25,9 @@ leaves and snow. ``tests/test_yard_year.py`` draws it.
 
 ``docs/walks/the-yards-things.perma.geojson`` (V5.12) is a fourth: one of
 everything Placement → Yard offers, each where a yard would have it, along a
-path from the street to the door. ``tests/test_yard_things.py`` fails when one
-is missing and ``tests/test_yard_things_drawn.py`` draws it.
+path from the street to the door, and a concrete walk round its garage (V5.40).
+``tests/test_yard_things.py`` fails when one is missing and
+``tests/test_yard_things_drawn.py`` draws it.
 
 ``docs/walks/the-trees-of-the-street.perma.geojson`` (V5.39) is a fifth: a house
 among the trees of ``data/town_trees.json``, each with the City's words for it and
@@ -130,6 +131,8 @@ THINGS_ROUND = (
     ("leaf_litter", 4.6, 6.2, 1.5, 1.0, ()),
     ("bare_ground", 9.0, 5.6, 0.9, 0.7, ()),
 )
+#: A concrete walk, by the line along its middle and its width: from the drive, round the garage and the shed to the house.
+THINGS_WALK = (((27.35, 12.7), (26.2, 12.7), (26.2, 21.2), (20.6, 21.2)), 1.0)
 #: In the bed.
 THINGS_STAND = (("Monarda fistulosa", 15.3, 15.9), ("Liatris punctata", 16.0, 15.3), ("Monarda fistulosa", 16.7, 15.9), ("Gaillardia aristata", 17.4, 15.3), ("Bouteloua gracilis", 15.2, 15.1))
 #: (what it is, where), in metres, and which way it lies where that is not north: the last three hang on the house.
@@ -230,9 +233,11 @@ def edges() -> dict:
 def things() -> dict:
     """The yard with one of everything on the Yard list, as a saved design's document."""
     from src import fruit_trees, wall_objects
+    from src.path_line import strip_m
     from src.yard_kinds import BY_KEY, HEDGE_SIZE_M
     proj, ll, box, ids = _yard("One of everything on the Yard list", *THINGS_M)
     _lay(proj, ll, box, ids, THINGS_LAID, THINGS_ROUND, THINGS_STAND)
+    proj.draw_area("path", [ll(*p) for p in strip_m(*THINGS_WALK)], surface="concrete")
     for kind, x, y, *lies in PLACED:
         proj.place_structure(BY_KEY[kind].struct_ids[0], *ll(x, y))
         if lies:

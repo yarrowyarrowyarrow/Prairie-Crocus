@@ -21,8 +21,9 @@ how far off each is. Nothing is chosen until a person chooses it, and it opens
 over the side panel, clear of the map it asks about.
 
 **Since V5.37 (F581) it may offer a driveway**, which no scan can see
-(``src/driveway.py``): the one row that starts unticked, because it is a guess.
-It goes into the design when it is ticked, or with *Keep all*, which means what
+(``src/driveway.py``), **and since V5.40 (F586) the walk to the front door**
+(``src/front_walk.py``): the rows that start unticked, because they are guesses.
+One goes into the design when it is ticked, or with *Keep all*, which means what
 it says; closing the review leaves it out.
 """
 
@@ -41,9 +42,9 @@ INTRO = ("Untick what is not really there. Click a row, or a number on the "
          "map, to see which is which, and to say what a tree is or how tall "
          "something stands.")
 
-#: The same where a scan added nothing and only a driveway is offered.
-INTRO_OFFER = ("The scan found nothing new. Tick the driveway if it is there: "
-               "beds then keep off it, and 3D shows it.")
+#: The same where a scan added nothing and only guesses are offered.
+INTRO_OFFER = ("The scan found nothing new. Tick what is really there: beds "
+               "then keep off it, and 3D shows it.")
 
 #: The headings, when the yard has an outline.
 MINE = "In your yard"
@@ -71,7 +72,8 @@ class ScanReview(QDialog):
     """The finds, numbered as on the map. ``run_js`` sends the map its calls
     (``MapWidget.run_js``); ``clicks`` is the map's click signal, read while
     the review is open; ``project`` says which of them are the yard's own;
-    ``offers`` are the driveways it may have (``driveway.guess``)."""
+    ``offers`` are the driveways and the front walk it may have
+    (``features_scan_flow._offers``)."""
 
     def __init__(self, found: list, parent=None, *, run_js=None, clicks=None,
                  project=None, offers=()):
@@ -182,8 +184,8 @@ class ScanReview(QDialog):
         feature, props = self._found[i], self._props(i)
         if feature is self._house:
             props = dict(props, label="Your house")
-        bits = ["Driveway: a guess, tick it if it is there"
-                if i in self._offers else
+        bits = [f"{scan_review_map.offered_as(feature).capitalize()}: a guess, "
+                "tick it if it is there" if i in self._offers else
                 sun_shade.describe_feature({"properties": props})]
         if i < self._n_mine:
             area = None if self._is_tree(i) else scan_review_map.area_m2(feature)
@@ -315,6 +317,6 @@ class ScanReview(QDialog):
         return [self._found[i] for i in sorted(self._unticked - self._offers)]
 
     def taken(self) -> list:
-        """The driveways offered that were ticked, or all with *Keep all*."""
+        """What was offered and ticked, or all of it with *Keep all*."""
         return [self._found[i] for i in sorted(self._offers) if self._all
                 or i not in self._unticked]

@@ -94,6 +94,8 @@ NEAR_M = 22.0
 #: stands from what is beside it, metres, and where along an open wall.
 FRONT_W, FRONT_H, FRONT_WALL_M, FRONT_CLEAR_M = 0.95, 2.05, 1.6, 0.75
 FRONT_ALONG, _BESIDE_GARAGE_M = 0.38, 1.05
+#: How good a place for it is (:func:`_place`) where the house itself shows it.
+SHOWN = 2
 #: An entry that stands out of the front: its most width, and how far out.
 ENTRY_M, ENTRY_OUT_M = 4.2, (0.6, 3.0)
 #: A path comes to a wall where its edge is this near it, metres; and a bed lies
@@ -137,7 +139,9 @@ class Ways(NamedTuple):
 
 class Door(NamedTuple):
     """A door: on the house's main body (``part`` is ``None``) or on its
-    ``part``-th low one; ``x``, ``y`` its middle on the wall, ``n`` out."""
+    ``part``-th low one; ``x``, ``y`` its middle on the wall, ``n`` out.
+    ``shown``: a path, a porch or an entry shows where a front door is, and it is
+    not only where such houses mostly have one (``src/front_walk.py``)."""
     kind: str
     part: Optional[int]
     x: float
@@ -146,6 +150,7 @@ class Door(NamedTuple):
     ny: float
     width: float
     height: float
+    shown: bool = False
 
 
 class Garage(NamedTuple):
@@ -690,8 +695,9 @@ def _front(house: House, garage: Garage, used: tuple, ways: Ways,
                     best = ((seen, *how), wall, t)
     if best is None:
         return None
-    _rank, wall, t = best
-    return Door("front", None, *wall.at(t), wall.nx, wall.ny, FRONT_W, FRONT_H)
+    (_seen, how, _long), wall, t = best
+    return Door("front", None, *wall.at(t), wall.nx, wall.ny, FRONT_W, FRONT_H,
+                how >= SHOWN)
 
 
 def _beside(wall: Wall, spans: list, doors) -> list:
@@ -756,7 +762,8 @@ def _entries(sides: list) -> list:
 
 def _place(wall: Wall, a: float, b: float, porches, garages, house, paths,
            pick: int, entry: bool) -> tuple:
-    """``(how good, t)``: a front door's place on a wall from ``a`` to ``b``."""
+    """``(how good, t)``: a front door's place on a wall from ``a`` to ``b``.
+    From :data:`SHOWN` up the place itself says so."""
     def held(t):
         return min(max(t, a + FRONT_CLEAR_M), b - FRONT_CLEAR_M)
 
@@ -790,7 +797,7 @@ def _place(wall: Wall, a: float, b: float, porches, garages, house, paths,
                 else hi - _BESIDE_GARAGE_M - 0.3)
             return (3, b - a), held(t)
     if entry:
-        return (2, b - a), (a + b) / 2
+        return (SHOWN, b - a), (a + b) / 2
     if garages and b - a >= 2.4:
         t = a + _BESIDE_GARAGE_M if from_a else b - _BESIDE_GARAGE_M
         return (1 if near else 0, b - a), held(t)

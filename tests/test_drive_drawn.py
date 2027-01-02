@@ -12,7 +12,10 @@ wrong in drawing it, or could, is held here:
   meet; and a drive of gravel was buried as a garden path is;
 * grass standing in it, for what grows asks where the street lies;
 * paving lies a little over the lawn, and the walk and the lane do not: from
-  standing height a thin line of grass lay across the drive where it ends.
+  standing height a thin line of grass lay across the drive where it ends;
+* and a walk that bends (V5.40, F586) was cut by the sides of one box, as a drive
+  is: its joints stood askew to all but one of its stretches, and one ran down the
+  middle of the L that leads from most front doors to the drive.
 """
 
 import json
@@ -26,6 +29,7 @@ from datetime import datetime
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
 
 from src import yard_kinds  # noqa: E402
+from src.path_line import strip_m  # noqa: E402
 from tests import _houses as made  # noqa: E402
 from tests._support import run_node, skip_without_node, slow, viewer_function  # noqa: E402
 from tests.test_quick_scene import _BUILT, _PAGE, live_yard  # noqa: E402
@@ -56,9 +60,24 @@ def _yard(surface="concrete", street=True, short=0.0):
                      *([made.STREET] if street else []))
 
 
+#: From the porch's step, along the garage and up to the drive.
+_ITS_WALK = ([(1.1, -6), (1.1, -11), (-0.1, -11)], 1.8)
+
+
+def _with_its_walk():
+    return made.yard(
+        made.front_garage(building="house"), made.STREET,
+        made.area("driveway", made.box(-5.6, -18, -0.1, -10)),
+        made.area("path", strip_m(*_ITS_WALK), surface="concrete"))
+
+
 _SLABS = "\n".join([
     "const THREE = { BufferAttribute: function (a) { this.array = a; } };",
     _line("SLAB_M", "02h-groundlook.js"),
+    _line("SLAB_TURN", "02h-groundlook.js"),
+    viewer_function("stripOf", "02h-groundlook.js"),
+    viewer_function("stripSlabs", "02h-groundlook.js"),
+    viewer_function("slabsLaid", "02h-groundlook.js"),
     viewer_function("slabsOf", "02h-groundlook.js"),
     viewer_function("slabRun", "02h-groundlook.js"),
     viewer_function("crossingRun", "02u-street.js")])
@@ -113,6 +132,152 @@ console.log(JSON.stringify(%s.map((ring) => ({ slabs: slabsOf(ring), run: run(ri
             along = [a for a, _c, _h in strip]
             self.assertLess(min(along), 0.2)
             self.assertAlmostEqual(max(along) - min(along), 2.5, delta=0.1)
+
+
+#: Walks by the line along their middle and their width: from a porch to the
+#: drive, round one corner and round two, on a slant, and in a bow.
+WALKS = {
+    "to the drive": ([(1.1, -6), (1.1, -11), (-0.2, -11)], 1.85),
+    "round a corner": ([(0, 0), (0, -7), (5, -7)], 1.2),
+    "a wide one": ([(0, 0), (0, -6), (6, -6)], 2.6),
+    "round two": ([(0, 0), (0, -4), (1.6, -4), (1.6, -9)], 1.2),
+    "on a slant": ([(0, 0), (0, -4), (3, -6), (3, -11)], 1.2),
+    "sharply back": ([(0, 0), (0, -6), (4, -2)], 1.2),
+    "in a bow": ([(4 * math.cos(a / 8), 6 * math.sin(a / 8))
+                  for a in range(13)], 1.3),
+}
+
+
+def _walk(name):
+    return [list(p) for p in strip_m(*WALKS[name])]
+
+
+@skip_without_node
+class AWalkThatBends(unittest.TestCase):
+    """A mason cuts each stretch square and makes the corner one slab."""
+
+    def _slabs(self, *rings):
+        return run_node(_SLABS + "console.log(JSON.stringify(%s.map("
+                        "stripSlabs)));" % json.dumps(rings))
+
+    @staticmethod
+    def _joints(pieces):
+        """Each joint, as two places: where a piece's own count is whole."""
+        out = []
+        for p in pieces:
+            a, b, c, d = p["ring"]
+            for (lo, hi), ((p0, p1), (q0, q1)) in (
+                    (p["x"], ((a, d), (b, c))), (p["y"], ((a, b), (d, c)))):
+                for k in range(math.ceil(lo - 1e-6), math.floor(hi + 1e-6) + 1):
+                    t = (k - lo) / (hi - lo)
+                    out.append(tuple(
+                        (u[0] + (v[0] - u[0]) * t, u[1] + (v[1] - u[1]) * t)
+                        for u, v in ((p0, p1), (q0, q1))))
+        return out
+
+    def test_it_is_all_of_it_and_once(self):
+        names = list(WALKS)
+        for name, got in zip(names, self._slabs(*map(_walk, names))):
+            with self.subTest(name):
+                self.assertTrue(got)
+                self.assertAlmostEqual(sum(made.size(p["ring"]) for p in got),
+                                       made.size(_walk(name)), places=6)
+                for p in got:
+                    self.assertEqual(len(p["ring"]), 4)
+                    self.assertLess(p["x"][0], p["x"][1])
+                    self.assertLess(p["y"][0], p["y"][1])
+
+    def test_every_joint_is_square_to_its_stretch(self):
+        """Or along it, or the fold of a corner; in a bow it fans out with the
+        sides. Never the one box's for all of them."""
+        for name in ("to the drive", "round a corner", "a wide one",
+                     "round two", "on a slant", "sharply back"):
+            line = WALKS[name][0]
+            ways = [math.atan2(q[1] - p[1], q[0] - p[0])
+                    for p, q in zip(line, line[1:])]
+            (got,) = self._slabs(_walk(name))
+            for (x0, y0), (x1, y1) in self._joints(got):
+                way = math.atan2(y1 - y0, x1 - x0)
+                off = min(abs(math.remainder(way - w, math.pi / 2))
+                          for w in ways)
+                with self.subTest(name, joint=(x0, y0, x1, y1)):
+                    self.assertLess(off, 0.01)
+
+    def test_slabs_near_enough_square_and_none_cut(self):
+        """As long as they are wide, more or less; and a strip under 2.2 m has
+        no joint along its middle."""
+        for name, (line, wide) in WALKS.items():
+            (got,) = self._slabs(_walk(name))
+            # (The stub a corner goes on with is a part of the corner's slab.)
+            across = {math.ceil(p["y"][1]) for p in got}
+            self.assertEqual(across, {1 if wide < 2.2 else 2}, name)
+            slabs = {}                      # which slab: how much of it there is
+            for p in got:
+                x0, x1 = p["x"]
+                for k in range(math.floor(x0 + 1e-6), math.ceil(x1 - 1e-6)):
+                    part = (min(x1, k + 1) - max(x0, k)) / (x1 - x0)
+                    slabs[k] = slabs.get(k, 0) + part * made.size(p["ring"])
+            whole = wide * wide / max(across)
+            # (A corner that turns sharply is the more, the sharper it turns.)
+            most = 2.6 if name == "sharply back" else 1.6
+            for k, area in slabs.items():
+                with self.subTest(name, slab=k):
+                    self.assertGreater(area, 0.35 * whole)
+                    self.assertLess(area, most * whole)
+
+    def test_the_same_wherever_its_ring_begins(self):
+        """A person's path is a ring of corners and nobody says which is the
+        door's; and a file may hold it either way round."""
+        def outlines(got):
+            return sorted(sorted((round(x, 6), round(y, 6))
+                                 for x, y in p["ring"]) for p in got)
+        for name in WALKS:
+            ring = _walk(name)
+            turns = [r[k:] + r[:k] for r in (ring, ring[::-1])
+                     for k in (0, 1, len(ring) // 2, len(ring) - 1)]
+            first, *rest = map(outlines, self._slabs(*turns))
+            for got in rest:
+                with self.subTest(name):
+                    self.assertEqual(got, first)
+
+    def test_what_is_no_strip_is_cut_as_a_drive_is(self):
+        """A straight one, a patio's L of two widths, a triangle, a bow with one
+        side pulled out, and two corners that run into each other."""
+        bow = _walk("in a bow")
+        bow[4] = [bow[4][0] + 0.6, bow[4][1]]
+        for ring in (made.box(0, 0, 1.2, 8),
+                     [(0, 0), (6, 0), (6, 3), (1.2, 3), (1.2, 8), (0, 8)],
+                     [(0, 0), (4, 0), (0, 4)], bow,
+                     strip_m([(0, 0), (0, -4), (0.6, -4), (0.6, -9)], 1.2)):
+            with self.subTest(ring):
+                self.assertEqual(self._slabs(ring), [None])
+
+    def test_each_place_says_how_far_along_it_is(self):
+        """What the joints are drawn by: whole at a piece's ends and sides, and
+        where a slab goes on round a gentle bend, the same from both sides."""
+        got = run_node(_SLABS + """
+const mergeGeometries = (all) => all;
+const lay = (ring) => { const mid = [0, 1].map((k) => ring.reduce((s, p) => s + p[k] / 4, 0)), all = [...ring, mid], at = {};
+  at.position = { count: 5, getX: (i) => all[i][0], getZ: (i) => -all[i][1] };
+  return { all, attributes: at, setAttribute: (k, v) => { at[k] = [...v.array]; } }; };
+console.log(JSON.stringify(%s.map((ring) => slabsLaid(stripSlabs(ring), lay).map((g) => ({ all: g.all, run: g.attributes.aRun })))));"""
+                       % json.dumps([_walk("in a bow"),
+                                     _walk("round a corner")]))
+        bow, corner = got
+        for pieces in got:
+            for p in pieces:
+                x, y = (p["run"][k::3] for k in (0, 1))
+                for i, want in enumerate(((0, 0), (0, 1), (1, 1), (1, 0))):
+                    self.assertAlmostEqual(y[i], want[1], places=4)
+                self.assertAlmostEqual(x[0], x[1], places=4)
+                self.assertAlmostEqual(x[2], x[3], places=4)
+                self.assertTrue(x[0] < x[4] < x[2])
+                self.assertTrue(y[0] < y[4] < y[1])
+        for a, b in zip(bow, bow[1:]):
+            self.assertAlmostEqual(a["run"][6], b["run"][0], places=3)
+        self.assertGreater(len(bow), len({round(p["run"][0] - 0.5)
+                                          for p in bow}))
+        self.assertEqual(len(corner), 10)       # five, the corner, and four
 
 
 @skip_without_node
@@ -215,7 +380,7 @@ await stand('concrete', 1); await until(() => THINGS.told && THINGS.made.get('do
 for (const [name, x, from, to, past] of [['concrete', -4.2, -23.5, -18, 0.6], ['told', -4.2, -23.5, -18, 0.6], ['short', -4.2, -23.5, -18, 0.6], ['shorter', -4.2, -23.5, -18, 0.9], ['concrete', -4.2, -28.5, -23, 0.6], ['lane', 0, 27, 21.5, -2]]) {
   await stand(name, 1); out['along ' + name + ' ' + to] = along([x, from], [to, past]);
 }
-for (const name of ['concrete', 'asphalt', 'told', 'short', 'gravel_january', 'concrete_january']) {
+for (const name of ['concrete', 'asphalt', 'told', 'short', 'walk', 'gravel_january', 'concrete_january']) {
   await stand(name, 1); const of = above();
   out[name] = { laid: laid(), drive: of(-4.2, -13), walk: of(4, -18.75), lawn: of(4, -14), boulevard: of(4, -21), road: of(-4.2, -24.4, 0.4), lot_line: of(-4.2, -18, 0.25, 0.1),
     gap: of(-4.2, -17.88, 0.25, 0.06), over_walk: of(-4.2, -18.75), over: [-5.0, -4.2, -3.4, -2.9, -2.4, -1.5, -0.8].map((x) => of(x, -20.8, 0.12, 1.4)), snow: [[-4.2, -13], [-2.9, -20.5], [4, -14], [4, -21]].map(([x, y]) => snowTopAt(x, y)) };
@@ -234,7 +399,7 @@ def _green(rgb):
     return rgb[1] - (rgb[0] + rgb[2]) / 2
 
 
-@slow("eight made-up yards with a driveway drawn in the viewer, from above and "
+@slow("nine made-up yards with a driveway drawn in the viewer, from above and "
       "from the street: about 30 s")
 class InTheViewer(unittest.TestCase):
 
@@ -250,8 +415,9 @@ class InTheViewer(unittest.TestCase):
                 ("concrete_january", 1, "concrete")):
             routes[f"/__yard/{name}.json"] = json.dumps(made.scene(
                 _yard(*of), when=datetime(2027, month, 15, 12))).encode()
-        routes["/__yard/lane.json"] = json.dumps(made.scene(
-            _lane(), when=datetime(2027, 7, 15, 12))).encode()
+        for name, yard in (("lane", _lane()), ("walk", _with_its_walk())):
+            routes[f"/__yard/{name}.json"] = json.dumps(made.scene(
+                yard, when=datetime(2027, 7, 15, 12))).encode()
         routes["/__yard/drive.js"] = _DRAWN.encode()
         routes["/__drive.html"] = (_PAGE % ("", "drive")).encode()
         srv = ry.Server(routes)
@@ -304,6 +470,16 @@ class InTheViewer(unittest.TestCase):
             "surface:concrete"]
         self.assertEqual((look, along_it), ("concrete", True))
         self.assertAlmostEqual(area, 8 * 5.4, delta=0.5)
+
+    def test_a_walk_round_a_corner_is_drawn_whole(self):
+        """Each slab is laid by itself (V5.40) and they are one thing again."""
+        got = self.got["walk"]["laid"]["surface:concrete"]
+        self.assertEqual({(look, run) for _a, look, run in got},
+                         {("concrete", True)})
+        # (With them the hand's breadth of it that goes in under the garage.)
+        *_seam, walk, drive = sorted(area for area, _look, _run in got)
+        self.assertAlmostEqual(drive, 8 * 5.5, delta=0.5)
+        self.assertAlmostEqual(walk, made.size(strip_m(*_ITS_WALK)), delta=0.2)
 
     def test_laid_once_where_the_street_was_only_told(self):
         laid = self.got["told"]["laid"]

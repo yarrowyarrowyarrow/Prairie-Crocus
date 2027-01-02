@@ -648,7 +648,8 @@ class TestScanThenReview(unittest.TestCase):
 class TheDrivewayItOffers(unittest.TestCase):
     """V5.37 (F581). Nobody's map has a yard's driveway, and before every one
     of 72 garages looked at there was one: so the review offers it, one row
-    more, a guess, and nothing is kept until a person ticks it."""
+    more, a guess, and nothing is kept until a person ticks it. Since V5.40
+    (F586) the walk from the front door to it has a row as well."""
 
     @classmethod
     def setUpClass(cls):
@@ -692,9 +693,9 @@ class TheDrivewayItOffers(unittest.TestCase):
         return [getattr(yard_kinds.kind_of(f), "key", "")
                 for f in main._project["features"]]
 
-    def _tick(self, review, on=True):
+    def _tick(self, review, on=True, what="Driveway"):
         from PyQt6.QtCore import Qt
-        item = review.list.item(_row(review, "Driveway"))
+        item = review.list.item(_row(review, what))
         item.setCheckState(Qt.CheckState.Checked if on
                            else Qt.CheckState.Unchecked)
 
@@ -705,16 +706,20 @@ class TheDrivewayItOffers(unittest.TestCase):
         self.assertRegex(words[1], r"^1\.  Your house")
         self.assertRegex(words[2], r"^2\.  Driveway: a guess, tick it if it is "
                                    r"there · 4\d m²$")
-        self.assertRegex(words[3], r"^3\.  Tree")
-        self.assertEqual([review.list.item(r).checkState() for r in (1, 2, 3)],
+        self.assertRegex(words[3], r"^3\.  Front walk: a guess, tick it if it "
+                                   r"is there · 1\d m²$")
+        self.assertRegex(words[4], r"^4\.  Tree")
+        self.assertEqual([review.list.item(r).checkState()
+                          for r in (1, 2, 3, 4)],
                          [Qt.CheckState.Checked, Qt.CheckState.Unchecked,
-                          Qt.CheckState.Checked])
-        # It is in no design yet, so the map is told what to draw of it.
-        house, drive, tree = _js_args(main.js[0])[0]
+                          Qt.CheckState.Unchecked, Qt.CheckState.Checked])
+        # They are in no design yet, so the map is told what to draw of them.
+        house, drive, walk, tree = _js_args(main.js[0])[0]
         self.assertNotIn("offer", house)
         self.assertNotIn("offer", tree)
-        self.assertEqual(set(drive["offer"]), {"fill", "stroke", "opacity"})
-        self.assertNotIn("driveway", self._kinds(main))
+        for one in (drive, walk):
+            self.assertEqual(set(one["offer"]), {"fill", "stroke", "opacity"})
+        self.assertFalse({"driveway", "path"} & set(self._kinds(main)))
         self.assertIn("1 building and 1 tree", main.status[-1])
         # Chosen, no form stands beside it: it is no building of some height.
         review.list.setCurrentRow(1)
@@ -744,6 +749,30 @@ class TheDrivewayItOffers(unittest.TestCase):
         self.assertEqual(scene_parts.doors_of(main._project, "south"), doors)
         self.assertEqual(len(main._project["features"]), 5)  # nothing went
 
+    def test_the_walk_to_the_door_too_or_alone(self):
+        """One undo step takes back what one answer put in, and it is named by
+        what that was."""
+        from src import yard_kinds
+        main, review = self._scan()
+        self._tick(review)
+        self._tick(review, what="Front walk")
+        review.accept()
+        self.assertEqual(main.checkpoints, [
+            "scan this area", "add the driveway and the front walk"])
+        self.assertIn("The driveway and the front walk are on the map: "
+                      "right-click one", main.status[-1])
+        (walk,) = [f for f in main._project["features"]
+                   if getattr(yard_kinds.kind_of(f), "key", "") == "path"]
+        self.assertEqual(walk["properties"]["surface"], "concrete")
+        self.assertEqual(self._kinds(main).count("driveway"), 1)
+        main, review = self._scan()
+        self._tick(review, what="Front walk")
+        review.accept()
+        self.assertEqual(main.checkpoints[1:], ["add the front walk"])
+        self.assertIn("The front walk is on the map: right-click it",
+                      main.status[-1])
+        self.assertNotIn("driveway", self._kinds(main))
+
     def test_with_something_taken_out_it_is_still_one_step(self):
         from PyQt6.QtCore import Qt
         main, review = self._scan()
@@ -763,6 +792,7 @@ class TheDrivewayItOffers(unittest.TestCase):
         box = review.findChild(QDialogButtonBox)
         next(b for b in box.buttons() if b.text() == "Keep all").click()
         self.assertEqual(self._kinds(main).count("driveway"), 1)
+        self.assertEqual(self._kinds(main).count("path"), 1)
         main, review = self._scan()
         review.close()                                      # the window's ✕
         self.assertNotIn("driveway", self._kinds(main))
@@ -773,7 +803,7 @@ class TheDrivewayItOffers(unittest.TestCase):
 
     def test_offered_on_its_own_where_nothing_else_is_new(self):
         """A yard scanned before V5.37 is asked about its driveway the next
-        time, and a yard that has one is not."""
+        time, and before V5.40 about its walk; a yard that has them is not."""
         from src import scan_review
         from tests import _houses as made
         house = made.front_garage()
@@ -783,18 +813,25 @@ class TheDrivewayItOffers(unittest.TestCase):
         intro = review.layout().itemAt(0).widget().text()
         self.assertEqual(intro, scan_review.INTRO_OFFER)
         self.assertRegex(review.list.item(1).text(), r"^1\.  Driveway")
-        _main, review = self._scan(house, made.area("driveway", made.box(
-            -5.6, -18, -0.2, -10)), found=False)
+        drive = made.area("driveway", made.box(-5.6, -18, -0.2, -10))
+        _main, review = self._scan(house, drive, found=False)
+        self.assertEqual(review.list.count(), 2)
+        self.assertRegex(review.list.item(1).text(), r"^1\.  Front walk")
+        _main, review = self._scan(house, drive, made.area("path", made.box(
+            -0.2, -12, 2, -6)), found=False)
         self.assertIsNone(review)
 
     def test_what_cannot_be_guessed_costs_nobody_a_scan(self):
         from src import features_scan_flow
         from src.log import get_logger
-        with mock.patch("src.driveway.guess", side_effect=ValueError("x")), \
-                self.assertLogs(get_logger(features_scan_flow.__name__)):
-            _main, review = self._scan()
-        self.assertEqual([review.list.item(r).text()[:2] for r in (1, 2)],
-                         ["1.", "2."])
+        for what, rows in (("driveway", 4), ("front_walk", 4)):
+            with mock.patch(f"src.{what}.guess", side_effect=ValueError("x")), \
+                    self.assertLogs(get_logger(features_scan_flow.__name__)):
+                _main, review = self._scan()
+            # The house, the other of the two guesses, and the tree.
+            self.assertEqual(review.list.count(), rows, what)
+            self.assertEqual([review.list.item(r).text()[:2]
+                              for r in range(1, rows)], ["1.", "2.", "3."])
 
     def test_another_design_is_opened_while_it_asks(self):
         """The review went on over the next design, and *Keep the ticked* put

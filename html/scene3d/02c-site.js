@@ -260,12 +260,14 @@ function _surfaceMesh(group, ring, kind, mat, terrain, name, lift, base) {
   const look = SURFACE_LOOK[kind] || SURFACE_LOOK.custom;
   const up = _SITE_LIFT_M * (look.rank + 1) + (lift || 0);
   const has = mat.defines || {}, size = has.GD_PLACED && mat.userData.ground.uGdSize.value.x, soft = !has.GD_PLACED && has.GD_SHORE && typeof softSurface === 'function', wide = soft && (GROUND_LOOK[mat.userData.look] || {}).soft;
+  const over = (r) => (!base && typeof shapesUnder === 'function' && shapesUnder(ring) ? shapedSurface(r, terrain, up, look.tile) : drapedShape(r, terrain, up, look.tile));      // V5.12: down a dip, over a mound
+  const slabs = has.GD_RUN === 3 && !base ? stripSlabs(ring) : null;                  // a concrete walk that bends (V5.40)
   const lay = () => (size ? stonesLaid(ring, terrain, up, 1 / size)      // stepping stones, whole ones (V4.81)
     : typeof base === 'function' ? floorOver(ring, base, terrain, up, look.tile)       // a deck, over what was dug (V5.21)
     : soft ? softSurface(ring, terrain, up, look.tile, wide)
-      : !base && typeof shapesUnder === 'function' && shapesUnder(ring) ? shapedSurface(ring, terrain, up, look.tile) : drapedShape(ring, terrain, up, look.tile));      // V5.12: down a dip, over a mound
-  const mesh = new THREE.Mesh(typeof lieKept === 'function' ? lieKept(['laid', size, soft, wide, base && base.spans ? base.spans.join() : !!base, up, look.tile, JSON.stringify(ring)].join('|'), lay) : lay(), mat);
-  if (mat.defines && mat.defines.GD_RUN < 3) _streetRun += groundRun(mesh.geometry, ring, _streetRun); else if (mat.defines && mat.defines.GD_RUN) slabRun(mesh.geometry, ring);
+      : slabs ? slabsLaid(slabs, over) : over(ring));
+  const mesh = new THREE.Mesh(typeof lieKept === 'function' ? lieKept(['laid', size, soft, wide, base && base.spans ? base.spans.join() : !!base, up, look.tile, !!slabs, JSON.stringify(ring)].join('|'), lay) : lay(), mat);
+  if (has.GD_RUN < 3) _streetRun += groundRun(mesh.geometry, ring, _streetRun); else if (has.GD_RUN && !slabs) slabRun(mesh.geometry, ring);
   mesh.name = name;
   mesh.receiveShadow = true;
   // Of two of a rank, the one drawn on the map last lies over the other.

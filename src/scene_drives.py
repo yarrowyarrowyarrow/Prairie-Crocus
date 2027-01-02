@@ -24,12 +24,17 @@ where the way is open, and is counted in nothing. **The person's own garage gets
 none by rule**: their map would not show it, and the 3D shows what the map does.
 The scan offers them the one it guesses (``src/driveway.py``).
 
+**And a neighbour's front door has its walk** (V5.40, F586), where a garage's side
+wall, a porch or an entry says where it runs (``src/front_walk.py``, which offers
+the person theirs by the same rule): along the garage into the driveway, or
+straight out to the sidewalk. Elsewhere the door stands at the lawn, as it did.
+
 What it adds to the scene's ``street`` (:func:`src.scene_site.street`), laid by
 ``html/scene3d/02u-street.js`` in the sidewalk's look:
 
 * ``crossings``: ``[{ring, at: [x, y, ux, uy], width_m}]``, strips of concrete,
-  two side by side where a drive is two slabs wide. ``at``: where the strip's
-  middle line begins and which way it runs.
+  two side by side where a drive is two slabs wide, and a walk one a stretch.
+  ``at``: where the strip's middle line begins and which way it runs.
 * ``lips``: ``[{kind, ring}]``, where what is laid in the yard ends against a
   ``sidewalk`` (or a crossing) or the ``road``. Paving lies a little over the
   lawn and those do not, so from low down a line of grass showed under its end;
@@ -90,7 +95,7 @@ def add(site: dict, drawn: list, plants: list, boundary_xy) -> None:
             tuple((_flat(w["points"]), float(w["width_m"]))
                   for w in street.get("walks") or ()),
             _rings([s["ring"] for s in drives]),
-            tuple(_doors(drawn)),
+            *_doors(drawn),
             _rings([b["ring"] for b in drawn if b.get("kind") != "canopy"]),
             tuple((p["x"], p["y"]) for p in plants
                   if p.get("existing") and p.get("plant_type") == "tree"),
@@ -121,15 +126,23 @@ def _rings(rings) -> tuple:
     return tuple(_flat(r) for r in rings if r and len(r) >= 3)
 
 
-def _doors(drawn: list) -> list:
-    """The neighbours' garage doors, ``(x, y, out x, out y, width)``, those
-    beside each other in one wall as one."""
-    out = []
+def _doors(drawn: list) -> tuple:
+    """The neighbours' garage doors, ``(x, y, out x, out y, width, house)``, those
+    beside each other in one wall as one; and their front doors, ``(x, y, out x,
+    out y, shown, house)``, from where one steps up to each. ``house``: whose."""
+    from src.scene_parts import steps_up
+    garages, fronts, house, last = [], [], 0, None
     for bld in drawn:
         if bld.get("own") is not False:
             continue                            # the person's, or nobody can say
+        # (The parts of a house come one after the other, each with all its ring.)
+        house += bld.get("outline") is None or bld["outline"] != last
+        last = bld.get("outline")
         runs: list = []                         # [x, y, nx, ny, from, to] along it
         for door in bld.get("doors") or ():
+            if door.get("kind") == "front":
+                fronts.append((*(round(float(v), 3) for v in steps_up(
+                    bld, door, drawn)), bool(door.get("shown")), house))
             if door.get("kind") != "garage":
                 continue
             x, y, nx, ny = door["at"]
@@ -147,15 +160,15 @@ def _doors(drawn: list) -> list:
                 runs.append([x, y, nx, ny, -half, half])
         for x, y, nx, ny, lo, hi in runs:
             mid = (lo + hi) / 2.0
-            out.append(tuple(round(float(v), 3) for v in (
-                x - ny * mid, y + nx * mid, nx, ny, hi - lo)))
-    return out
+            garages.append((*(round(float(v), 3) for v in (
+                x - ny * mid, y + nx * mid, nx, ny, hi - lo)), house))
+    return tuple(garages), tuple(fronts)
 
 
 @lru_cache(maxsize=8)
 def _worked_out(lot: tuple, roads: tuple, sidewalk: tuple, walks: tuple,
-                drives: tuple, doors: tuple, solid: tuple, trunks: tuple,
-                laid: tuple) -> tuple:
+                drives: tuple, doors: tuple, fronts: tuple, solid: tuple,
+                trunks: tuple, laid: tuple) -> tuple:
     """``(crossings, longer, lips)``: ``((ring, at, width), …)``, ``((which of
     drives, its ring), …)`` and ``((kind, ring), …)``."""
     try:
@@ -187,8 +200,8 @@ def _worked_out(lot: tuple, roads: tuple, sidewalk: tuple, walks: tuple,
         whole = unary_union([drive, way]).simplify(0.02)
         if whole.geom_type == "Polygon" and not whole.interiors:
             longer.append((which, tuple(_corners(whole))))
-    feet = [Point(p) for p in trunks]
-    for x, y, nx, ny, door in doors:
+    feet, theirs = [Point(p) for p in trunks], {}
+    for x, y, nx, ny, door, house in doors:
         wide = door + 2 * BESIDE_M
         way = _reach(x, y, nx, ny, wide / 2, DOOR_REACH_M, road, walls)
         # A strip over the person's own yard would be one on their map.
@@ -197,7 +210,9 @@ def _worked_out(lot: tuple, roads: tuple, sidewalk: tuple, walks: tuple,
         under = way.buffer(-0.4)
         if any(under.contains(p) for p in feet):
             continue
+        theirs.setdefault(house, []).append(way)
         strips += _slabs(way.difference(yard), (x, y, nx, ny), wide)
+    strips += _walks(fronts, theirs, walls, road, walk, yard, feet)
     # (To the centimetre a strip's own corners can cross each other.)
     beside = unary_union([walk, *(Polygon(r).buffer(0)
                                   for r, _at, _w in strips)])
@@ -211,6 +226,41 @@ def _worked_out(lot: tuple, roads: tuple, sidewalk: tuple, walks: tuple,
                 paved.intersection(under)) if p.area > 0.02 and not p.interiors]
             under = under.difference(paved)
     return tuple(strips), tuple(longer), tuple(lips)
+
+
+def _walks(fronts: tuple, theirs: dict, walls: list, road, sidewalk, yard,
+           feet) -> list:
+    """The neighbours' front walks, in the strips they are poured in. ``theirs``:
+    each house's driveways."""
+    from shapely.geometry import MultiPoint, Polygon
+    from shapely.ops import clip_by_rect, unary_union
+    from src import front_walk
+    boxes, trees, out = [w.bounds for w in walls], MultiPoint(feet), []
+    far, aside = front_walk.MOST_M + 2.0, front_walk.ASIDE_M + 1.0
+    for x, y, nx, ny, shown, house in fronts:
+        drives = unary_union(theirs.get(house) or [Polygon()])
+        if drives.is_empty and not shown:
+            continue
+        # Only what lies before this door: a block has a street and a hundred
+        # walls, and every one of them was looked at from each of its doors.
+        xs, ys = zip(*((x + a * nx - c * ny, y + a * ny + c * nx)
+                       for a in (-1.0, far) for c in (-aside, aside)))
+        here = (min(xs), min(ys), max(xs), max(ys))
+        street = unary_union([clip_by_rect(g, *here) for g in (road, sidewalk)])
+        near = unary_union([
+            clip_by_rect(w, *here) for w, (x0, y0, x1, y1) in zip(walls, boxes)
+            if x0 < here[2] and x1 > here[0] and y0 < here[3] and y1 > here[1]])
+        walk = front_walk.way((x, y, nx, ny), shown, near, drives, street)
+        cut = walk and front_walk.laid(walk, unary_union([street, drives]))
+        if (not cut or cut.intersection(yard).area > 0.1 * cut.area
+                or cut.intersects(trees)):
+            continue
+        for ring, at in front_walk.pieces(walk):
+            out += [(tuple(_corners(p)), tuple(round(v, 3) + 0.0 for v in at),
+                     walk.width) for p in _polygons(
+                         Polygon(ring).intersection(cut).difference(yard))
+                    if p.area > 0.1 and not p.interiors]
+    return out
 
 
 def _way_out(drive, yard, road, walls):
