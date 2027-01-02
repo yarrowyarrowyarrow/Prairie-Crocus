@@ -842,7 +842,11 @@ def wildlife_for_scene(scene: dict, *,
         # animal on one plant still steps outward so they don't stack.
         k = load[pid] - 1
         rad = max(0.15, canopy * 0.30) + 0.35 * k
+        on_foot = app.get("build") == "passerine"
+
         def _ph(pl):
+            if on_foot and _drawn_height(pl) <= bird_body_plan.LOW_PLANT_M:
+                return 0.0       # nothing in it to sit on: it stands there (V5.41)
             bh = _perch_height(app["kind"], _drawn_height(pl),
                                r.get("relationship", ""))
             if app.get("form") == "bat":
@@ -856,6 +860,8 @@ def wildlife_for_scene(scene: dict, *,
         route = [[q["x"], q["y"], round(_ph(q), 2)] for q in visits]
         route[0][2] = round(base_h, 2)
         stops = [_stop(q, tie) for q in visits]
+        if on_foot and not all(w[2] for w in route):
+            app["stands"] = True
         crit = {
             "kind": app["kind"],
             "x": round(p["x"] + math.cos(ang) * rad, 2),
@@ -906,9 +912,10 @@ def wildlife_for_scene(scene: dict, *,
         if len(creatures) >= max_creatures:
             break
 
+    bird_body_plan.share_the_water(creatures)
     _relax_spacing(creatures)
     for c in creatures:
-        c.pop("_ax", None); c.pop("_ay", None); c.pop("_fixed", None)
+        c.pop("_ax", None); c.pop("_ay", None); c.pop("_fixed", None); c.pop("_water", None)
     return creatures
 
 

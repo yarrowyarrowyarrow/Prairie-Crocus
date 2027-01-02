@@ -88,6 +88,8 @@ const up = { x: 0, y: 1, z: 0 }, flat = () => 0, o = { x: 0, y: 4, z: 9 }, sides
 const open = sides(round()); out.open = { first: open[0], far: open.map(len), low: Math.min(...open.map((q) => q.y)), sorted: open.every((q, i) => !i || q.cost >= open[i - 1].cost), n: open.length };
 // A house stands on that side of it; and the flower faces away.
 out.house = sides(round([], wall(0.2, 6)))[0]; out.faces = sides(round(), false, o, { x: 0, y: 0.1, z: -1 })[0];
+// A bird on its perch, that looks to the eye, away from it and to either side: so far from the way it looks it is seen, in degrees, and from so high.
+out.bird = [[0, 1], [0, -1], [1, 0], [-1, 0]].map(([x, z]) => { const q = comeSides(at, { x, y: 0, z }, { x: 0, y: 4, z: 9 }, 1.2, round(), flat, false, _COME_BIRD, COMES.bird)[0]; return [Math.acos((q.x * x + q.z * z) / Math.hypot(q.x, q.z)) * 180 / Math.PI, Math.asin(q.y / 1.2)]; });
 // From where it is, whatever that is.
 const was = { x: 0.3, y: 0.1, z: -0.4 }; out.stays = [sides(round(), true, was)[0], len(was)];
 // Near the ground the eye stays over it, and the higher, the farther it is from what it looks at.
@@ -134,6 +136,12 @@ out.stands = standsRound(at, 1);
         self.assertLess(house["cost"], 5)
         self.assertLess(self.out["faces"]["z"], 0, "it looks at the back of the flower")
 
+    def test_a_bird_from_its_side_and_a_little_from_in_front(self):
+        """And from beside it: through a crown one does not see down (V5.41)."""
+        for turned, high in self.out["bird"]:
+            self.assertTrue(30 < turned < 95, self.out["bird"])
+            self.assertLess(high, 0.3)
+
     def test_staying_is_one_of_them(self):
         here, far = self.out["stays"]
         for k, want in (("x", 0.3), ("y", 0.1), ("z", -0.4)):
@@ -155,10 +163,10 @@ out.stands = standsRound(at, 1);
 class TheChoice(unittest.TestCase):
     """Which side, as far as they have been looked at."""
 
-    def choose(self, costs, seen, stays=False, now=False):
+    def choose(self, costs, seen, stays=False, now=False, want="COMES"):
         return _run("""
-out.i = comeChosen(%s.map((cost) => ({ cost })), %s.map((v) => (v === null ? undefined : v)), %s, %s);
-""" % (json.dumps(costs), json.dumps(seen), json.dumps(stays), json.dumps(now)))["i"]
+out.i = comeChosen(%s.map((cost) => ({ cost })), %s.map((v) => (v === null ? undefined : v)), %s, %s, %s);
+""" % (json.dumps(costs), json.dumps(seen), json.dumps(stays), json.dumps(now), want))["i"]
 
     def test_nobody_has_looked(self):
         self.assertIsNone(self.choose([0, 1, 2], [None, None, None]))
@@ -178,6 +186,13 @@ out.i = comeChosen(%s.map((cost) => ({ cost })), %s.map((v) => (v === null ? und
 
     def test_it_stays_where_it_sees_enough(self):
         self.assertEqual(self.choose([0.2, 0, 0], [0.65, None, None], stays=True), 0)
+
+    def test_all_of_a_bird(self):
+        """A bee's feet are in its flower, and the rest of it is all there is to see; a bird
+        on its perch is seen whole from somewhere, and that is worth going round for."""
+        self.assertEqual(self.choose([0, 0.6], [0.86, 1]), 0)
+        self.assertEqual(self.choose([0, 0.6], [0.86, 1], want="COMES.bird"), 1)
+        self.assertIsNone(self.choose([0, 0.6], [0.65, None], stays=True, want="COMES.bird"))
 
     def test_it_does_not_turn_for_a_little(self):
         self.assertEqual(self.choose([0, 0.1, 0.1], [0.5, 0.58, 0.55], stays=True), 0)
@@ -320,7 +335,8 @@ _presetHome = { it: 1 }; out.taken = [following(), comeEye(bee)]; _presetHome = 
 
 # ── the example yard in the real viewer ──────────────────────────────────────
 
-_IN_THE_YARD = """
+#: A yard in the viewer with its clock in our hands, a click on a name, and how much of an animal is seen.
+_THE_YARD = """
 permaSetQuality(1); permaAdaptHold(); renderer.setAnimationLoop(null);
 const sc = await get('yard'); permaSetScene(sc); await until(() => permaModelsReady(), 'its plants');
 permaSetWildlife(sc.animals, null); permaSetDossier(sc.cards); permaSetGarden(sc.garden);
@@ -358,7 +374,8 @@ const seen = (o) => {
   scene.children.forEach((c, i) => { c.visible = had[i]; }); wildlifeGroup.children.forEach((c, i) => { c.visible = all[i]; }); camera.clearViewOffset();
   let n = 0, s = 0; for (let i = 0; i < mask.length; i += 4) if (mask[i] > 128) { n++; if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 6) s++; } return n ? s / n : 0;
 };
-const WHO = sc.who;
+"""
+_IN_THE_YARD = _THE_YARD + """const WHO = sc.who;
 
 // ── the small pictures leave everything as it was ──
 // The yard has to stand first: what has come to rest is one of the still things again a moment later, and its shadow is drawn with theirs (01f-still.js).

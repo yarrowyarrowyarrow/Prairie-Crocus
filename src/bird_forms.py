@@ -118,7 +118,7 @@ SHAPES: dict = {
         "legs": {"on": "twig", "r": .09, "toe": 1.0, "claw": .42, "heel": [.35, -2.35], "foot": [.9, -3.25], "apart": .5},
         "tail": {"cover": 2.0, "half": .48, "dir": -.78, "fan": .26, "shape": 0, "point": .1},
         "wing": {"chord": 4.3, "hand": .64, "round": .04, "blunt": .2, "broad": .047, "peak": .9, "sweep": .22},
-        "plumes": [{"s": [1.5, 3.1], "a": [.06, .34], "many": 13, "long": 1.55, "half": .15, "go": [.96, .24, .0], "point": .9}],
+        "plumes": [{"s": [1.5, 3.1], "a": [.06, .34], "many": 13, "long": 1.55, "half": .15, "go": [.96, .24, -.13], "point": .9}],
         "perch": {"r": .3, "long": 5.2}},
     # a jay: a strong bill, a long tail held off the line of the back
     "jay": {
@@ -330,7 +330,7 @@ BIRDS: dict = {
     "junco hyemalis": {"shape": "finch", "span": 23.0, "long": 15.0, "tail": 6.7, "plump": 1.3, "bill": [1.05, .68, .58, {"full": .5}]},
     "pipilo maculatus": {"shape": "finch", "span": 27.9, "long": 20.5, "tail": 9.8, "plump": 1.3, "eyes": 1.15, "bill": [1.3, .92, .78, {"full": .6}]},
     "haemorhous purpureus": {"shape": "finch", "span": 25.4, "long": 14.8, "tail": 5.7, "plump": 1.24, "bill": [1.25, 1.0, .88, {"full": .45, "curve": .03}], "head": 1.06, "crown": [.05, .16, .14, .03],
-                             "plumes": [{"s": [1.3, 2.7], "a": [.04, .26], "many": 9, "long": .75, "half": .13, "go": [.75, .7, .0], "point": .85}]},
+                             "plumes": [{"s": [1.3, 2.7], "a": [.04, .26], "many": 9, "long": .75, "half": .13, "go": [.75, .7, -.2], "point": .85}]},
     "haemorhous mexicanus": {"shape": "finch", "span": 25.4, "long": 14.0, "tail": 5.9, "stand": -0.14, "bill": [.95, .88, .8, {"full": .7, "curve": .12}], "plump": 1.14},
     "pinicola enucleator": {"shape": "finch", "span": 35.0, "long": 23.0, "tail": 9.2, "bill": [1.22, 1.16, 1.0, {"full": 1, "hook": .3, "curve": .1}], "plump": 1.18},
     "loxia leucoptera": {"shape": "finch", "span": 26.9, "long": 16.5, "tail": 6.3, "plump": 1.14, "bill": [1.65, .92, .74, {"full": .5, "curve": .1, "cross": True}]},
@@ -351,7 +351,7 @@ BIRDS: dict = {
     "tyrannus tyrannus": {"shape": "thrush", "span": 36.8, "long": 21.0, "tail": 8.5, "bill": [1.7, .68, .95, {"full": .25, "hook": .16}], "stand": .06, "head": 1.1, "plump": .95, "crown": [.05, .14, .18, .06]},
     # jays, the magpie, the grackle
     "cyanocitta cristata": {"shape": "jay", "span": 41.0, "long": 28.0, "tail": 13.0, "bill": [2.4, 1.08, .95, {"full": .3, "curve": .05}],
-                            "crown": [.06, .34, .62, .12], "plumes": [{"s": [1.3, 3.0], "a": [.04, .3], "many": 13, "long": 2.3, "half": .26, "go": [.8, .6, .0], "point": .85}]},
+                            "crown": [.06, .34, .62, .12], "plumes": [{"s": [1.3, 3.0], "a": [.04, .3], "many": 13, "long": 2.3, "half": .26, "go": [.8, .6, -.13], "point": .85}]},
     "perisoreus canadensis": {"shape": "jay", "span": 45.0, "long": 29.0, "tail": 14.0, "bill": [1.8, .86, .8, {"full": .3, "curve": .06}], "plump": 1.06},
     "pica hudsonia": {"shape": "jay", "span": 60.0, "long": 50.0, "tail": 28.0, "bill": [3.2, 1.55, 1.2, {"full": .6, "curve": .08, "hook": .12}], "tails": {"shape": -.58, "grade": .9, "half": 1.15}},
     "quiscalus quiscula": {"shape": "jay", "span": 43.2, "long": 31.0, "tail": 13.5, "bill": [3.1, 1.3, .95, {"full": .34, "curve": .15}], "plump": .92, "head": .92},

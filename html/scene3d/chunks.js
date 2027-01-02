@@ -399,6 +399,9 @@ window.SCENE3D_CHUNKS = [
   'scene3d/21i-birdplumage.js',
   'scene3d/21j-birdbody.js',
   'scene3d/21k-birds.js',
+  // V5.41 (F584): where on its plant a bird sits, and how it comes down there. Called from
+  // 07-wildlife.js's animateWildlife and 21h-goings.js's still, each typeof-guarded.
+  'scene3d/21l-perches.js',
   // V2.89: vines on the tree or shrub beside them (F179). Called from
   // buildPlants after the trees and shrubs have noted where they stand.
   'scene3d/22-vines.js',

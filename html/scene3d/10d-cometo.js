@@ -40,12 +40,19 @@ const COMES = {
   jump: 3,                               // m: a longer step than this is no flight (TRAIL_JUMP_M), and it is come to anew
   hid: 4, worth: 0.5,                    // what it costs to be hidden, beside what a turn does (comeSides); and how much better another side has to be, once the eye is there
   whole: 0.85, open: 0.6, looks: 1,      // so much of it to be seen is all there is (its feet are in the flower); so much is enough to stay; and s between two looks whether it is
+  faces: (k) => 3 * Math.max(0, 0.45 - k),       // what it costs that the flower faces away: `k`, the cosine between the way it faces and the way to the eye
+  // A bird on its perch: all of it can be seen, from where nothing is before it, and the best from its side and a little from in front.
+  bird: { whole: 1, open: 0.8, hid: 8, faces: (k) => 1.2 * Math.abs(k - 0.4) },
   with: 2, wait: 0.8, most: 3,           // m: nearer than this the eye is with it; s: no longer than this for the pictures; and no more turns than this about one place
   dots: 24, atonce: 2,                   // how wide a picture is, and how many are taken after a frame
 };
 // Which sides are tried: so high over the place, and so far round from the person's own, either way, in radians.
 const _COME_SIDES = [[0.6, 0], [1.05, 0], [0.25, 0], [0.6, Math.PI], [1.05, Math.PI]];
 for (const [e, round] of [[0.6, [0.45, 0.9, 1.4, 1.9, 2.5]], [1.05, [0.7, 1.5, 2.4]], [0.25, [0.6, 1.2]]]) for (const t of round) _COME_SIDES.push([e, t], [e, -t]);
+// A bird on its perch is looked at from its side, and not from over it as a bee on a flower is: through a crown one sees in
+// from beside it, and not down through all its leaves (V5.41).
+const _COME_BIRD = [[0.25, 0], [0.6, 0], [0.08, 0], [0.25, Math.PI]];
+for (const [e, round] of [[0.25, [0.45, 0.9, 1.4, 1.9, 2.5]], [0.08, [0.6, 1.2, 1.9, 2.6]], [0.6, [0.7, 1.5, 2.4]]]) for (const t of round) _COME_BIRD.push([e, t], [e, -t]);
 
 let _coming = null;                      // {c, key, s, aim, last, near}: the animal the eye is with
 let _comeTo = null;                      // the name of the one that is to be come near to
@@ -113,30 +120,33 @@ function comeHidden(at, o, round) {
 }
 // The sides a place could be seen from, the one to go to first if all were open: {x, y, z} from there, `d` long, and what
 // each costs: how far the eye has to go round, its flower facing away, what stands between (`round`). `up` is the way the
-// flower faces, and `o` where the eye is now, from there. `stays`: it has come, and the first of them is where it is.
-function comeSides(at, up, o, d, round, ground, stays) {
+// flower faces, and `o` where the eye is now, from there. `stays`: it has come, and the first of them is where it is. `list`:
+// those that are tried, the one that is liked the best first. `want`: what it costs that it faces away (a flower, or a bird:
+// `up` is then the way its bill points).
+function comeSides(at, up, o, d, round, ground, stays, list = _COME_SIDES, want = COMES) {
   const az = Math.atan2(o.x, o.z), el = Math.asin(Math.max(-1, Math.min(1, o.y / (_comeLen(o) || 1e-6))));
   const side = (a, e, turned) => {
     const c = Math.cos(e) * d, q = { x: Math.sin(a) * c, y: Math.sin(e) * d, z: Math.cos(a) * c };
     q.y = Math.max(q.y, ground(at.x + q.x, at.z + q.z) + eyeStands(d) - at.y);                       // (keepAboveGround, 01-core.js)
     const faces = (q.x * up.x + q.y * up.y + q.z * up.z) / _comeLen(q);
-    q.cost = 0.35 * turned + 3 * Math.max(0, 0.45 - faces) + comeHidden(at, q, round);
+    q.cost = 0.35 * turned + want.faces(faces) + comeHidden(at, q, round);
     return q;
   };
-  const all = _COME_SIDES.map(([e, t]) => side(az + t, e, Math.abs(t) + 1.2 * Math.abs(e - 0.6))).sort((a, b) => a.cost - b.cost);
+  const all = list.map(([e, t]) => side(az + t, e, Math.abs(t) + 1.2 * Math.abs(e - list[0][0]))).sort((a, b) => a.cost - b.cost);
   if (stays) all.unshift(side(az, el, 0));
   return all;
 }
 // Which of them, as far as they have been looked at (`seen`: how much of it is to be seen from each, 0 to 1): its number,
-// and null while one that nobody has looked from could still be better. `now`: there is no time for another look.
-function comeChosen(sides, seen, stays, now) {
-  if (stays && seen[0] >= COMES.open) return 0;
+// and null while one that nobody has looked from could still be better. `now`: there is no time for another look. `want`:
+// how much of it is all there is, and is enough, and what it costs to be hidden.
+function comeChosen(sides, seen, stays, now, want = COMES) {
+  if (stays && seen[0] >= want.open) return 0;
   const any = !now || seen.some((v) => v !== undefined);
   let best = null, least = Infinity, could = Infinity;
   sides.forEach((q, i) => {
     const plain = q.cost - (stays && !i ? COMES.worth : 0);
     if (any && seen[i] === undefined) { could = Math.min(could, plain); return; }
-    const cost = plain + (any ? COMES.hid * Math.max(0, COMES.whole - seen[i]) : 0);
+    const cost = plain + (any ? want.hid * Math.max(0, want.whole - seen[i]) : 0);
     if (cost < least) { least = cost; best = i; }
   });
   return !now && could < least ? null : best;
@@ -177,7 +187,7 @@ function stepLooks() {
     for (let i = 0; i < many; i++) {
       const q = a.sides[first + i], L = _comeLong(c, _comeLen(q));
       if (typeof critterSeenFrom === 'function') { critterSeenFrom(o, _comeLen(q)); o.updateMatrixWorld(true); }      // as large as it will be from there
-      cam.position.set(there.x + q.x, there.y + q.y, there.z + q.z); middle.copy(there).addScaledVector(_cmU, 0.25 * L);
+      cam.position.set(there.x + q.x, there.y + q.y, there.z + q.z); middle.copy(there).addScaledVector(_cmU, c.perch ? 0 : 0.25 * L);
       const far = cam.position.distanceTo(middle);
       cam.near = eyeSees(far); cam.far = far + 2 * L; cam.fov = 2 * Math.asin(Math.min(0.9, 0.6 * L / far)) * 180 / Math.PI;
       cam.lookAt(middle); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
@@ -210,14 +220,15 @@ function stepLooks() {
 }
 
 // ── each frame ──────────────────────────────────────────────────────────────
-const _cmP = new THREE.Vector3(), _cmU = new THREE.Vector3();
+const _cmP = new THREE.Vector3(), _cmU = new THREE.Vector3(), _cmY = new THREE.Vector3(0, 1, 0);
 const _handMoves = () => (typeof _camMove === 'number' ? _camMove : 0);                              // 29-camera.js counts them
 // Where it is going to sit, or sits (_cmP), and the way that faces (_cmU). A name for it: another name, another place.
 function _comeWhere(c) {
-  const g = c.goes;
+  const g = c.goes, sits = c.perch && c.perch.seat;
   _cmU.set(0, 1, 0);
+  if (sits) _cmU.set(0, 0, -1).applyAxisAngle(_cmY, sits.yaw || 0);                                 // (a bird, as it sits there: 21l-perches.js)
   if (g && g.seat && typeof seatNow === 'function') seatNow(g.seat, _cmP, _cmU);
-  else if (c.route && c.route[c.ri] && !(c.dwell > 0)) _cmP.copy(c.route[c.ri]); else _cmP.copy(_rAt);
+  else if (c.route && c.route[c.ri] && !(c.dwell > 0)) _cmP.copy(c.to || c.route[c.ri]); else _cmP.copy(_rAt);      // (`to`: a bird's shoot, 21l-perches.js)
   return c.ri + '|' + (g ? g.n + (g.seat ? '' : '?') : '');
 }
 const _comeSits = (c) => (c.goes ? c.goes.at === 'sit' : c.dwell > 0);
@@ -228,10 +239,12 @@ const _cmTo = new THREE.Vector3();
 function comeEye(c) {
   if (!_coming || _coming.c !== c || !following()) return null;
   const far = _cmTo.subVectors(camera.position, controls.target).length();
-  return far > 1e-6 && far < COMES.with ? _cmTo.divideScalar(far) : null;
+  return far > 1e-6 && far < Math.max(COMES.with, c.perch && _coming.near ? 1.1 * _coming.near.far : 0) ? _cmTo.divideScalar(far) : null;      // (a large bird is with somebody from farther off)
 }
-// How long it is drawn from so far off, m: an insect is the smaller, the nearer the eye is (07-wildlife.js).
+// How long it is drawn from so far off, m: an insect is the smaller, the nearer the eye is (07-wildlife.js). A bird that
+// perches has its wings folded: it is as long as from its bill to its tail, and not as they are wide (V5.41).
 function _comeLong(c, far) {
+  if (c.perch && typeof _pcLong === 'function' && c.obj.userData.sits) return _pcLong(c.obj);
   const size = c.obj.userData && c.obj.userData.lifeSize;
   return (size && typeof critterSizeAt === 'function' ? critterSizeAt(size, far) : drawnSizeOf(c.obj)) || 0.03;
 }
@@ -250,11 +263,11 @@ function _comeTurns(c, n, o, dt) {
   n.look = seat === n.seat ? n.look - dt : 0; n.seat = seat;                                         // (the plant has come whole, and its flowers are elsewhere)
   if (at !== n.at) { n.at = at; n.turns = 0; n.asks = null; } else if (!n.asks && !(_comeSits(c) && n.s >= 1 && n.look <= 0 && n.turns < COMES.most)) return;
   if (!n.asks) {
-    n.asks = { sides: comeSides(_cmP, _cmU, n.come ? n.to : o, n.far, standsRound(_cmP, 1.2 * n.far), (x, z) => terrainHeightAt(x, -z, lastTerrain), n.come),
+    n.asks = { sides: comeSides(_cmP, _cmU, n.come ? n.to : o, n.far, standsRound(_cmP, 1.2 * n.far), (x, z) => terrainHeightAt(x, -z, lastTerrain), n.come, ...(c.perch ? [_COME_BIRD, COMES.bird] : [])),
                seen: [], next: 0, t: 0, stays: n.come, failed: typeof renderer === 'undefined' || !renderer.readRenderTargetPixelsAsync };
     if (typeof stayLively === 'function') stayLively(1000);
   }
-  const a = n.asks, i = comeChosen(a.sides, a.seen, a.stays, a.failed || a.t > COMES.wait);
+  const a = n.asks, i = comeChosen(a.sides, a.seen, a.stays, a.failed || a.t > COMES.wait, c.perch ? COMES.bird : COMES);
   a.t += dt;
   if (i === null) return;
   n.asks = null; n.look = COMES.looks;

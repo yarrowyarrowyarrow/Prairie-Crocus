@@ -268,6 +268,7 @@ function insectsNow() {
   if (!wildlifeGroup || !wildlifeGroup.visible) return;
   seatsAfresh(Infinity);
   for (const c of wildlifeCritters) if (INSECT_KINDS.has(c.obj.userData.critterInfo.kind)) insectGoes(c, 0, _wildClock, true);
+  if (typeof perchesNow === 'function') perchesNow();                          // (and who sits on a twig, 21l-perches.js)
   critShadowsNow();
 }
 

@@ -168,21 +168,38 @@ function bdBark(P, pts, rs, c, roll, broken) {
     for (let j = 0; j < k; j++) { const q = (j + 1) % k; _bdFace(P, mid, from + 1 + j, from + 1 + q); _bdQuad(P, from + 1 + j, from + 1 + q, from + 1 + k + j, from + 1 + k + q); }
   }
 }
-// Its twig comes up out of the plant at one end, runs level under its feet, and thins out to a bud at the other.
-function bdTwig(P, look, stem) {
-  const q = look.perch, [f, y] = look.legs.foot, L = q.long, t = Math.tan(q.tilt || 0), c = inRgb(q.c), roll = inDice(23), pts = [], rs = [], cs = [], low = [[-0.26, 0], [-0.52, 0], [-0.76, -0.1], [-1.06, -0.48]];
-  const put = (p, r) => { pts.push(p); rs.push(q.r * r); cs.push(inShade(c, 0.9 + 0.16 * roll())); }, at = (x, d, back) => [x * L, y - q.r + t * x * L + d * L, -f + back * L];
-  const bow = (k) => { const m = 1 - k, a = (i) => m * m * m * low[0][i] + 3 * m * m * k * low[1][i] + 3 * m * k * k * low[2][i] + k * k * k * low[3][i]; return [a(0), a(1)]; };
+// A songbird on the ground (V5.41): its body tips down until its tail is clear of it, and its legs go down to there with their
+// toes flat. `P` has its feathers, as it sits at `pitch`.
+function bdStands(P, skin, look, pitch) {
+  const l = look.legs, most = 0.35 * (l.heel[1] - l.foot[1]);          // (so much longer a leg is than it looks on a twig, drawn up into its feathers)
+  for (const to of [0.27, 0.2, 0.13, 0.06, 0]) {
+    const c = Math.cos(to - pitch), s = Math.sin(to - pitch);
+    let low = Infinity;
+    for (let i = 0; i < P.pos.length; i += 3) low = Math.min(low, P.pos[i + 1] * c - P.pos[i + 2] * s);
+    if (to && low < l.foot[1] - most) continue;
+    const W = inPen(), foot = [l.foot[0], Math.min(l.foot[1], low - 0.08)];
+    bdLegs(W, bdPen(), skin, Object.assign({}, look, { legs: Object.assign({}, l, { on: 'ground', heel: [l.heel[0] * c - l.heel[1] * s, l.heel[1] * c + l.heel[0] * s], foot: foot }) }));
+    return { mesh: inMesh(_bdTurned(W, -to), 'stands'), pitch: to, foot: foot };
+  }
+}
+// Its twig comes up out of the plant at one end, runs level under its feet, and thins out to a bud at the other. `way`: where
+// that is on the plant's own wood (21l-perches.js, V5.41), {at, d: how the wood runs there, r, c}; or it comes from nowhere in particular.
+function bdTwig(P, look, stem, way) {
+  const q = look.perch, [f, y] = look.legs.foot, L = q.long, t = Math.tan(q.tilt || 0), c = way ? way.c : inRgb(q.c), roll = inDice(23), pts = [], rs = [], cs = [], s = way && way.at[0] > 0 ? -1 : 1;
+  const put = (p, r) => { pts.push(p); rs.push(q.r * r); cs.push(inShade(c, 0.9 + 0.16 * roll())); }, at = (x, d, back) => [s * x * L, y - q.r + t * s * x * L + d * L, -f + back * L];
+  const bow = ([a, b, e, d], k) => { const m = 1 - k; return a.map((v, i) => m * m * m * v + 3 * m * m * k * b[i] + 3 * m * k * k * e[i] + k * k * k * d[i]); };
+  const from = at(-0.26, 0, 0), far = way ? _inLen(_inSub(way.at, from)) : 0, n = way ? Math.round(Math.max(6, Math.min(14, far / (0.18 * L)))) : 8;
+  const low = way ? [from, _bdAdd(from, [-s, -s * t, 0], 0.3 * far), _bdAdd(way.at, _inUnit(_bdAdd(way.d, _inSub(from, way.at), 1 / (far || 1))), 0.35 * far), way.at] : [[-0.26, 0], [-0.52, 0], [-0.76, -0.1], [-1.06, -0.48]];
   if (stem) for (let i = 0; i <= 19; i++) { const k = -1.5 + 2.4 * i / 19, up = Math.max(0, k - 0.3), p = stem.at(k * L, 0, -stem.r); put([0.07 * L * up * up, p[1], p[2]], (1 - 0.34 * _plSoft(0.2, 0.9, k) + 0.12 * _plSoft(-0.8, -1.5, k)) * (k > -0.9 && k < 0.3 ? 1 : 0.95 + 0.1 * roll())); }
   else {
-    for (let i = 8; i >= 1; i--) { const [x, d] = bow(i / 8); put(at(x, d, 0.16 * (i / 8) * (i / 8)), i === 8 ? 0.7 : 1 + 0.1 * (roll() - 0.5)); }
+    for (let i = n; i >= 1; i--) { const k = i / n, b = bow(low, k); put(way ? b : at(b[0], b[1], 0.16 * k * k), way ? _bdLerp(1, way.r / q.r, k) : i === n ? 0.7 : 1 + 0.1 * (roll() - 0.5)); }
     for (let i = 0; i <= 3; i++) put(at(-0.26 + 0.52 * i / 3, 0, 0), 1);                                          // (straight and even where it is held)
     for (let i = 1; i <= 6; i++) { const k = i / 6; put(at(0.26 + 0.74 * k, 0.1 * k * k + 0.012 * (i % 2), -0.08 * k * k), 1 - 0.68 * Math.pow(k, 1.2)); }
   }
-  if (stem || q.r > 0.4) bdBark(P, pts, rs, c, roll, [true, !!stem]); else inLimb(P, pts, rs, 9, cs, IN_MATT);
+  if (stem || q.r > 0.4) bdBark(P, pts, rs, c, roll, [!way, !!stem]); else inLimb(P, pts, rs, 9, cs, IN_MATT);
   const bud = (p, d, r) => inLimb(P, [_bdAdd(p, d, -r), _bdAdd(p, d, 0.9 * r), _bdAdd(p, d, 2.4 * r), _bdAdd(p, d, 3.6 * r)], [0.75 * r, 1.15 * r, 0.8 * r, 0.1 * r], 6, inShade(inMix(c, [0.16, 0.05, 0.03], 0.45), 0.9), IN_SILK);
-  for (const [i, x, up, back, long] of stem ? [[15, 0.34, 0.5, -0.8, 0.28], [3, -0.8, 0.5, 0.2, 0.22]] : [[14, 0.8, 0.42, -0.35, 0.3], [16, 0.75, -0.25, 0.5, 0.16], [4, -0.85, 0.3, 0.3, 0.2]]) {
-    const a = pts[i], d = _inUnit([x, up, back]), r = Math.min(rs[i] * 0.62, q.r * 0.5), e = _bdAdd(_bdAdd(a, d, long * L), [0, 1, 0], 0.16 * long * L);
+  for (const [i, x, up, back, long] of stem ? [[15, 0.34, 0.5, -0.8, 0.28], [3, -0.8, 0.5, 0.2, 0.22]] : [[n + 6, 0.8, 0.42, -0.35, 0.3], [n + 8, 0.75, -0.25, 0.5, 0.16], [n >> 1, way ? 0.7 : -0.85, 0.3, 0.3, 0.2]]) {
+    const a = pts[i], d = _inUnit([s * x, up, back]), r = Math.min(rs[i] * 0.62, q.r * 0.5), e = _bdAdd(_bdAdd(a, d, long * L), [0, 1, 0], 0.16 * long * L);
     inLimb(P, [a, _bdAdd(a, d, long * L * 0.5), e], [r, r * 0.8, r * 0.55], 6, inShade(c, 0.95), IN_MATT); bud(e, _inUnit(_inSub(e, a)), r * 0.62);
   }
   if (!stem) bud(pts[pts.length - 1], _inUnit(_inSub(pts[pts.length - 1], pts[pts.length - 2])), q.r * 0.34);
@@ -239,20 +256,25 @@ function makeBird(app) {
   };
   const dress = (P, flying) => { bdPlumes(P, skin, flying, look); bdBristles(P, skin, flying, look); if (look.eye.brow) for (const s of [1, -1]) bdBrow(P, skin, flying, look, s); };
   const folds = [], air = [];
+  let twig = null, holds = null, stands = null, lean = 0;          // what is shown by itself (21l-perches.js); and how far its stem leans over
   const pose = (flying, draw, turn) => {
-    const P = bdPen(), Q = inPen(), one = new THREE.Group();
-    draw(P, Q);
+    const P = bdPen(), Q = inPen(), W = inPen(), L = inPen(), one = new THREE.Group();
+    draw(P, Q, W, L);
     one.add(bdMesh(_bdTurned(P, turn), mat, 'coat'), inMesh(_bdTurned(Q, turn), 'parts'));
+    if (W.idx.length) one.add(twig = inMesh(_bdTurned(W, turn), 'twig'));
+    if (L.idx.length) { one.add(holds = inMesh(_bdTurned(L, turn), 'holds'), stands.mesh); stands.mesh.visible = false; }
     g.add(one); return one;
   };
-  if (!look.hover) folds.push(pose(false, (P, Q) => {
+  if (!look.hover) folds.push(pose(false, (P, Q, W, L) => {
     const plate = bdPlate(look, skin);
     bdCoat(P, skin, false, look); tail(P, false);
     for (const s of [1, -1]) bdFold(P, look, skin, plate, s);
     bdFluff(P, skin, false, look, 260, 7); dress(P, false);
     bdBill(Q, skin, look, false); for (const s of [1, -1]) bdEye(Q, skin, look, false, s);
     const d = look.tail.dir, end = tailAt(false), stem = look.legs.on === 'trunk' ? bdStem(look, [0, end[1] + Math.sin(d) * 0.72 * look.tail.long, end[2] + Math.cos(d) * 0.72 * look.tail.long]) : null;
-    if (!walks) bdLegs(Q, P, skin, look, stem); if (stem || look.legs.on === 'twig') bdTwig(Q, look, stem);
+    if (stem) lean = Math.atan2(-stem.d[2], stem.d[1]);
+    if (app.stands && look.legs.on === 'twig') stands = bdStands(P, skin, look, app.perch_pitch == null ? _PERCH_PITCH : app.perch_pitch);
+    if (!walks) bdLegs(stands ? L : Q, P, skin, look, stem); if (stem || look.legs.on === 'twig') bdTwig(W, look, stem);
   }, walks ? 0 : -(app.perch_pitch == null ? _PERCH_PITCH : app.perch_pitch)));
   const legs = [], l = look.legs;
   if (walks) for (const s of [1, -1]) {                            // who walks swings each of its own from the hip
@@ -274,6 +296,7 @@ function makeBird(app) {
     const P = bdPen(), pivot = new THREE.Group(); pivot.position.set(at[0] * s, at[1], at[2]);
     bdWing(P, look, look.span / 2 - x, s); pivot.add(bdMesh(P, mat, 'wing')); g.add(pivot); wings.push({ pivot: pivot, sign: s });
   }
+  if (twig) g.userData.sits = { own: [twig, holds, stands && stands.mesh].filter(Boolean), twig: twig, holds: holds, stands: stands, lean: lean, span: look.span, perch: look.perch, legs: { on: look.legs.on, foot: look.legs.foot } };
   if (walks) g.userData.step = { legs: legs, at: 0.25, on: 0, x: null, z: null };
   Object.assign(g.userData, { wings: wings, folds: folds, air: air, long: { x: look.span }, flap: Object.assign({}, look.hover ? BIRD.hover : BIRD.flap), anim: look.hover ? 'hover' : app.anim || 'perch' });
   g.scale.setScalar(0.01);                                          // (its look is in centimetres: its own size, where nobody says one)

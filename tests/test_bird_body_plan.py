@@ -268,6 +268,159 @@ class StanceTest(unittest.TestCase):
         self.assertEqual(duck["h"], 0.0)
 
 
+def _pool(r, x=0.0, y=0.0, shore=0.5):
+    """A round pond as the scene has one that was drawn: its ring, and how wide its shore is."""
+    return {"kind": "water", "shore_m": shore,
+            "ring": [[x + r * math.cos(a), y + r * math.sin(a)] for a in (k * math.tau / 40 for k in range(40))]}
+
+
+class DrawnPondTest(unittest.TestCase):
+    """A pond a person drew is water to who swims, and not a place to stand on (F582, V5.41)."""
+
+    GOOSE = ("Snow Goose", "Anser caerulescens", 1.45)
+    DUCK = ("Northern Shoveler", "Anas clypeata", 0.76)
+
+    def _place(self, surfaces, bird=GOOSE, seed=4242, structures=(), more=(), came_for=3):
+        """One that came for three rushes by the east shore of a pond at (0, 0)."""
+        one = _bird(*bird, seed=seed)
+        rushes = [_plant(k, 7.0, 1.2 * k - 2.4, 0.9, 0.5, "aquatic") for k in range(1, came_for + 1)]
+        self.assertTrue(BP.place(one, rushes[0], rushes + list(more), {"surfaces": surfaces, "structures": list(structures)},
+                                 rushes, _height, rels={k: "forage" for k in (1, 2, 3)}))
+        return one
+
+    def _clear(self, one, x, y, r):
+        """How near it comes to (x, y), on its way too, less ``r`` and half of its length."""
+        from shapely.geometry import LineString, Point
+        way = LineString([w[:2] for w in one["route"] + one["route"][:1]])
+        long = BP.SWIMS_LONG[one["app"]["build"]] * one["size"]["m"]
+        return way.distance(Point(x, y)) - r - long / 2
+
+    def _spread(self, one):
+        return max(math.dist(p[:2], q[:2]) for p in one["route"] for q in one["route"])
+
+    def test_it_swims_in_the_open_water(self):
+        for bird in (self.GOOSE, self.DUCK):
+            for r in (2.0, 5.0, 18.0):
+                for seed in range(0, 4000, 97):
+                    one = self._place([_pool(r)], bird, seed)
+                    self.assertTrue(one.get("afloat"), (bird[0], r))
+                    self.assertEqual(one["app"]["anim"], "walk")
+                    self.assertGreaterEqual(len({tuple(w) for w in one["route"]}), 3, "it lies in one place")
+                    self.assertGreater(self._spread(one), 0.95 * BP.SWIMS_LONG[one["app"]["build"]] * bird[2], "it hardly stirs")
+                    far = max(math.hypot(*w[:2]) for w in one["route"])
+                    self.assertLess(far + BP.SWIMS_LONG[one["app"]["build"]] * bird[2] / 2, r - 0.25, "on its shore")
+
+    def test_at_the_waters_height(self):
+        for bird, build in ((self.GOOSE, "goose"), (self.DUCK, "duck")):
+            one = self._place([_pool(5.0)], bird)
+            want = BP.DRAWN_WATER_M - BP.WATERLINE[build] * bird[2]
+            self.assertEqual({w[2] for w in one["route"]}, {round(want, 3)})
+            self.assertEqual(one["h"], round(want, 3))
+
+    def test_who_has_one_plant_by_it_swims_as_well(self):
+        for seed in range(0, 4000, 97):
+            one = self._place([_pool(5.0)], seed=seed, came_for=1)
+            at = [w[:2] for w in one["route"]]
+            self.assertEqual(len(at), 3)
+            self.assertGreater(min(math.dist(p, q) for p, q in ((at[0], at[1]), (at[1], at[2]), (at[2], at[0]))), 0.5, at)
+            self.assertEqual([bool(q) for q in one["stops"]], [True, False, False])
+
+    def test_round_an_island_a_stone_and_a_reed(self):
+        """Each of them where it would swim if there were none."""
+        plain = self._place([_pool(6.0)])
+        x, y = plain["route"][1][:2]
+        for what, r, more in (("an island", 1.2, {"surfaces": [_pool(6.0), dict(_pool(1.2, x, y), kind="planting_bed")]}),
+                              ("a stone", 0.6, {"surfaces": [_pool(6.0)], "structures": [{"x": x, "y": y, "size_m": 1.2}]}),
+                              ("a reed", 0.4, {"surfaces": [_pool(6.0)], "more": [_plant(9, x, y, 1.8, 0.8, "aquatic")]})):
+            with self.subTest(what):
+                one = self._place(**more)
+                self.assertTrue(one.get("afloat"))
+                self.assertLess(self._clear(plain, x, y, r), 0.0)
+                self.assertGreater(self._clear(one, x, y, r), 0.0, one["route"])
+        # What the pond was drawn over is under its water; and a lily leaf is nothing to go round.
+        under, lily = dict(_pool(1.5), kind="lawn"), _plant(9, 0.0, 0.0, 0.1, 1.0, "aquatic")
+        self.assertEqual(self._place([under, _pool(6.0)], more=[lily])["route"], plain["route"])
+
+    def test_from_what_size(self):
+        """Three of its own lengths of open water, or it stands at its plant as it does with no pond."""
+        for bird, build in ((self.GOOSE, "goose"), (self.DUCK, "duck")):
+            least = BP.OPEN_WATER_LONG * BP.SWIMS_LONG[build] * bird[2] / 2 + 0.25
+            self.assertTrue(self._place([_pool(1.05 * least)], bird).get("afloat"))
+            small, none = self._place([_pool(0.97 * least)], bird), self._place([], bird)
+            self.assertEqual(small, none)
+            self.assertEqual((none.get("afloat"), none["h"]), (None, 0.0))
+
+    def test_two_on_one_pond(self):
+        """A goose went through a shoveler. Each has water of its own, on a pond that is just
+        wide enough for a goose too, whoever came first and whatever they came for."""
+        from shapely.geometry import MultiPoint
+        goose = BP.OPEN_WATER_LONG * BP.SWIMS_LONG["goose"] * 1.45 / 2 + 0.25
+        clear = (BP.SWIMS_LONG["goose"] * 1.45 + BP.SWIMS_LONG["duck"] * 0.76) / 2
+        met = 0
+        for r in (1.02 * goose, 2.5, 5.0):
+            for seed in range(0, 4000, 197):
+                for came_for in (1, 3):
+                    two = [self._place([_pool(r)], bird, seed + k, came_for=came_for) for k, bird in enumerate((self.GOOSE, self.DUCK))]
+                    alone = [json.loads(json.dumps(c["route"])) for c in two]
+                    met += MultiPoint([w[:2] for w in alone[0]]).convex_hull.distance(MultiPoint([w[:2] for w in alone[1]]).convex_hull) < clear
+                    BP.share_the_water(two[:: 1 if seed % 2 else -1])
+                    ways = [MultiPoint([w[:2] for w in c["route"]]).convex_hull for c in two]
+                    self.assertGreater(ways[0].distance(ways[1]), clear + 0.07, (r, seed, came_for))
+                    for c, was in zip(two, alone):
+                        self.assertEqual((c["x"], c["y"], c["h"]), tuple(c["route"][0]))
+                        self.assertEqual([w[2] for w in c["route"]], [w[2] for w in was])
+                        self.assertLess(max(math.hypot(*w[:2]) for w in c["route"]) + c["_water"][3] / 2, r - 0.25, "on its shore")
+                        self.assertGreater(self._spread(c), 0.3, "it lies in one place")
+        self.assertGreater(met, 60, "they never met: this proves nothing")
+        one = self._place([_pool(5.0)])
+        was = json.dumps(one["route"])
+        BP.share_the_water([one, self._place([_pool(3.0, 30.0)], self.DUCK)])
+        self.assertEqual(json.dumps(one["route"]), was, "nobody else is on its pond")
+
+    def test_two_on_a_pond_that_was_placed(self):
+        """There too, where there is room for both; on a basin they are as they were."""
+        clear, apart = (BP.SWIMS_LONG["goose"] * 1.45 + BP.SWIMS_LONG["duck"] * 0.76) / 2, {}
+        for size in (1.5, 3.0, 4.0, 6.0, 9.0):
+            for seed in range(0, 2000, 97):
+                two = [self._place([], bird, seed + k, structures=[_pond(0.0, 0.0, size)]) for k, bird in enumerate((self.GOOSE, self.DUCK))]
+                was = [json.dumps(c["route"]) for c in two]
+                BP.share_the_water(two)
+                if size < 2:
+                    self.assertEqual([json.dumps(c["route"]) for c in two], was)
+                    continue
+                apart.setdefault(size, []).append(min(math.dist(p[:2], q[:2]) for p in two[0]["route"] for q in two[1]["route"]))
+                for c in two:
+                    self.assertGreater(self._spread(c), 0.3, "it lies in one place")
+                    self.assertLess(max(math.hypot(*w[:2]) for w in c["route"]) + c["_water"][3] / 2, POND_WATER_RY * size, "on its shore")
+        self.assertGreater(min(min(v) for v in apart.values()), clear + 0.05, apart.keys())
+
+    def test_its_plants_are_named_as_on_the_ground(self):
+        """The card says which plants it is here for: the same, and in the same order."""
+        swims, stands = self._place([_pool(5.0)]), self._place([])
+        self.assertEqual([q for q in swims["stops"] if q], stands["stops"])
+        self.assertEqual(len(swims["stops"]), len(swims["route"]))
+        for key in ("on", "on_id", "name", "size"):
+            self.assertEqual(swims.get(key), stands.get(key))
+        # And it swims to where they are: the east.
+        self.assertGreater(min(w[0] for w, q in zip(swims["route"], swims["stops"]) if q), 2.0)
+
+    def test_which_of_several(self):
+        near, far, puddle = _pool(3.0, 0.0, 0.0), _pool(8.0, -30.0, 0.0), _pool(0.6, 5.0, 0.0)
+        one = self._place([far, near, puddle])
+        self.assertLess(max(math.hypot(w[0], w[1]) for w in one["route"]), 3.0)
+        # One that was placed, and is drawn with a basin and a margin of its own, comes first as ever.
+        one = self._place([near], structures=[_pond(20.0, 2.0)])
+        self.assertLess(max(math.hypot(w[0] - 20.0, w[1] - 2.0) for w in one["route"]), 3.0)
+
+    def test_rings_that_are_no_ponds(self):
+        crossed = {"kind": "water", "shore_m": 0.5, "ring": [[0, 0], [6, 6], [6, 0], [0, 6]]}
+        for odd in (crossed, {"kind": "water", "ring": [[0, 0], [1, 1]]}, {"kind": "water"}, _pool(0.1)):
+            self._place([odd])
+            self.assertTrue(self._place([_pool(6.0), dict(odd, kind="planting_bed")]).get("afloat"))
+        self.assertEqual(BP.open_waters({}), [])
+        self.assertEqual(BP.open_waters({"surfaces": [dict(_pool(5.0), kind="lawn")]}), [])
+
+
 class ThroughTheSceneTest(unittest.TestCase):
     """The same stances from the real catalogue, through build_scene and
     wildlife_for_scene, each bird alone with a plant it is tied to."""
@@ -285,7 +438,7 @@ class ThroughTheSceneTest(unittest.TestCase):
         finally:
             conn.close()
 
-    def _one(self, bird, plant, pond=False, night=False, month=7):
+    def _one(self, bird, plant, pond=False, night=False, month=7, drawn=None):
         """The one ``bird`` the scene draws at ``plant`` in ``month``. Since
         V4.06 a bird is drawn only in a month the one rule lets it out
         (``what_it_feeds.out_in``, F332): its season, and for fruit or seed,
@@ -298,6 +451,8 @@ class ThroughTheSceneTest(unittest.TestCase):
         from src.scene_wildlife import wildlife_for_scene
         feats = [plant_feature({"plant_id": self.plant_id[plant], "common_name": plant,
                                 "lat": 51.05, "lng": -114.07})]
+        if drawn:
+            feats.append(drawn)
         if pond:
             feats.append({"type": "Feature",
                           "geometry": {"type": "Point",
@@ -351,6 +506,36 @@ class ThroughTheSceneTest(unittest.TestCase):
     def test_the_grouse_is_on_the_ground_by_its_bearberry(self):
         grouse, _sc = self._one("Ruffed Grouse", "Bearberry", month=9)
         self.assertEqual((grouse["h"], grouse["app"]["anim"]), (0.0, "walk"))
+
+    def test_the_robin_stands_at_its_strawberry(self):
+        """Until V5.41 it sat on a twig of its own, 4 cm over the soil."""
+        robin, sc = self._one("American Robin", "Woodland Strawberry")
+        self.assertLessEqual(sc["plants"][0]["height_m"], BP.LOW_PLANT_M)
+        self.assertEqual((robin["h"], {w[2] for w in robin["route"]}), (0.0, {0.0}))
+        self.assertEqual((robin["app"]["anim"], robin["app"].get("stands")), ("perch", True))
+        self.assertEqual((robin["on"], robin["rel"]), ("Woodland Strawberry", "fruit_food"))
+
+    def test_in_a_shrub_it_sits(self):
+        robin, _sc = self._one("American Robin", "Saskatoon Berry")
+        self.assertGreater(robin["h"], 0.3)
+        self.assertNotIn("stands", robin["app"])
+
+    def test_the_duck_is_on_the_pond_that_was_drawn(self):
+        """All the way from a design's file: F582."""
+        with open(os.path.join(_ROOT, "docs", "walks", "the-pond-and-the-year.perma.geojson"), encoding="utf-8") as fh:
+            pond = next(f for f in json.load(fh)["features"] if f["geometry"]["type"] == "Polygon" and "pond" in json.dumps(f["properties"]).lower())
+        lat, lng = 51.05, -114.07
+        kx, ky = 111320 * math.cos(math.radians(lat)), 111320.0
+        ring = [[lng + (5 + 4 * math.cos(a)) / kx, lat + 3 * math.sin(a) / ky] for a in (k * math.tau / 9 for k in range(10))]
+        duck, sc = self._one("Northern Shoveler", "Saltgrass", month=9, drawn=dict(pond, geometry={"type": "Polygon", "coordinates": [ring]}))
+        water = [r for r in sc["surfaces"] if r["kind"] == "water"]
+        self.assertEqual(len(water), 1)
+        self.assertTrue(duck.get("afloat"))
+        self.assertAlmostEqual(duck["h"], BP.DRAWN_WATER_M - BP.WATERLINE["duck"] * duck["size"]["m"], places=3)
+        from src.geometry import in_ring
+        for x, y, _h in duck["route"]:
+            self.assertTrue(in_ring(x, y, water[0]["ring"]), (x, y))
+        self.assertEqual(duck["on"], "Saltgrass")
 
     def test_the_goose_is_on_the_pond(self):
         goose, sc = self._one("Snow Goose", "Saltgrass", pond=True, month=9)

@@ -455,6 +455,15 @@ almost none. Fifteen findings, eight increments, nine decisions, all in the
 |----|---------|--------|------|---|
 | ~~**F501**~~ | ✅ **Shipped in V5.15** ([plan](plans/V5.15-the-plants-of-the-wild-landscapes.md)), its twenty-one grasses, sedges and flowers; the six trees and shrubs stay open under F402. *As it stood:* **The crude plants that stand in the seven wild landscapes** (Learn → Walk a wild landscape), whose ground was made real in [V5.14](plans/V5.14-the-ground-of-a-wild-landscape.md): 27 kinds with no made model, 129 of the 636 plants. **Grasses and sedges**, most of them: Bluebunch Fescue (23 plants), Foothills Rough Fescue (22), Western Fescue and Spike Trisetum (8 each), Northern Wheat Grass (7), Sideoats Grama and Lakeshore Sedge (5 each), Alpine Bluegrass (4), Porcupine Sedge (3), Tufted Tall Manna Grass (2), Sandberg Bluegrass (1). **Flowers**: Heart-leaved Arnica (5), Yellow and White Mountain Avens (5 and 2), Dotted Blazingstar and Scarlet Globemallow (4 each), Leafy Aster, Sticky and Tall Goldenrod (2 each), Drummond's Milkvetch and Woolly Cinquefoil (1 each). **Trees and shrubs** (five of F402's): Lodgepole Pine (4), Low Bilberry (3), Douglas Fir and Dwarf Birch (2 each), Silver Sagebrush and Narrow-leaf Willow (1 each). Many are kin of a plant already made, and so a row of its model (`.claude/skills/hand-models/queue.md`) | M | Low | P5, P13 |
 
+### Shipped in V5.41
+
+*[The plan](plans/V5.41-birds-where-one-can-see-them.md). Out of the faults that V5.38 wrote down about its own birds.*
+
+| Item | What became of it |
+|---|---|
+| ~~**F582: a duck and a goose swim on a pond one draws**~~ | ✅ **Shipped in V5.41**: where a round of open water lies that is three times as wide as they are long, clear of the shores, the islands, the stones and the plants that rise out of it, and two on one pond clear of each other. *As it stood*: "They swim only on a pond that was *placed*, which only an old design can have: since V3.72 a pond is drawn, and there they walk beside the plant they came for. `_nearest_pond` (`src/bird_body_plan.py`) reads `scene["structures"]` alone; `scene_site.pond_rings` has the drawn ones. Seen in V5.38" |
+| ~~**F584: a bird sits where one can see it**~~ | ✅ **Shipped in V5.41**: on the end of a real shoot of its plant, on a trunk, on the top or on the highest flower, and on the ground where the plant is too low to sit in; the eye that is sent to it by its name comes to its side; and it comes down where it then sits |
+
 ### Shipped in V5.40
 
 *[The plan](plans/V5.40-the-walk-to-the-front-door.md). On the owner's "Start on the house" (1 January 2027,

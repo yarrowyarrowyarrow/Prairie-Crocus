@@ -154,4 +154,29 @@ function critterAim(c, to, dt) {
   return w.by[0] || to;
 }
 
-if (typeof module !== 'undefined') module.exports = { WAYS, wayThrough, wayInside, wayCorners, wayPast };
+// A stem in its way (V5.41). `resolveCritterCollision` sends an animal straight out of what it has walked into, and of a step into
+// the middle of a stem that leaves nothing: a grouse stood with its breast to a dogwood, and before a hedge until it gave up. So it
+// goes along it with what is left of its step, from (x, z), and by the same hand until it is past: two stems side by side would send
+// it from one to the other. And who is inside of one comes out of it about as fast as it goes, and not in one frame. True, and
+// `way` is where it went, when something was in its way.
+function wayRound(c, x, z, step, to, dt, way) {
+  const at = c.pos, px = x + step * way.x, pz = z + step * way.z;
+  let nx = at.x - px, nz = at.z - pz, n = Math.hypot(nx, nz);
+  if (n < 1e-6 || step <= 0) { if (c.hand && (c.handFor -= dt) <= 0) c.hand = 0; return false; }
+  for (let i = 0; i < 3 && n > 1e-6; i++) {
+    nx /= n; nz /= n;
+    if (!c.hand) { const along = nx * way.z - nz * way.x; c.hand = Math.abs(along) > 0.05 ? Math.sign(along) : c.seed % 2 ? 1 : -1; }
+    const tx = -nz * c.hand, tz = nx * c.hand, left = step - ((at.x - x) * tx + (at.z - z) * tz);
+    if (left < 1e-6) break;
+    const qx = at.x + left * tx, qz = at.z + left * tz;
+    at.x = qx; at.z = qz; resolveCritterCollision(at, c.bodyR, to);
+    nx = at.x - qx; nz = at.z - qz; n = Math.hypot(nx, nz);
+  }
+  c.handFor = 0.5;
+  const dx = at.x - x, dz = at.z - z, d = Math.hypot(dx, dz), k = Math.min(1, 1.4 * step / (d || 1));
+  at.x = x + k * dx; at.z = z + k * dz;
+  if (d > 1e-6) way.set(dx / d, 0, dz / d);
+  return true;
+}
+
+if (typeof module !== 'undefined') module.exports = { WAYS, wayThrough, wayInside, wayCorners, wayPast, wayRound };

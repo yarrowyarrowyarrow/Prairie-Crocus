@@ -862,8 +862,17 @@ Rules that keep it green:
   `long` in cm scales it): stations `[forward, y of the back, forward, y of the
   belly, half the width, where the widest lies]`, as the bird SITS. It is turned
   back by the perch pitch, which the viewer puts on again.
-- **Where a bird stands is `src/bird_body_plan.py`'s** and was not changed: a hawk's
-  and an owl's soles are `PERCH_FOOT` of the span under the middle (`foot_at`).
+- **Which plant a bird is at is `src/bird_body_plan.py`'s, and where on it the
+  viewer's** (`21l-perches.js`, V5.41): the end of a shoot that the plant's drawn
+  wood says it has (`userData.twigs`), the trunk, the top, the highest flower, or
+  the ground at a plant of 0.4 m or less. So a new way to draw a tree or a shrub
+  says where its twigs end; the lumps of *Stylised* do not, and there it is their
+  outermost points, so look at a bird at all three Details. `c.route` is Python's
+  and stays; `c.to` is where the seat is now. In Python a hawk's and an owl's
+  soles are `PERCH_FOOT` of the span under the middle (`foot_at`).
+- **Look for a bird by its name, not by its plant**: `comeToIt` finds the open side.
+  The share of it that is seen, its feathers drawn alone and again with the yard
+  before them, is the measure; it was 0.15 for the waxwing in July.
 - **A colour is read off the photograph and written a fifth darker**: in the yard's
   light the sunlit side comes out that much lighter and a little yellower than it
   was written, white a little under it, and the shaded side darker and redder (the
@@ -873,7 +882,7 @@ Rules that keep it green:
   out on the tail: wings drawn by eye came out 14 to 31% too short.
 - **A leg that steps is turned by the ground gone over** (`birdSteps`, from
   `07-wildlife.js`), never by the clock: `userData.step` has the two hips. A perched
-  bird keeps the way it landed (`c.sat`): its twig is its own and turns with it.
+  bird sits across its twig and keeps to that (its seat's `yaw`).
 - **What is painted is made once to a look** (`birdCoat`): `_plSheets` keeps 28,
   one sheet for day and night. A thread paints it in the app's window, so `plSheet`
   and `birdSkin` are plain numbers and ask nothing of the page or the scene.
@@ -908,6 +917,7 @@ carried untouched on save; nothing reads it (`tests/test_old_scan_designs.py`).
 | an insect's body, its look or its table (`src/insect_forms.py`, `src/lep_looks.py`, `21b` to `21f`, `06ca-lepwings.js`) | `tests/test_insect_forms.py` (the tables against the catalogue and the viewer's own lists; every body built under Node), with `--all` `tests/test_figures.py` and `tests/test_accuracy_render.py` (a bee's recorded bands) |
 | a bird's body, its look or its tables (`src/bird_forms.py`, `src/bird_plumage.py`, `21i` to `21k`) | `tests/test_bird_forms.py` (all 49 built under Node, sitting, flying and walking, and gone over), `tests/test_bird_body_plan.py` (where each stands), and with `--all` `tests/test_figures.py`, `tests/test_no_jumps.py` and `tests/test_accuracy_render.py` |
 | where an insect sits or what it does (`21g-seats.js`, `21h-goings.js`), the wind a plant stands in | `tests/test_insect_seats.py` (the seats and the wind's sum under Node; with `--all`, a yard of them in the real viewer for half a minute of its own time) |
+| where a bird sits or how it lands (`21l-perches.js`), what a crown says of its twigs (`userData.twigs`), how the eye comes to a bird (`10d-cometo.js`) | `tests/test_perches.py` (every tree and shrub that a bird comes to, with that bird, under Node in ten seconds; with `--all`, yards in the real viewer with each bird chosen by its name), `tests/test_come_to_it.py`, `tests/test_no_jumps.py`; then photograph one by its name in July |
 | how large an animal is drawn (`src/scene_wildlife.py` `_size_for`, `critterSizeAt` in `07-wildlife.js`), how near the eye sees or how low it stands (`eyeSees`, `eyeStands`, `01-core.js`) | `tests/test_creature_scale.py`, `tests/test_near_size.py` and, with `--all`, `tests/test_come_to_it.py` and `tests/test_insect_seats.py`; then photograph one from 3 m, 70 cm and 12 cm |
 | `scripts/lib/sprite_gallery.py` / sprite forms | `tests/test_sprite_gallery.py` (+ regenerate the gallery JSON) |
 | `html/scene3d/09-models.js` / `html/assets/models/` | `tests/test_model_assets.py` + `tests/test_scene3d_assets.py` + `tests/test_bridge_contract.py` |
@@ -919,7 +929,7 @@ carried untouched on save; nothing reads it (`tests/test_old_scan_designs.py`).
 | what a hedge, a fence, a wall or a raised bed's frame is made of (`02i-uprights.js`) | `tests/test_uprights.py` (the shapes under Node in two seconds, the rest in the viewer through `html/upright_probe.html`), `tests/test_existing_hedge.py`, `tests/test_yard_render.py`, `tests/test_slope_render.py`; then `python tools/ground_walk.py`, which writes the owner's yard of them |
 | what a ground is made of or how it takes the light (`02g-ground.js`, `02h-groundlook.js`), a new ground | `tests/test_ground_look.py` (`html/ground_probe.html` measures tone, contrast, relief and the time to build; Balanced and Lifelike), `tests/test_drawn_ground.py`, `tests/test_yard_render.py`; then `python tools/ground_walk.py`, which writes the owner's yard of every ground |
 | snow, fallen leaves, a pond's water or its stones (`02j-snow.js`, `02k-litter.js`, `02l-water.js`), or a season fact they read | `tests/test_yard_year.py` (the owner's yard in four months in the real viewer through `html/year_probe.html`, a minute), `tests/test_scene_season.py`, `tests/test_ground_look.py`, `tests/test_yard_render.py`; then `python tools/ground_walk.py` if the yard itself changed, and look at January, April and October from standing height |
-| what moves an animal, or is added to where it is drawn (`07-wildlife.js`, `18-flight.js`, `18b-ways.js`, `21h-goings.js`), a trail (`10c-rounds.js`) | `tests/test_no_jumps.py` (with `--all`, minutes of a sloping yard: no step over 20 cm, feet and shadows on the ground), `tests/test_creature_scale.py`, `tests/test_creature_rounds.py`, `tests/test_ways.py`, `tests/test_insect_seats.py`, `tests/test_flight_model.py` |
+| what moves an animal, or is added to where it is drawn (`07-wildlife.js`, `18-flight.js`, `18b-ways.js`, `21h-goings.js`, `21l-perches.js`), a trail (`10c-rounds.js`) | `tests/test_no_jumps.py` (with `--all`, minutes of a sloping yard: no step over 20 cm, feet and shadows on the ground), `tests/test_creature_scale.py`, `tests/test_creature_rounds.py`, `tests/test_ways.py`, `tests/test_insect_seats.py`, `tests/test_flight_model.py` |
 | a flower cluster's card or its flowers (`15c-woodybloom.js`, `15h-clusters.js`), anything that moves or hides an instanced card | `tests/test_flower_clusters.py` (the pure parts under Node; with `--all`, five real plants in the real viewer through `html/cluster_probe.html`), `tests/test_woody_render.py`, then look from 30 cm |
 | a flower's back or its stalks (`15i-backs.js`), the stem paths a body notes for its tips (`down`), one head to a tip | `tests/test_flower_backs.py` (the pure parts under Node; with `--all`, eleven plants in the real viewer through `html/back_probe.html`: feet on what holds them, stalks on the stem), `tests/test_bloom_anchors.py`, then look from the side and from below at 30 cm |
 | a plant made by hand (`15j-byhand.js` and the species' chunks `chunks.js` lists after it; the `hand-models` skill is the procedure), or a test that used one of those species for the general layers | `tests/test_hand_models.py` (every stage built whole and light under Node, inside the plant's size) and, with `--all`, `tests/test_hand_models_drawn.py` (each drawn near and far by the real viewer), then photograph it near, at a metre and from 7 m in each of its months |

@@ -118,7 +118,7 @@ for (const [name, app] of %(apps)s) {
       t.tris += I.length / 3; t.draws++;
       const pts = []; for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(at); const c = Math.cos(tip), s = Math.sin(tip); pts.push([-(v.y * s + v.z * c), v.y * c - v.z * s, v.x]); }
       for (const [part, from, to] of o.notes) (parts[part] = parts[part] || []).push(pts.slice(from, to));
-      if (o.name !== 'parts') parts.feathers = (parts.feathers || []).concat(pts);
+      if (o.name !== 'parts' && o.name !== 'twig') parts.feathers = (parts.feathers || []).concat(pts);
       for (const p of pts) for (let k = 0; k < 3; k++) { all[2 * k] = Math.min(all[2 * k], p[k]); all[2 * k + 1] = Math.max(all[2 * k + 1], p[k]); }
       // a triangle that runs from one feather's part of the sheet into another's, or longer than any feather's rows are apart
       for (let i = 0; i < I.length; i += 3) {
@@ -151,6 +151,7 @@ for (const [name, app] of %(apps)s) {
       out = Math.max(out, near);
     }
     at.fold = [out / wide, Math.max(...P.fold.flat().map((p) => Math.abs(p[2]))) / wide, box(P.fold)[1]];
+    at.notch = (Math.max(...P.feathers.map((p) => p[1])) - Math.max(...P.feathers.filter((p) => Math.abs(p[2]) < 0.1 * L.head[2]).map((p) => p[1]))) / L.head[2];      // (seen from in front: how far its top is parted)
     at.feet = [box([legs])[2], box([legs])[3]]; at.under = box([P.feathers])[2]; at.coatlow = box(P.coat)[2];
     if (P.twig) {                            // the twig's own line, its top, and who holds it
       const t = P.twig[0], f = L.legs.foot, r = L.perch.r;
@@ -453,6 +454,14 @@ class TestEveryBirdIsBuilt(unittest.TestCase):
                     yield f"its eyes at {e}"
                 elif min(e[0][0], e[1][0]) < at["coat"][1] - 2.2 * look["head"][2]:
                     yield "its eyes at the back of its head"
+        self._faults(check)
+
+    def test_one_crest_and_not_two_horns(self):
+        """Seen from in front: the two halves of a crest stood apart until V5.41."""
+        def check(r, look):
+            ears = any(q.get("rest") for q in look.get("plumes", []))          # (an owl's, that stand up on either side)
+            if r.get("rest") and not ears and r["rest"]["notch"] > 0.05:
+                yield f"its top is parted by {r['rest']['notch']:.2f} of its head"
         self._faults(check)
 
     def test_the_bill_points_ahead_and_is_foremost(self):

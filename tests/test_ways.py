@@ -229,6 +229,85 @@ out.y = y; out.lines = waysNow().lines.length; out.there = Math.hypot(bee.pos.x 
 
 
 @skip_without_node
+class RoundAStem(unittest.TestCase):
+    """What walks into a stem is sent straight back out of it, and of a step into its middle that
+    leaves nothing. Until V5.41 the grouse of the first example park stood with its breast to a
+    dogwood for seconds at a time, and before a hedge it would have stood until it gave up."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.got = _ways(viewer_function("ringNearest", "08-modes.js") + viewer_function("resolveCritterCollision", "08-modes.js") + """
+let critterObstacles = [];
+const R = 0.3, dt = 1 / 30, unit = () => ({ x: 0, y: 0, z: 0, set(x, y, z) { this.x = x; this.y = y; this.z = z; return this; } });
+// From south to north at 0.45 m/s through these stems: [x, z]. `old`: as it went before. Or from there, so fast, and so wide.
+const walk = (stems, to, old, from = at(0, 0, 4), V = 0.45, B = 0.12) => {
+  critterObstacles = stems.map(([x, z]) => ({ x, z, r: R, top: 2 }));
+  const c = { pos: at(from.x, 0, from.z), bodyR: B, seed: 4 }, way = unit(), was = { secs: null, slow: 9, deep: 0, most: 0, hands: [], far: 0, askew: 0 }, lately = [];
+  for (let t = 0; t < 120; t += dt) {
+    const x = c.pos.x, z = c.pos.z, dx = to.x - x, dz = to.z - z, d = Math.hypot(dx, dz), step = Math.min(d, V * dt);
+    if (d < 0.25) { was.secs = +t.toFixed(1); break; }
+    way.set(dx / d, 0, dz / d); c.pos.x += step * way.x; c.pos.z += step * way.z; resolveCritterCollision(c.pos, B, to);
+    const aside = old ? false : wayRound(c, x, z, step, to, dt, way), gone = Math.hypot(c.pos.x - x, c.pos.z - z);
+    if (aside) { was.hands.push(c.hand); was.askew = Math.max(was.askew, Math.hypot(c.pos.x - x - gone * way.x, c.pos.z - z - gone * way.z)); }
+    was.far += gone; was.most = Math.max(was.most, gone / step); lately.push(gone / step); if (lately.length > 15) lately.shift(); if (lately.length === 15) was.slow = Math.min(was.slow, lately.reduce((a, b) => a + b) / 15);
+    for (const o of critterObstacles) was.deep = Math.max(was.deep, R + B - Math.hypot(c.pos.x - o.x, c.pos.z - o.z));
+  }
+  was.hands = [...new Set(was.hands)].length; was.still = c.hand || 0; return was;
+};
+const hedge = Array.from({ length: 9 }, (_, i) => [-2.4 + 0.6 * i, 0]), pocket = [...hedge, [-2.4, 0.6], [-2.4, 1.2], [2.4, 0.6], [2.4, 1.2]], north = at(0, 0, -4);
+for (const [name, stems] of Object.entries({ none: [], one: [[0, 0]], two: [[-0.38, 0], [0.38, 0]], hedge, pocket })) out[name] = [walk(stems, north), walk(stems, north, true)];
+out.its = walk([[0, -4]], north);        // the plant it is going to is not in its way
+out.hawk = [false, true].map((old) => walk([[0, 0]], north, old, at(0, 0, 4), 2.86, 0.6));        // in the air
+out.within = [false, true].map((old) => walk([[0.1, 4.05]], north, old));                         // it begins in the middle of one
+""")
+
+    def test_it_gets_past(self):
+        straight = self.got["none"][0]["secs"]
+        self.assertLess(abs(straight - 7.75 / 0.45), 0.2)
+        for what, most in (("one", 1.1), ("two", 1.2), ("hedge", 1.6)):
+            now, before = self.got[what]
+            self.assertIsNotNone(now["secs"], what)
+            self.assertLess(now["secs"], most * straight, what)
+            # … which it did not (or this proves nothing).
+            self.assertIsNone(before["secs"], what)
+            self.assertLess(before["slow"], 0.1, what)
+
+    def test_it_walks_all_the_way_and_through_nothing(self):
+        """In a pocket of stems too, which it does not find the way out of: it goes up and down in
+        it until critterAim sends it to its next plant."""
+        for what in ("none", "one", "two", "hedge", "pocket"):
+            now = self.got[what][0]
+            self.assertGreater(now["slow"], 0.7, f"{what}: it stands before a stem")
+            self.assertLess(now["most"], 1.5, f"{what}: it is thrown aside")
+            self.assertLess(now["deep"], 0.01, f"{what}: it goes through a stem")
+            self.assertLess(now["askew"], 1e-6, f"{what}: it does not look where it goes")
+
+    def test_by_one_hand_and_then_by_none(self):
+        """Two stems side by side would send it from the one to the other and back."""
+        for what in ("one", "two", "hedge"):
+            self.assertEqual((self.got[what][0]["hands"], self.got[what][0]["still"]), (1, 0), what)
+
+    def test_a_hawk_in_the_air(self):
+        """It hung before the stem of a poplar for fifty seconds, in the second example park at Stylised."""
+        now, before = self.got["hawk"]
+        self.assertLess(now["secs"], 1.3 * 7.75 / 2.86)
+        self.assertGreater(now["slow"], 0.7)
+        self.assertIsNone(before["secs"])
+        loop = (pathlib.Path(ROOT) / "html" / "scene3d" / "07-wildlife.js").read_text(encoding="utf-8")
+        self.assertEqual(loop.count("wayRound(c, fx, fz, step, tgt, dt, _WV)"), 2, "one who flies, and one who walks")
+
+    def test_out_of_a_stem_no_faster_than_it_goes(self):
+        """Who sat or stood in one was beside it in the next frame, a hawk 0.9 m."""
+        now, before = self.got["within"]
+        self.assertGreater(before["most"], 10, "it was not in one: this proves nothing")
+        self.assertLess(now["most"], 1.5)
+        self.assertIsNotNone(now["secs"])
+
+    def test_the_plant_it_goes_to_is_not_in_its_way(self):
+        self.assertLess(abs(self.got["its"]["secs"] - self.got["none"][0]["secs"]), 0.1)
+
+
+@skip_without_node
 class AHouseIsItsWalls(unittest.TestCase):
     """08-modes.js: what pushes an animal off a wall, and what stands in a yard to it."""
 

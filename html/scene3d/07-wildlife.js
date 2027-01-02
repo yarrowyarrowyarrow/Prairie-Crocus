@@ -323,7 +323,7 @@ function critterFigure(spec) {
   // How its wings beat, and a blur for those that nobody sees (18-flight.js).
   if (typeof figureFlies === 'function') figureFlies(obj, f);
   // One drawing between two joints (07d-figures.js, V4.92), now that it is coloured, sized and lit for the night.
-  if (typeof figureJoined === 'function') figureJoined(obj, [...(obj.userData.wings || []).map((w) => w.pivot), ...(obj.userData.folds || []), ...(obj.userData.air || [])]);
+  if (typeof figureJoined === 'function') figureJoined(obj, [...(obj.userData.wings || []).map((w) => w.pivot), ...(obj.userData.folds || []), ...(obj.userData.air || []), ...(obj.userData.sits ? obj.userData.sits.own : [])]);
   if (typeof figureMade === 'function') figureMade(key, obj);
   return obj;
 }
@@ -405,7 +405,7 @@ function rebuildWildlife() {
       speed: (0.7 + ((spec.seed || 0) % 50) / 45),   // m/s scale per animal
       wanderPh: ((spec.seed || 0) % 628) / 100,
       form: (app && app.form) || '',                 // an insect's body (21c-insectforms.js), which says how it feeds
-      afloat: !(spec.stops || []).some(Boolean),     // a walker whose stops are no plants is a duck on its pond (src/bird_body_plan.py)
+      afloat: spec.afloat ?? !(spec.stops || []).some(Boolean),      // a duck on its pond, and no walker (src/bird_body_plan.py)
     });
     // Real wingbeat physics for this species (V2.45, 18-flight.js). Guarded
     // with `typeof` because that chunk loads after this one; without it the
@@ -481,7 +481,7 @@ function critterHeading(dx, dz) {
 // The pitch is MEASURED off the animal's own motion (vertical speed against
 // horizontal) rather than tuned, so it cannot disagree with the physics driving
 // the bounce — and it stays right if the bout numbers ever change.
-const _PERCH_PITCH = 0.45;         // nose-up, the way a passerine sits on a twig
+const _PERCH_PITCH = 0.45;         // nose-up, the way a passerine sits on a twig (21l-perches.js); a hawk or an owl upright (app.perch_pitch, V2.97)
 const _MAX_DIVE = 0.55;            // rad; a songbird does not stoop like a falcon
 
 // Long wings cannot stay spread on a perch (V2.97): what is only there at rest (`folds`: a bird's
@@ -495,17 +495,13 @@ function _wingState(o, flying) {
   for (const n of f) n.visible = !flying;
 }
 
-function _birdAttitude(c, o, flying, dt) {
-  // A hawk or owl sits upright (app.perch_pitch, V2.97); a songbird at 0.45.
-  let want = o.userData.perchPitch != null ? o.userData.perchPitch : _PERCH_PITCH;
-  if (flying) {
-    const vy = c._prevY == null ? 0 : (o.position.y - c._prevY) / Math.max(1e-4, dt);
-    const vh = Math.max(0.2, c._vh || 1.0);
-    want = Math.max(-_MAX_DIVE, Math.min(_MAX_DIVE, Math.atan2(vy, vh)));
-  }
+function _birdAttitude(c, o, dt) {
+  const vy = c._prevY == null ? 0 : (o.position.y - c._prevY) / Math.max(1e-4, dt);
+  const vh = Math.max(0.2, c._vh || 1.0);
+  const want = Math.max(-_MAX_DIVE, Math.min(_MAX_DIVE, Math.atan2(vy, vh)));
   c._prevY = o.position.y;
   // Ease, so a bird leaving a perch tips forward over a few frames instead of
-  // snapping flat, and flares nose-up as it settles.
+  // snapping flat.
   const k = Math.min(1, dt * 6);
   c._pitch = (c._pitch == null ? want : c._pitch + (want - c._pitch) * k);
   o.rotation.x = c._pitch;
@@ -574,7 +570,8 @@ function animateWildlife(tRaw) {
       _labelNow(c);
       continue;
     }
-    const single = c.route.length < 2, stop = c.route[c.ri];
+    if (c.anim === 'perch' && typeof perchStep === 'function' && perchStep(c, dt, t)) { _labelNow(c); continue; }      // it sits, or comes down (21l-perches.js, V5.41)
+    const single = c.route.length < 2, stop = c.to || c.route[c.ri];
     const tgt = c.dwell > 0 || typeof critterAim !== 'function' ? stop : critterAim(c, stop, dt);     // … or a corner it goes round first (18b-ways.js)
     if (!tgt) { c.ri = (c.ri + 1) % c.route.length; continue; }
     if (c.dwell > 0) {
@@ -603,30 +600,34 @@ function animateWildlife(tRaw) {
         // metres wide and a creature that is gone before you can look at it
         // teaches nothing (P5). This is a deliberate legibility choice, not a
         // claim about airspeed — unlike the wingbeat, which stays exact.
-        const step = Math.min(flat, mv.spd * c.speed * dt);
+        const fx = c.pos.x, fz = c.pos.z, step = Math.min(flat, mv.spd * c.speed * dt);
         _WV.multiplyScalar(1 / (flat || 1));
         c.pos.addScaledVector(_WV, step); c.flown = (c.flown || 0) + step;
         c.pos.y += (tgt.y - c.pos.y) * Math.min(1, dt * 2.2);
         c._vh = mv.spd * c.speed;        // what _birdAttitude pitches against
         // Not through the house (V2.46). Resolved on the PATH, not on the drawn
         // position, or the bird would keep pushing into the wall and be shoved
-        // back out every frame — a jitter instead of a detour.
+        // back out every frame — a jitter instead of a detour. And past a stem by one
+        // side of it, where a hawk hung before one for most of a minute (V5.41).
         if (typeof resolveCritterCollision === 'function')
           resolveCritterCollision(c.pos, c.bodyR, tgt);
+        if (typeof wayRound !== 'function' || !wayRound(c, fx, fz, step, tgt, dt, _WV)) _WV.subVectors(tgt, c.pos);
         o.position.copy(c.pos);
         // Face the way it is going. Every other travel branch does this; this
         // one never did, so a bird crossed the yard sideways — a gap the V2.29
         // heading fix left because it only touched the generic branch.
-        o.rotation.y = critterHeading(tgt.x - c.pos.x, tgt.z - c.pos.z);
+        o.rotation.y = critterHeading(_WV.x, _WV.z);
       } else {
         _WV.multiplyScalar(1 / (flat || 1));
-        c.pos.addScaledVector(_WV, c.waits ? 0 : Math.min(flat, mv.spd * c.speed * dt));
+        const fx = c.pos.x, fz = c.pos.z, step = c.waits ? 0 : Math.min(flat, mv.spd * c.speed * dt);
+        c.pos.addScaledVector(_WV, step);
         // Climb or descend toward the waypoint's own height. Without this a
         // flier keeps the altitude it SPAWNED at for the whole cruise (the
         // horizontal step above deliberately zeroes _WV.y).
         c.pos.y += (tgt.y - c.pos.y) * Math.min(1, dt * 1.6);
         if (typeof resolveCritterCollision === 'function')
           resolveCritterCollision(c.pos, c.bodyR, tgt);
+        if (typeof wayRound === 'function') wayRound(c, fx, fz, step, tgt, dt, _WV);      // (past a stem: 18b-ways.js, V5.41)
         o.position.copy(c.pos);
         o.rotation.y = critterHeading(_WV.x, _WV.z);
       }
@@ -646,41 +647,27 @@ function animateWildlife(tRaw) {
       if (typeof boundOffset === 'function') o.position.y += boundOffset(c, t);
       if (c.shadow) c.shadow.position.set(o.position.x, _goesGround(o.position.x, o.position.z) + 0.02, o.position.z);
     } else if (c.anim === 'perch' || c.anim === 'soar') {
-      const flying = c.anim === 'soar' || c.dwell <= 0;
-      _wingState(o, flying);
+      // In the air, wings beating: who sits, or comes down, has been seen to (21l-perches.js, V5.41).
+      _wingState(o, true);
       // **The height came from the DESTINATION, not from the flight** (V2.46d).
       // The travel branch above climbs `c.pos.y` toward the next perch, and
       // this line then threw that away and used `tgt.y` — so a bird was drawn
       // at its destination's height for the whole crossing, whatever its own
-      // path was doing. In the air the bound offset below is the vertical motion.
-      //
-      // At rest it has a twig of its own under it, which goes where it goes (V5.38). So it sits the way it came and does not
-      // look about by turning round, the twig with it: the twig dips as it lands, springs, and comes to rest but for a breath.
-      if (flying) c.sat = null;
-      else if (!c.sat) c.sat = { at: t, yaw: c.yaw === undefined ? ph : c.yaw };
-      const sits = flying ? 0 : Math.max(0, t - c.sat.at) / 1000;
-      o.position.y = c.pos.y - Math.sin(sits * 10) * mv.bob * (0.1 + 0.9 * Math.exp(-1.8 * sits));
-      if (!flying) o.rotation.y = c.sat.yaw + Math.sin(t * 0.0009 + ph) * 0.06;
-      // Wings BEAT in flight and fold on the perch. This branch never called
-      // flapWings at all, so every bird in the app sat with its wings locked in
-      // the authored rest pose — sticking straight out sideways — and crossed
-      // the yard without moving them, while every insect flapped. One of the
-      // two independent reasons; the other was an amplitude of zero.
+      // path was doing. The bound offset below is the vertical motion.
+      o.position.y = c.pos.y;
       // A BOUNDING bird folds its wings between bursts; a soaring or
       // flap-gliding one holds them out and rides (V2.46). `extended` picks
-      // which pose the pause settles into — perched is always folded.
-      flapWings(o, t, c.dwell > 0 ? 0
-                : (typeof beatGain === 'function' ? beatGain(c, t) : 1), ph,
-                c.dwell <= 0 && !!(c.flight && c.flight.style !== 'bounding'));
+      // which pose the pause settles into.
+      flapWings(o, t, typeof beatGain === 'function' ? beatGain(c, t) : 1, ph, !!(c.flight && c.flight.style !== 'bounding'));
       // THE ZIPLINE FIX (V2.45). The horizontal path is still the lerp above,
       // but the height now comes from the wingbeat: a bounding bird climbs on
       // the burst and drops ballistically while its wings are folded. Nothing
       // else in this function made the body answer to the wings at all, which
       // is why a chickadee crossed the yard like a cable car.
-      if (flying && typeof boundOffset === 'function') {
+      if (typeof boundOffset === 'function') {
         o.position.y += boundOffset(c, t) * (c.anim === 'soar' ? 1 : boundRoom(c.flown || 0, Math.hypot(stop.x - c.pos.x, stop.z - c.pos.z)));
       }
-      _birdAttitude(c, o, flying, dt);
+      _birdAttitude(c, o, dt);
       if (c.shadow) c.shadow.position.set(o.position.x, _goesGround(o.position.x, o.position.z) + 0.02, o.position.z);
     } else if (c.anim === 'walk') {
       o.position.y = c.afloat ? c.pos.y : _footing(c, tgt, mv.spd * c.speed, dt);      // on the water of its pond, or on the ground it walks over

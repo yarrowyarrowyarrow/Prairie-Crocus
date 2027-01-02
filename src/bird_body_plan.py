@@ -23,6 +23,9 @@ Two things here, both decided once, in Python, for the viewer to draw:
 * **where it stands** — :func:`place`, by the build's stance: perched in a crown
   (the songbirds, as before), on the top of a real tree (hawks, owls), on the
   ground beside its plant (grouse, cranes), or on a pond's water (ducks, geese).
+  A songbird's twig is the viewer's to find since V5.41 (``21l-perches.js``): it
+  knows where the plant's shoots end. Over a plant of ``LOW_PLANT_M`` or less the
+  songbird stands on the ground (``scene_wildlife``).
 
 Three numbers of the bodies are needed to place them (:data:`PERCH_PITCH`,
 :data:`WATERLINE`, :data:`PERCH_FOOT`). They were the baked builds' until V5.38, and
@@ -38,7 +41,8 @@ import math
 from typing import Callable, Optional
 
 from src import bird_forms
-from src.pond_habit import POND_WATER_RX, POND_WATER_RY, WATER_SURFACE_M
+from src.pond_habit import (DRAWN_WATER_M, POND_WATER_RX, POND_WATER_RY,
+                            WATER_SURFACE_M)
 
 # ── The body ──────────────────────────────────────────────────────────────────
 
@@ -86,9 +90,18 @@ WATERLINE = {"duck": 0.1062, "goose": 0.118}
 #: sits this high over the top it grips (``foot_at`` in src/bird_forms.py).
 PERCH_FOOT = {"raptor": 0.1052, "owl": 0.1367}
 
+#: A swimmer is on a drawn pond where a circle as wide as this many of itself lies
+#: open between its shores; on a smaller one it would lie like a boat in a basin.
+OPEN_WATER_LONG = 3.0
+#: How long a swimming build is, per metre of wingspan: about (src/bird_forms.py).
+SWIMS_LONG = {"duck": 0.6, "goose": 0.5}
+#: m: and so far it keeps from the edge of that water, and from who else swims there.
+SWIMS_CLEAR_M = 0.1
+
 #: A hawk or owl perches only on a tree drawn at least this tall, on its top.
 TREE_MIN_M = 3.0
-#: A ground bird stands IN a plant this low (a mat, a sedge), BESIDE a taller one.
+#: A ground bird stands IN a plant this low (a mat, a sedge), BESIDE a taller one; and
+#: a songbird stands at it, and does not hang over it on a twig (V5.41).
 LOW_PLANT_M = 0.4
 #: A hawk with no tree to sit in circles this high over the design.
 SOAR_M = 25.0
@@ -177,6 +190,8 @@ def place(creature: dict, anchor: dict, plants: list, scene: dict,
         pond = _nearest_pond(scene, anchor)
         if pond is not None:
             _on_the_water(creature, pond, plan, seed)
+            return True
+        if _on_a_drawn_pond(creature, scene, plan, seed, anchor, plants, food, rels):
             return True
     _on_the_ground(creature, anchor, plants, food, seed, drawn_height, rels)
     return True
@@ -278,3 +293,107 @@ def _on_the_water(creature, pond, plan, seed):
         route.append((round(pond["x"] + math.cos(a) * rx * f, 2),
                       round(pond["y"] + math.sin(a) * ry * f, 2), h))
     _set(creature, route, pond["x"], pond["y"], "walk")
+    _afloat(creature, plan, span, pond["x"], pond["y"], min(rx, ry))
+
+
+def _on_a_drawn_pond(creature, scene, plan, seed, anchor, plants, food, rels) -> bool:
+    """Afloat on the nearest pond a person drew that is wide enough, by the plants it
+    came for and named by them as it was on the ground (V5.41, F582): it swims to where
+    the open water is nearest to each, and round a little between. False: there is none."""
+    span = float((creature.get("size") or {}).get("m") or 0.5)
+    long = SWIMS_LONG.get(plan, 0.5) * span
+    open_ = [c for c in open_waters(scene, plants) if 2 * c[2] >= OPEN_WATER_LONG * long]
+    if not open_:
+        return False
+    cx, cy, wide = min(open_, key=lambda c: math.hypot(c[0] - anchor["x"], c[1] - anchor["y"]) - c[2])
+    reach = wide - 0.5 * long - SWIMS_CLEAR_M       # its middle keeps so far from the circle's
+    h = round(DRAWN_WATER_M - WATERLINE.get(plan, 0.11) * span, 3)
+    route, stops = [], []
+    for k, q in enumerate([anchor] + [f for f in food if f is not anchor][:3]):
+        a, far = math.atan2(q["y"] - cy, q["x"] - cx), math.hypot(q["x"] - cx, q["y"] - cy)
+        r = min(reach, far) * (0.9 + 0.1 * ((seed >> k) % 2))
+        route.append((round(cx + r * math.cos(a), 2), round(cy + r * math.sin(a), 2), h))
+        stops.append(_stop(q, rels))
+    # Nobody who swims lies in one place: it has two more at least, and one across the
+    # water where its plants all stand on one side of it.
+    others = [_angle(seed) + 2.4 * k for k in range(len(route), 3)]
+    if len(route) > 2 and max(math.dist(p, q) for p in route for q in route) < long:
+        others = [math.atan2(route[0][1] - cy, route[0][0] - cx) + 2.0 + 0.23 * (seed % 10)]
+    for a in others:
+        route.append((round(cx + 0.7 * reach * math.cos(a), 2), round(cy + 0.7 * reach * math.sin(a), 2), h))
+        stops.append(None)
+    _set(creature, route, cx, cy, "walk", stops)
+    _afloat(creature, plan, span, cx, cy, wide)
+    return True
+
+
+def _afloat(creature, plan, span, cx, cy, wide):
+    creature["afloat"] = True
+    creature["_water"] = (cx, cy, wide, SWIMS_LONG.get(plan, 0.5) * span)
+
+
+def share_the_water(creatures: list) -> None:
+    """Who swim on one pond at once: each keeps to a strip of it, all of them as deep, on the
+    side where its plant is; or a goose goes through a shoveler (V5.41)."""
+    ponds: dict = {}
+    for c in creatures:
+        if c.get("_water"):
+            ponds.setdefault(c["_water"][:3], []).append(c)
+    for (cx, cy, wide), on_it in ponds.items():
+        if len(on_it) < 2:
+            continue
+        one, two = (math.atan2(c["y"] - cy, c["x"] - cx) for c in (on_it[0], on_it[-1]))
+        ux, uy = math.cos(one) - math.cos(two), math.sin(one) - math.sin(two)
+        far = math.hypot(ux, uy)
+        # (They came for the same plant: side by side before it.)
+        ux, uy = (ux / far, uy / far) if far > 0.3 else (-math.sin(one), math.cos(one))
+        on_it.sort(key=lambda c: (c["x"] - cx) * ux + (c["y"] - cy) * uy)
+        room = 2 * wide - sum(c["_water"][3] for c in on_it) - SWIMS_CLEAR_M * (len(on_it) + 1)
+        deep, low = room / len(on_it), -wide
+        if deep < 0.15:
+            continue            # no room for them all (one that was *placed* has any size): as they were
+        for c in on_it:
+            half = c["_water"][3] / 2.0
+            reach = wide - half - SWIMS_CLEAR_M
+            low += SWIMS_CLEAR_M + half
+            for w in c["route"]:
+                dx, dy = w[0] - cx, w[1] - cy
+                a = low + deep * (0.5 + 0.5 * (dx * ux + dy * uy) / reach)
+                most = math.sqrt(max(0.0, reach ** 2 - a * a))
+                b = min(most, max(-most, dy * ux - dx * uy))
+                w[0], w[1] = round(cx + a * ux - b * uy, 2), round(cy + a * uy + b * ux, 2)
+            c["x"], c["y"] = c["route"][0][:2]
+            low += deep + half
+
+
+def open_waters(scene: dict, plants=()) -> list:
+    """``[(x, y, radius)]``: the widest open circle of each pond that was drawn, in scene
+    metres: between its shores and its stones, clear of what lies over it (an island is an
+    area drawn later), of what stands in it, and of the plants that rise out of it.
+    Nothing without shapely."""
+    rows = scene.get("surfaces") or []
+    if not any(r.get("kind") == "water" for r in rows):
+        return []
+    try:
+        from shapely.geometry import Point, Polygon
+        from shapely.ops import polylabel, unary_union
+    except ImportError:
+        return []
+    out = []
+    for i, row in enumerate(rows):
+        if row.get("kind") != "water" or len(row.get("ring") or []) < 3:
+            continue
+        water = Polygon(row["ring"]).buffer(-0.5 * float(row.get("shore_m") or 0.0))
+        over = [Polygon(r["ring"]).buffer(0) for r in rows[i + 1:]
+                if r.get("kind") != "water" and len(r.get("ring") or []) >= 3]
+        over += [Point(s["x"], s["y"]).buffer(float(s["size_m"]) / 2.0)
+                 for s in scene.get("structures") or [] if float(s.get("size_m") or 0) > 0]
+        over += [Point(p["x"], p["y"]).buffer(max(0.1, float(p.get("canopy_m") or 0.3) / 2.0))
+                 for p in plants if float((p.get("drawn") or p).get("height_m") or 0.0) > 0.25]
+        left = water.difference(unary_union(over)) if over else water
+        for part in getattr(left, "geoms", [left]):
+            if part.is_empty or part.geom_type != "Polygon":
+                continue
+            mid = polylabel(part, 0.1)
+            out.append((mid.x, mid.y, part.boundary.distance(mid)))
+    return out

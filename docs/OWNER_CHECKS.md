@@ -1027,7 +1027,7 @@ and in the 3D should be the same bird, but for the four that
 [the plan names](plans/V5.38-birds-with-feathers.md#which-plumage-is-drawn).
 
 - [ ] **Start screen → Learn → Look at a second example park → 3D window → Season: January → 🌼 In this garden → Animals → click *Black-capped Chickadee* → roll the wheel to come nearer → hold the right mouse button and drag to go round it. Then the same with *Northern Flicker*, *Downy Woodpecker*, *Bohemian Waxwing* and *Canada Jay*.**
-  - Should see: the bird you know, at once. The chickadee has its black cap, white cheeks and a black bib that leaves the bill; the waxwing its crest, its mask and the yellow end of its tail; the flicker spots, a black crescent and a red moustache. From very near they have feathers, an eye with a spark in it, and toes closed round a twig; the two woodpeckers cling to a length of stem with their tail against it. Nothing hides them, as the shrubs are bare.
+  - Should see: the bird you know, at once. The chickadee has its black cap, white cheeks and a black bib that leaves the bill; the waxwing its crest, its mask and the yellow end of its tail; the flicker spots, a black crescent and a red moustache. From very near they have feathers, an eye with a spark in it, and toes closed round a twig; the two woodpeckers cling to a trunk with their tail against it, or sit on a twig where the tree is too young to have one. Nothing hides them, as the shrubs are bare.
   - Wrong if: you would not have known one, a feather stands off like a splinter, an eye bulges, the toes miss the twig, or its feathers flicker as you move. Write its name and what is wrong with it. The colours were read off the app's own photographs, the lengths are what is typical of its kind, and nobody who knows birds has looked at any of them.
   - From: [V5.38](plans/V5.38-birds-with-feathers.md) (F118)
 - [ ] **The same park and month → click *Merlin* → stay with it for a minute, and look at it from below and from behind.**
@@ -1035,11 +1035,11 @@ and in the 3D should be the same bird, but for the four that
   - Wrong if: it flies with its wings folded, its wings are not joined to its body, or it has two bodies at once.
   - From: [V5.38](plans/V5.38-birds-with-feathers.md) (F118)
 - [ ] **Example yard → 3D window → Season: July → 🌼 In this garden → Animals → click *Song Sparrow* → stay beside it until it flies to another plant and lands. Then *Yellow Warbler* and *American Robin*.**
-  - Should see: it sits close with its wings folded, and keeps the way it came. As it leaves it is another shape at once: stretched, its wings spread and beating, the twig gone. As it lands it folds, a twig is under it, and the twig dips and comes to rest.
+  - Should see: it sits close with its wings folded, across its twig. As it leaves it is another shape at once: stretched, its wings spread and beating; its twig stays on the shrub until it has come down elsewhere. As it lands it folds, and the twig under it dips and comes to rest.
   - Wrong if: you see two birds for a moment, or none; it goes on bobbing on its twig; it slides or turns with its feet still; or it is another size in the air than on its twig.
   - From: [V5.38](plans/V5.38-birds-with-feathers.md) (F118)
 - [ ] **The example park → 3D window → Season: July → 🌼 In this garden → Animals → click *Ruffed Grouse* → come near and look at its feet while it goes. Then *Red-tailed Hawk*, for two minutes.**
-  - Should see: the grouse sets one foot before the other, each foot stands still on the ground while the body goes over it, and it stands on both when it stops. The hawk goes round on wide wings with its fingers open, and its tail is brick red from above.
+  - Should see: the grouse sets one foot before the other, each foot stands still on the ground while the body goes over it, and it stands on both when it stops. The hawk sits upright on the very top of a young tree, and goes from one to the next on wide wings with its fingers open, its tail brick red from above.
   - Wrong if: the grouse slides over the grass, its feet are in the ground or over it, or it takes steps where it stands. Its legs are stiff and its head does not nod: that is known.
   - From: [V5.38](plans/V5.38-birds-with-feathers.md) (F118)
 - [ ] **The same park → Time of day: Night → 🌼 In this garden → Animals → click *Great Horned Owl* → look at it from in front and from the side.**
@@ -1054,6 +1054,32 @@ and in the 3D should be the same bird, but for the four that
   - Should see: the same number twice, or nearly.
   - Wrong if: the birds cost more than three frames a second. Each is 6,400 to 8,800 triangles where it was 600 to 900, and only a graphics card can say what that costs.
   - From: [V5.38](plans/V5.38-birds-with-feathers.md) (F118)
+
+### Where the birds sit (V5.41)
+
+A bird that perches sits on the end of a real shoot of its plant since V5.41, where somebody who stands there can see it. Compare
+with [six of them before and now](plans/V5.41/by-name.jpg), drawn without a graphics card.
+
+- [ ] **The example park → 3D window → Season: July → 🌼 In this garden → Animals → click *Cedar Waxwing*. Then *Yellow Warbler* and *Song Sparrow*, and in the second example park *Black-capped Chickadee*.**
+  - Should see: all of the bird, from its side, with nothing before it: the waxwing on the outside of a Saskatoon, its mask and the yellow end of its tail to be seen, on a thin twig that comes out of the shrub's own branch in the same bark. At the Detail *Stylised*, where a shrub is a few solid lumps, its twig comes out of one of them.
+  - Wrong if: leaves are before it, you look down on it or at its back, there is air between its twig and the shrub, the twig is as thick as a post or of another colour, or its feet are beside it. Write the bird, the plant and the month.
+  - From: [V5.41](plans/V5.41-birds-where-one-can-see-them.md) (F584)
+- [ ] **Stay with one of them, your hands off the mouse, for a minute or two.**
+  - Should see: it goes with its shrub when the wind has it, twig and all. After a while it flies to another plant, throws itself back just before it is there, and is down on its twig at once with its wings shut. Where you then see it from may be behind it: the eye stays on the side it came to as long as it sees the bird.
+  - Wrong if: it stands still in the air, on its way or before it lands, slides or jumps to its place, turns round on its twig, hangs beside the shrub as it sways, or leaves a twig behind with nobody on it once it sits elsewhere.
+  - From: [V5.41](plans/V5.41-birds-where-one-can-see-them.md) (F584)
+- [ ] **The example yard → 3D window → Season: July → 🌼 In this garden → Animals → click *American Robin*.**
+  - Should see: a robin that stands on the ground at the Woodland Strawberries, on two legs, its tail clear of the soil.
+  - Wrong if: it hangs over them, sits on a twig a few centimetres up, or its feet are in the ground.
+  - From: [V5.41](plans/V5.41-birds-where-one-can-see-them.md) (F584)
+- [ ] **Any yard → draw a pond about 5 m long → place three Saltgrass and three Three-square Rush at its edge → 3D window → Season: September → 🌼 In this garden → Animals → click *Northern Shoveler*, then *Snow Goose*. Then make the pond 1 m long and look again.**
+  - Should see: both afloat, in the water to their waterline, well inside the edge, each going from place to place in its own part of the pond; on the small pond they stand on the shore. They come in August and September only, and only to these two plants.
+  - Wrong if: one goes through the edge, an island, a stone, the reeds or the other one, lies on the water like a toy or under it, or walks on it. Through the leaves of a lily they do go.
+  - From: [V5.41](plans/V5.41-birds-where-one-can-see-them.md) (F582)
+- [ ] **The example park → 3D window → Season: July → 🌼 In this garden → Animals → click *Ruffed Grouse* → follow it for two minutes among the shrubs.**
+  - Should see: where a stem is in its way it goes round it and on.
+  - Wrong if: it stands with its breast to a stem and its legs go, or it hops from side to side before one.
+  - From: [V5.41](plans/V5.41-birds-where-one-can-see-them.md) (F584)
 
 ### Fuller beds (V5.32)
 
