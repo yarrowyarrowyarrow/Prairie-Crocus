@@ -8,7 +8,8 @@
 // ── The rose family's blossom and berries, made by hand: the Chokecherry ────
 //    (V4.57, F369); the Saskatoon Berry, the Pin Cherry and the Round-leaved
 //    Hawthorn (V4.62); an orchard's apple, pear, plum and sour cherry (V5.21);
-//    the crabapples of a street, the pink and the white (V5.39)
+//    the crabapples of a street, the pink and the white (V5.39); the Mayday,
+//    the purple chokecherry and the Amur Cherry of a boulevard (V5.46)
 //
 // *Prunus virginiana*. The owner, on the reference page, 21 December 2026:
 // *"The flowers appear in large dense clusters. The berries are also in
@@ -181,7 +182,9 @@
   // haws: a corymb's top in flower and in fruit (`cluster`), about: how far its
   // outermost flowers look aside and not up (radians); stands: its fruit
   // does not hang; spur: the twig it brings with it on a bare plant. back: as
-  // `sit` has it.
+  // `sit` has it. tail: its raceme hangs in flower too: how far to the side it
+  // sets out, and how far back it comes; tails: several from one shoot's end, by
+  // variant, each [which way, its size]; turns: the share red the month before.
   // An orchard's: turned: the outline its fruit is turned from (`TURNED`), of
   // which `berry` is the radius; pack: its fruit on stalks shorter than it is
   // wide, so they stand as far aside as lets them hang beside one another; cheek:
@@ -349,7 +352,44 @@
       unripe: '#93ad55', pale: '#bdb45a', turning: '#c98a3c', crimson: '#bf5230', wine: '#8f2f26', ripe: '#b3432b', ground: '#cf9a46', rust: '#8a5a34',
       sky: '#ecc9a6', glint: '#fdf3ea', stalk1: '#8f9a50', stalk2: '#6a5140', dried: '#7a3424', sepal: '#94ae62', scale: '#7a5040', rod: '#6f5a4e',
     },
+    // Two street cherries whose flowers stand in tails (V5.46, F588). **The Mayday**, *Prunus padus* `commutata`, in flower before any
+    // other tree of an Edmonton street: at every shoot's end two or three tails of 10 to 16 cm that set out every way and hang, twenty to
+    // thirty-five flowers of 13 to 16 mm on each, their petals white and clear of one another round a tawny middle (18662352 beside a
+    // hand, 131263054, 666562196, 565260599), till the crown is a cream haze with green shoots through it (682297433, 131263071). In July
+    // black berries of 8 mm, four to ten on a tail that set forty flowers (49991652, 157381801), and the birds have them all by fall.
+    'prunus padus': {
+      len: 0.16, wid: 0.2, spread: 0.96, tail: [1.0, 0.18], turns: 0.1,
+      tails: [[[0.5, 1], [3.5, 0.86]], [[-0.4, 0.94], [2.2, 1]], [[0.2, 1], [2.6, 0.78], [4.6, 0.66]]],
+      flowers: [33, 34, 32], buds: 0.1, flower: 0.0155, stalk: 0.0125, thread: 0.0004, bare: 0.14, arch: [0, 0, 0], shut: [0.0062, 0.0027],
+      open: { slight: true, wid: 0.72, lean: 1.26, loose: 0.7, hollow: 0.14, cup: 0.2, stamens: 12, stamen: 0.52, spread: [0.3, 0.7], head: 0.15 },
+      last: 0.3, berries: [8, 11, 6], held: [1, 2, 1], berry: 0.0042, red: 0.08,
+      carry: { bud: [0.9, 900, 0.72], flower: [0.95, 900, 0.86], late: [0.95, 900, 0.86], green: [0.34, 480, 0.2], turn: [0.34, 480, 0.2], fruit: [0.34, 480, 0.2], held: [0.02, 20, 0] },
+      petal: '#fdfdfa', shade: '#dfe6d6', cup: '#c8a252', pistil: '#a8b458', anther: '#e8c95e', green: '#86a356', bud: '#f4f5e6',
+      unripe: '#8cab50', pale: '#a9b257', turning: '#8d4a38', crimson: '#6c2430', wine: '#3a141f',
+      ripe: '#15131a', sky: '#9aa6bb', glint: '#f2f5fa', stalk1: '#96593c', dried: '#1e1817', stalk2: '#4e3c36', sepal: '#9ab062',
+    },
+    // **The Amur Cherry**, *Prunus maackii* (V5.46), known by its copper bark: two to four short fat heads at a shoot's end, every way,
+    // once the leaves are grown, twenty to forty white flowers of a centimetre on each, their stamens longer than their petals, so
+    // that a head is a puff (201224538, 665155715, 281499119 beside a hand); black berries of 6 mm in July (147317937, 46571878).
+    'prunus maackii': {
+      len: 0.085, wid: 0.15, spread: 0.96, tail: [1.3, -0.6], reach: 0.82, turns: 0.12,
+      tails: [[[0.5, 1], [2.7, 0.9], [4.7, 0.8]], [[-0.4, 0.95], [2.4, 1]], [[0.2, 1], [2.3, 0.85], [4.4, 0.9]]],
+      flowers: [37, 50, 37], buds: 0.1, flower: 0.0132, stalk: 0.0122, thread: 0.0004, bare: 0.23, rise: 0.95, arch: [0, 0, 0], shut: [0.005, 0.0023],
+      open: { slight: true, plain: true, wid: 0.6, lean: 1.3, loose: 0.8, hollow: 0.14, cup: 0.18, stamens: 12, stamen: 1.7, spread: [0.12, 0.72], head: 0.17 },
+      last: 0.3, berries: [13, 17, 9], held: [3, 5, 2], berry: 0.0034, red: 0.05,
+      carry: { bud: [0.66, 740, 0.5], flower: [0.66, 740, 0.5], late: [0.66, 740, 0.5], green: [0.4, 540, 0.24], turn: [0.4, 540, 0.24], fruit: [0.4, 540, 0.24], held: [0.06, 80, 0.03] },
+      petal: '#fdfcf1', shade: '#e6e8d2', cup: '#cdbb62', pistil: '#a8b458', anther: '#ebc650', green: '#8ba95a', bud: '#f2f4e0',
+      unripe: '#8cab50', pale: '#a9b257', turning: '#8d4a38', crimson: '#6c2430', wine: '#3a141f',
+      ripe: '#15131a', sky: '#9aa6bb', glint: '#f2f5fa', stalk1: '#9a8a4e', dried: '#1e1817', stalk2: '#4e3c36', sepal: '#9ab062',
+    },
+    // **The Schubert Chokecherry** (the wild one's `Schubert`, whose leaves go dark purple by June): the same flowers, over leaves that
+    // are green still, and the same berries, on a tree and not a shrub (296425907, 528432202, 564770427, 720961925). Fewer tails to a limb.
+    'prunus schubert': {
+      like: 'prunus virginiana', spread: 0.95, stalk1: '#93303a',
+      carry: { bud: [0.85, 860, 0.6], flower: [0.92, 900, 0.72], late: [0.92, 900, 0.72], green: [0.3, 420, 0.18], turn: [0.3, 420, 0.18], fruit: [0.3, 420, 0.18], held: [0.02, 20, 0] },
+    },
   });
+  for (const key in KINDS) if (KINDS[key].like) KINDS[key] = Object.assign({}, KINDS[KINDS[key].like], KINDS[key]);
   // The outlines they are turned from, foot (the stalk's end) to eye, in radii of the fruit: [along, across]. The
   // first point of an apple or a cherry is down in the dimple its stalk stands in. `far`: the rings the lighter build keeps.
   const TURNED = {
@@ -445,12 +485,12 @@
   // end out, warm where they meet. `spent`: its petals have dropped.
   function floret(B, o, ax, d, turn, spent) {
     const C = colours(), F = T.open, P = B.pig, r = d / 2;
-    if (!B.whole() && !spent) {
-      const at = P.pos.length / 3;
+    if (!B.whole() && (!spent || F.plain)) {
+      const at = P.pos.length / 3, wide = spent ? 0.14 : 0.5, c = handLit(spent ? handMix(C.cup, C.petal, 0.5) : C.petal, 0.75);      // (spent, its stamens alone)
       _hdVert(P, o, handLit(handMix(C.cup, C.petal, 0.4), 0.7), 9, 0);
       for (let k = 0; k < 10; k++) {
-        const f = handRing(ax, turn + Math.floor(k / 2) * 1.2566 + (k % 2 ? 0.5 : -0.5), 1.35 + 0.12 * Math.sin(turn * 7 + Math.floor(k / 2) * 2.1));
-        _hdVert(P, _hdAdd(o, _hdMul(f.t, r)), handLit(C.petal, 0.75), 9, 0);
+        const f = handRing(ax, turn + Math.floor(k / 2) * 1.2566 + (k % 2 ? wide : -wide), 1.35 + 0.12 * Math.sin(turn * 7 + Math.floor(k / 2) * 2.1));
+        _hdVert(P, _hdAdd(o, _hdMul(f.t, r)), c, 9, 0);
         if (k % 2) P.idx.push(at, at + k, at + k + 1);
       }
       return;
@@ -458,12 +498,13 @@
     for (let k = 0; k < (spent ? 0 : 5); k++) {
       const at = P.pos.length / 3, a = Math.sin(turn * 7 + k * 2.1), b = Math.sin(turn * 11 + k * 3.7);
       const f = handRing(ax, turn + k * 1.2566 + 0.12 * F.loose * b, F.lean + 0.2 * F.loose * a), side = _hdCross(f.t, f.n);
-      // Its hollow, then round its edge: the claw, two shoulders, the end, two more.
-      [[0.58, 0, -1, 0.8], [0.12, 0, 0, 0], [0.5, 0.37, 0.3, 0.9], [0.84, 0.46, 0.3 + b, 1], [1, 0, a, 1], [0.84, -0.46, 0.3 - b, 1], [0.5, -0.37, 0.3, 0.9]].forEach((q) => {
+      // Its hollow, then round its edge: the claw, two shoulders, the end, two more. (`plain`: its foot and round it, half the faces.)
+      (F.plain ? [[0.1, 0, 0, 0], [0.62, 0.44, 0.4, 0.9], [0.98, 0.25, a, 1], [0.94, -0.3, b, 1], [0.58, -0.44, 0.4, 0.9]]
+        : [[0.58, 0, -1, 0.8], [0.12, 0, 0, 0], [0.5, 0.37, 0.3, 0.9], [0.84, 0.46, 0.3 + b, 1], [1, 0, a, 1], [0.84, -0.46, 0.3 - b, 1], [0.5, -0.37, 0.3, 0.9]]).forEach((q) => {
         _hdVert(P, _hdAdd(o, _hdAdd(_hdMul(f.t, r * q[0]), _hdAdd(_hdMul(side, r * F.wid * q[1]), _hdMul(f.n, r * F.hollow * q[2])))),
                 handLit(handMix(C.shade, C.petal, q[3]), 0.8), 9, 0);
       });
-      for (let j = 0; j < 6; j++) P.idx.push(at, at + 1 + j, at + 1 + (j + 1) % 6);
+      for (let j = 0; j < (F.plain ? 3 : 6); j++) P.idx.push(at, at + 1 + j, at + 1 + (j + 1) % 6);
     }
     const at = P.pos.length / 3, rim = r * F.cup;
     _hdVert(P, _hdSub(o, _hdMul(ax, r * 0.28)), handLit(C.green, 0.4), 9, 0);
@@ -472,7 +513,10 @@
       const q = _hdAdd(o, _hdAdd(_hdMul(handRing(ax, turn + (k % 5) * 1.2566, 1.5708).r, rim), _hdMul(ax, r * 0.06)));
       _hdVert(P, q, handLit(k < 5 ? C.sepal : C.cup, 0.5), 9, 0);
     }
-    for (let k = 0; k < 5; k++) P.idx.push(at, at + 2 + (k + 1) % 5, at + 2 + k, at + 1, at + 7 + k, at + 7 + (k + 1) % 5);
+    for (let k = 0; k < 5; k++) {
+      if (!F.plain) P.idx.push(at, at + 2 + (k + 1) % 5, at + 2 + k);
+      P.idx.push(at + 1, at + 7 + k, at + 7 + (k + 1) % 5);
+    }
     for (let i = 0; i < (B.whole() ? F.stamens : 5); i++) {
       const f = handRing(ax, turn + i * 2.39996, F.spread[0] + F.spread[1] * ((i * 5) % 7) / 6), side = _hdCross(ax, f.r);
       const foot = _hdAdd(o, _hdMul(f.r, rim * 0.7)), long = r * F.stamen * (0.8 + 0.3 * ((i * 3) % 5) / 4), c = handLit(C.anther, 0.4);
@@ -573,7 +617,7 @@
     const C = colours(), late = st === 'late';
     if (st === 'bud' || (!late && k > 1 - T.buds)) { knob(B, at, ax, T.shut[0], T.shut[1], C.green, C.bud); return; }
     if (!late || k > 1 - T.last) { bloom(B, at, ax, T.flower * (0.94 + 0.12 * rnd()), rnd() * 6.283, false); return; }
-    if (T.form && k < 0.3) { bloom(B, at, ax, T.flower, rnd() * 6.283, true); return; }      // petals gone, nothing set yet
+    if (T.form ? k < 0.3 : T.open.plain) { bloom(B, at, ax, T.flower, rnd() * 6.283, true); return; }      // petals gone, nothing set yet
     const r = T.berry * (0.5 + 0.14 * rnd());
     berry(B, at, ax, r, C.unripe, 0.35, _hdUnit([0.2, 0.75, 0.6]), rnd, T.blush ? C.wine : null);
     if (T.crown) crown(B, _hdAdd(at, _hdMul(ax, r * 1.94)), ax, r * 1.3, C.withered);
@@ -583,28 +627,32 @@
   // petals gone (`late`). -z is the ground's side, and it arches that way.
   function blossom(B, o) {
     const C = colours(), rnd = o.rnd, st = o.stage, v = o.v % 3;
-    const n = Math.round(T.flowers[v] * (st === 'bud' ? 0.8 : 1));
-    // With its petals gone it has begun to hang.
-    const len = T.len * (st === 'bud' ? 0.62 : 0.97) * (T.reach || 1), arch = st === 'late' ? Math.min(0.55, T.arch[v] + 0.2) : T.arch[v];
-    const ax = handPath([0, 0, 0], [0, 1, 0], [0, Math.cos(arch), -Math.sin(arch)], len, B.n(8, 3), 1.3);
-    handTube(B.pig, ax, (k) => 0.0009 * (1 - 0.45 * k), B.n(4, 3), handLit(C.green, 0.15));
-    if (!T.open) footLeaves(B, ax, rnd);
-    const spin = rnd() * 6.283, shut = st === 'bud' ? 1 : st === 'late' && T.open ? 0 : T.buds;
-    for (let j = 0; j < n; j++) {
-      const k = T.bare + (0.985 - T.bare) * (j + 0.5) / n, tipward = (j + 0.5) / n;
-      const isBud = tipward > 1 - shut;
-      const q = handAlong(ax, k);
-      const f = handRing(q.dir, spin + j * 2.39996, (isBud ? 0.85 : 1.2 + 0.2 * (rnd() - 0.5)) - (T.rise ? T.rise * tipward : 0));
-      // A stalk shortens toward the tip, where the flowers are youngest.
-      const sl = T.stalk * (isBud ? 0.55 : 1) * (1 - 0.25 * tipward) * (0.9 + 0.2 * rnd());
-      const end = _hdAdd(q.at, _hdMul(f.t, sl));
-      if (B.whole()) handTube(B.pig, [q.at, end], 0.00038, 3, handLit(C.green, 0.15));
-      if (T.open) { kin(B, end, f.t, tipward, st, rnd); continue; }
-      if (isBud) { knob(B, end, f.t, T.flower * 0.42, T.flower * 0.2, C.green, C.bud); continue; }
-      if (st !== 'late') { flower(B, end, f.t, T.flower * (1 - 0.12 * tipward) * (0.94 + 0.12 * rnd()), rnd() * 6.283); continue; }
-      // The petals gone: the last flowers open at the tip, a fruit set on two stalks in three below.
-      if (tipward > 0.8) flower(B, end, f.t, T.flower * 0.9, rnd() * 6.283);
-      else if (j % 3 !== 2) knob(B, end, f.t, T.flower * 0.36, T.flower * 0.15, C.green, C.unripe);
+    for (const [way, size] of T.tails ? T.tails[v] : [[0, 1]]) {
+      const n = Math.round(T.flowers[v] * size * (st === 'bud' ? 0.8 : 1));
+      // With its petals gone it has begun to hang.
+      const len = T.len * size * (st === 'bud' ? 0.62 : 0.97) * (T.reach || 1), arch = st === 'late' ? Math.min(0.55, T.arch[v] + 0.2) : T.arch[v];
+      const s = Math.sin(way), c = Math.cos(way), out = T.tail;
+      const ax = out ? handPath([0, 0, 0], [out[0] * s, 1, out[0] * c], [-out[1] * s, 1, -out[1] * c], len, B.n(8, 3), 0.55)      // a tail sets out aside, and hangs
+        : handPath([0, 0, 0], [0, 1, 0], [0, Math.cos(arch), -Math.sin(arch)], len, B.n(8, 3), 1.3);
+      handTube(B.pig, ax, (k) => 0.0009 * (1 - 0.45 * k), B.n(4, 3), handLit(C.green, 0.15));
+      if (!T.open) footLeaves(B, ax, rnd);
+      const spin = rnd() * 6.283, shut = st === 'bud' ? 1 : st === 'late' && T.open ? 0 : T.buds;
+      for (let j = 0; j < n; j++) {
+        const k = T.bare + (0.985 - T.bare) * (j + 0.5) / n, tipward = (j + 0.5) / n;
+        const isBud = tipward > 1 - shut;
+        const q = handAlong(ax, k);
+        const f = handRing(q.dir, spin + j * 2.39996, (isBud ? 0.85 : 1.2 + 0.2 * (rnd() - 0.5)) - (T.rise ? T.rise * tipward : 0));
+        // A stalk shortens toward the tip, where the flowers are youngest.
+        const sl = T.stalk * (isBud ? 0.55 : 1) * (1 - 0.25 * tipward) * (0.9 + 0.2 * rnd());
+        const end = _hdAdd(q.at, _hdMul(f.t, sl));
+        if (B.whole()) handTube(B.pig, [q.at, end], 0.00038, 3, handLit(C.green, 0.15));
+        if (T.open) { kin(B, end, f.t, tipward, st, rnd); continue; }
+        if (isBud) { knob(B, end, f.t, T.flower * 0.42, T.flower * 0.2, C.green, C.bud); continue; }
+        if (st !== 'late') { flower(B, end, f.t, T.flower * (1 - 0.12 * tipward) * (0.94 + 0.12 * rnd()), rnd() * 6.283); continue; }
+        // The petals gone: the last flowers open at the tip, a fruit set on two stalks in three below.
+        if (tipward > 0.8) flower(B, end, f.t, T.flower * 0.9, rnd() * 6.283);
+        else if (j % 3 !== 2) knob(B, end, f.t, T.flower * 0.36, T.flower * 0.15, C.green, C.unripe);
+      }
     }
   }
 
@@ -774,7 +822,7 @@
       let col = C.dried, r = T.berry * 0.66, shine = 0;
       if (st === 'green') { col = handMix(C.unripe, C.pale, 0.5 * rnd()); r = T.berry * 0.62; shine = 0.45; }
       else if (st === 'turn') {
-        const red = rnd() < 0.3;
+        const red = rnd() < (T.turns || 0.3);
         col = red ? handMix(C.turning, C.crimson, rnd()) : handMix(C.unripe, C.pale, rnd());
         r = T.berry * (red ? 0.82 : 0.72); shine = 0.6;
       } else if (st === 'fruit') {
@@ -821,8 +869,8 @@
       key: key, makes: { flowers: true, fruit: true }, spread: K.spread,
       parts: [{
         name: 'raceme', len: K.len, wid: K.wid, variants: 3, far: K.far || 'cross', tile: 128, stage: stage,
-        sit: { share: (s) => K.carry[s][0], most: (s) => K.carry[s][1], ends: (s) => (K.carry[s][2] == null ? K.carry[s][0] : K.carry[s][2]), how: (s) => (HANGS[s] && !K.stands ? 'hang' : 'along'),
-               back: (s) => (HANGS[s] && !K.stands ? (K.hung ? 0.25 : 0) : K.back == null ? 0.08 : K.back) },
+        sit: { share: (s) => K.carry[s][0], most: (s) => K.carry[s][1], ends: (s) => (K.carry[s][2] == null ? K.carry[s][0] : K.carry[s][2]), how: (s) => ((HANGS[s] || K.tail) && !K.stands ? 'hang' : 'along'),
+               back: (s) => ((HANGS[s] || K.tail) && !K.stands ? (K.hung ? 0.25 : 0) : K.back == null ? 0.08 : K.back) },
         build: (B, o) => { T = K; build(B, o); },
       }],
     };

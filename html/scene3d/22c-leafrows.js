@@ -38,7 +38,7 @@
 //            pads, or `sunk`, smooth but for a fine groove along each. `ruled` is how steeply it is cut into strips
 //            from midrib to margin (a deep lobe needs it steep; a point of a `shape` may say its own), `other` a second outline some leaves have: [it, their share]
 //   parts    a divided leaf: pairs of leaflets [how far up, how far out, size], how long
-//            one is (`len`), where the last sits (`end`)
+//            one is (`len`), where the last sits (`end`), and how far they `hang` from there by their own weight (none: they lie as the leaf lies)
 //   back     what the under side's colour is, as so many times the upper's: red, green, blue;
 //            `round`, how far its leaves face all ways, so that a branch end shows as many faces from behind as from before
 //   tint     the same of the whole leaf against the catalogue's colour, where its photographs were measured
@@ -48,12 +48,15 @@
 //   twig     this year's (`col`) and last year's (`old`) colour, how thick (`r`, metres), how crooked;
 //            read off fifteen photographs of bare twigs: nearly grey, blue six to nine tenths of red (ours were four);
 //            `green` this year's while its leaves are on, where that is another
-//   bud      a winter bud: `len` and `wid` in metres, `lean` how far off its twig (none: pressed to it)
+//   bud      a winter bud: `len` and `wid` in metres, `lean` how far off its twig (none: pressed to it), `end` [len, wid] of the one at a
+//            shoot's tip, where leaves stand in pairs and it is much the largest (a buckeye's)
 //   new      a leaf's colour as it opens, where it is not simply a paler green: most at the shoots' tips
 //   early    how far out they already are in the month it comes into leaf, 0 to 1, where it flowers among them (none: the season's own share);
 //            `late` true where it flowers before them: its crown is bare twigs still in that month
 //   bare     how far up a side shoot its first leaf is, a share of it: a seventh, or more where leaves crowd its end;
 //            `tuft` where they are only there, and none on last year's wood between two side shoots
+//   turns    how far its leaves are ahead of each other in turning: 1.15 where none is said, most of them part of the way at once; at 3 one is
+//            green yet and the next has done (V5.46)
 //   aged     [the share of the older leaves that are last year's, going over, the colour they go]
 //   winter   an evergreen's, in the cold: what its green is then multiplied by, and `hang`, how much a leaf weighs
 
@@ -138,6 +141,11 @@ const _LR_TRISTE = _lrLobed([
 const _LR_LINDEN = _lrLobed([
   [[0.012, 0], [0.07, -0.05], [0.17, -0.085], [0.29, -0.07], [0.39, -0.01], [0.455, 0.08], [0.49, 0.2], [0.485, 0.33], [0.445, 0.46], [0.375, 0.59], [0.285, 0.7],
    [0.185, 0.795], [0.1, 0.865], [0.05, 0.92], [0.002, 1]]], 0.075, 0.03);
+// Amur Maple (V5.46): two short lobes that point out from low down and a middle one twice as long, run to a slender point, its teeth
+// coarse and no two alike (754838289, three pressed on a table; 512107440).
+const _LR_GINNALA = _lrLobed([
+  [[0.012, 0], [0.09, -0.012], [0.19, 0.005], [0.285, 0.065], [0.35, 0.13], [0.385, 0.205]], [[0.385, 0.205], [0.27, 0.195], [0.145, 0.222]],
+  [[0.145, 0.222], [0.185, 0.33], [0.222, 0.45], [0.228, 0.55], [0.195, 0.66], [0.135, 0.77], [0.072, 0.87], [0.032, 0.94], [0.002, 1]]], 0.085, 0.042);
 // Northern Black: broader than long, three shallow pointed lobes, sharp uneven teeth (286793047, 291027407).
 const _LR_HUDSON = _lrLobed([
   [[0.012, 0], [0.07, -0.1], [0.2, -0.14], [0.35, -0.09], [0.47, 0.02], [0.54, 0.16], [0.6, 0.32], [0.63, 0.47], [0.625, 0.61]],
@@ -435,6 +443,10 @@ const LEAF_BY_SPECIES = {
   'salix amygdaloides': { gap: 0.0165, side: 0.1, angle: 0.6, aspect: 0.6, stalk: 0.13, lean: 1.05, weight: 0.95, light: 0.75, flip: 0.18, gloss: 0.42, back: [2, 1.95, 2.9], stalkCol: '#a58a56',
     leaf: { wide: 0.25, peak: 0.34, foot: 0.12, base: 0.75, tip: 1.15, point: 0.14, teeth: 24, bite: 0.006, veins: 14, pale: 0.55, fine: 0.16, quilt: 0.02, sunk: 0.04, droop: 0.6, fold: 0.24 },
     twig: { col: '#b08a4e', old: '#8d7a5e', green: '#a9a25a', r: 0.0012 }, bud: { len: 0.0045, wid: 0.0022, col: '#7d4a2c', lean: 0.15 } },
+  // Broad and thick and shining as a laurel's, on yellow stalks, a short drawn point, grey-green beneath (V5.46: 709179723, 92384520, 41048651, 161412506).
+  'salix pentandra': { gap: 0.019, side: 0.095, angle: 0.68, aspect: 0.72, stalk: 0.12, lean: 0.95, weight: 0.7, light: 0.85, stray: 0.9, flip: 0.14, gloss: 0.8, back: [1.75, 1.6, 2.6], stalkCol: '#b9b45c',
+    leaf: { wide: 0.43, peak: 0.45, foot: 0.16, tip: 0.85, point: 0.09, teeth: 30, bite: 0.004, veins: 10, pale: 0.5, fine: 0.1, quilt: 0.004, sunk: 0.02, droop: 0.35, fold: 0.26 },
+    twig: { col: '#63473a', old: '#6e5d50', green: '#9a8548', r: 0.0016 }, bud: { len: 0.0055, wid: 0.0028, col: '#7c5c3c', lean: 0.15 } },
   // Three to five long leaflets, coarsely cut above their middles, hung from a slim stalk; twigs green all winter.
   'acer negundo': { gap: 0.055, side: 0.16, angle: 0.75, stalk: 0.34, lean: 1.15, weight: 0.95, light: 0.75, stray: 1.0, flip: 0.16, gloss: 0.28, back: [1.4, 1.35, 1.65], stalkCol: '#97a164', ribCol: '#a3ad66',
     parts: { pairs: [[0.36, 1.15, 0.86], [0.64, 1.05, 1]], len: 0.55, end: 0.78, last: 1.08 },
@@ -514,6 +526,36 @@ const LEAF_BY_SPECIES = {
   'populus tremula': { stalk: 0.88, spur: 4, spurGap: 0.04, light: 0.6, stray: 1.3, flip: 0.24, stalkCol: '#a9ab7c', gloss: 0.34, back: [1.55, 1.5, 1.8], new: '#93704a', early: 0.3,
     leaf: { wide: 1.02, peak: 0.46, foot: 0.22, tip: 0.42, base: 0.55, point: 0.02, teeth: 7, bite: 0.06, vein: 'palm', veins: 5, pale: 0.36, droop: 0.12, fold: 0.1, wave: 0.03 },
     twig: { col: '#8c7a62', old: '#8f8a7c', r: 0.0015 }, bud: { len: 0.008, wid: 0.0032, col: '#6f4430', lean: 0.15 } },
+  // V5.46, the flowering trees of yards. Eggs on a round foot with a short drawn tip and no teeth, in pairs, hanging (584610149 on a
+  // grid, 561705065, 526880634); the wild chokecherry's, wine-dark by June on rose-red stalks, the last ones out still green
+  // (528098633, 523213486, 296425852); a cherry's, dull, its veins close and sunk, pale beneath (520623517, 520631632); another's,
+  // narrower, run out to a long drawn point (692455529, 426510256); three lobes, the middle one long, on pink stalks (754838289,
+  // 512107440); and thirteen to seventeen narrow dull leaflets, pale beneath (390618656, 308596102).
+  'syringa reticulata': { gap: 0.046, side: 0.115, angle: 0.72, aspect: 0.85, stalk: 0.17, lean: 1.0, weight: 0.85, light: 0.9, stray: 0.8, flip: 0.12, gloss: 0.3, back: [1.4, 1.35, 1.65], stalkCol: '#9aa562', ribCol: '#a9b070',
+    leaf: { wide: 0.6, peak: 0.35, foot: 0.16, base: 0.62, tip: 0.85, point: 0.07, veins: 7, pale: 0.3, fine: 0.6, quilt: 0.05, sunk: 0.15, droop: 0.45, fold: 0.3, wave: 0.02 },
+    twig: { col: '#7f6758', old: '#7b7068', green: '#8f8a5c', r: 0.0021 }, bud: { len: 0.005, wid: 0.004, col: '#7c5c42', lean: 0.35 } },
+  'prunus schubert': { stalk: 0.19, stalkCol: '#a5485a', ribCol: '#a0525f', gloss: 0.42, back: [1.5, 1.35, 1.5], through: 0.5, new: '#8fa24e', early: 0.85,
+    leaf: { wide: 0.53, peak: 0.55, foot: 0.12, tip: 0.55, point: 0.08, teeth: 24, bite: 0.012, veins: 10, pale: 0.3, fold: 0.38, droop: 0.55 },
+    twig: { col: '#5f4a44', old: '#6b6560', green: '#8f6a4c', r: 0.0015 } },
+  'prunus padus': { gap: 0.022, side: 0.075, stalk: 0.15, stalkCol: '#a0664c', weight: 0.85, light: 0.95, gloss: 0.24, back: [1.5, 1.45, 1.8], early: 0.7,
+    leaf: { wide: 0.53, peak: 0.54, foot: 0.1, tip: 0.6, point: 0.08, teeth: 28, bite: 0.01, veins: 12, pale: 0.28, fine: 0.5, quilt: 0.06, sunk: 0.18, fold: 0.3, droop: 0.5 },
+    twig: { col: '#67493d', old: '#6a5f58', r: 0.0016 }, bud: { len: 0.009, wid: 0.0032, col: '#5c3c2c', lean: 0.35 } },
+  'prunus maackii': { gap: 0.026, side: 0.085, stalk: 0.15, stalkCol: '#a98a58', weight: 0.9, light: 0.9, gloss: 0.3, back: [1.45, 1.4, 1.75], early: 0.6,
+    leaf: { wide: 0.5, peak: 0.42, foot: 0.15, tip: 1.05, point: 0.16, teeth: 28, bite: 0.012, veins: 12, pale: 0.28, fine: 0.5, quilt: 0.035, sunk: 0.2, fold: 0.3, droop: 0.75 },
+    twig: { col: '#6f4a3a', old: '#8a5a42', r: 0.0015 }, bud: { len: 0.006, wid: 0.0028, col: '#5c3626', lean: 0.3 } },
+  'acer ginnala': { turns: 3, gap: 0.04, side: 0.095, stalk: 0.5, lean: 1.0, weight: 0.7, light: 0.95, stray: 0.8, gloss: 0.46, back: [1.4, 1.35, 1.6], stalkCol: '#b5646a', early: 0.75,
+    leaf: { shape: _LR_GINNALA, ruled: 0.9, vein: 'palm', lobe: 0.95, veins: 9, pale: 0.34, fine: 0.5, quilt: 0.04, sunk: 0.12, droop: 0.45, fold: 0.22 },
+    twig: { col: '#8a6c5c', old: '#83786f', green: '#9a7058', r: 0.0013 }, bud: { len: 0.0036, wid: 0.0024, col: '#8a4c3c', lean: 0.2 } },
+  'sorbus aucuparia': { gap: 0.04, side: 0.19, angle: 0.72, aspect: 0.9, least: 1.6, stalk: 0.14, lean: 1.0, weight: 0.65, light: 1.0, stray: 0.7, flat: 0.5, flip: 0.12, gloss: 0.2, back: [1.55, 1.5, 1.9], stalkCol: '#9c9460', ribCol: '#a39c66',
+    parts: { pairs: [[0.1, 1.15, 0.78], [0.22, 1.15, 0.9], [0.345, 1.12, 0.98], [0.47, 1.1, 1], [0.6, 1.06, 1], [0.73, 1.02, 0.97], [0.85, 0.95, 0.92]], len: 0.25, end: 0.93, last: 0.96 },
+    leaf: { wide: 0.34, peak: 0.46, foot: 0.22, base: 0.8, tip: 0.8, point: 0.03, teeth: 12, bite: 0.032, from: 0.28, veins: 9, pale: 0.25, fine: 0.5, quilt: 0.04, sunk: 0.08, droop: 0.35, fold: 0.28 },
+    twig: { col: '#7d6a5e', old: '#8a857e', green: '#8f8a5e', r: 0.0026, zig: 0.01 }, bud: { len: 0.012, wid: 0.005, col: '#5f4e4a', lean: 0.12 } },
+  // Five leaflets from the top of one long stalk, hanging like a hand, pointed at both ends, their veins sunk (674611385, 509768365, 552787389); pale stout
+  // twigs that turn up at the end, with buds as long as a thumbnail (762855643, 373583199, 673955257).
+  'aesculus glabra': { turns: 2.4, gap: 0.075, side: 0.21, angle: 0.8, aspect: 0.95, least: 1.35, stalk: 0.72, lean: 1.05, weight: 2.0, light: 0.6, stray: 0.75, flat: 0.5, flip: 0.1, gloss: 0.34, back: [1.45, 1.4, 1.7], stalkCol: '#a9b070', ribCol: '#b3b87c', early: 0.9, new: '#5f9c3b', bare: 0.5,
+    parts: { pairs: [[0, 1.5, 0.74], [0, 0.76, 0.96]], len: 1, end: 0.012, last: 1.04, hang: 0.32 },
+    leaf: { wide: 0.33, peak: 0.58, foot: 0.03, base: 1.4, tip: 0.92, point: 0.1, teeth: 20, bite: 0.012, from: 0.25, veins: 13, pale: 0.3, fine: 0.55, quilt: 0.06, sunk: 0.22, droop: 0.85, fold: 0.42 },
+    twig: { col: '#9a8f84', old: '#a29a90', green: '#93965f', r: 0.0032, zig: 0.01 }, bud: { len: 0.005, wid: 0.0036, end: [0.017, 0.0076], col: '#94694a', lean: 0.3 } },
   'ribes lacustre': { stalk: 0.7, gloss: 0.5, leaf: { shape: _LR_LACUSTRE, ruled: 1, pale: 0.36, quilt: 0.04, sunk: 0.18, net: 0.45, lobe: [0.9, 1.7], veins: 6 }, twig: { col: '#a98a60', old: '#8a7862',
     prickles: { every: 0.0022, len: [0.002, 0.0065], wide: 0.00045, col: '#8c5f34' }, spines: { each: 3, len: 0.0075, wide: 0.0005, col: '#8c5f34' } } },
 };
@@ -536,13 +578,14 @@ const LEAF_TINTS = {
   'rubus parviflorus': [0.88, 1, 2.3], 'sorbus scopulina': [1.1, 1, 1.53], 'vaccinium uliginosum': [1.08, 1, 2.28],
   'spiraea betulifolia': [1.7, 1.35, 1.95],                       // (nobody has photographed it in summer: two thirds of the way to its kin's green, Spiraea alba's)
   'fraxinus pennsylvanica': [1.11, 1, 1.67], 'malus adstringens': [1.5, 1.5, 2.14], 'malus baccata': [1.25, 1, 1.6], 'populus tremula': [0.98, 1, 1.44], 'tilia cordata': [1.17, 1, 1.62],
+  'acer ginnala': [1.16, 1, 1.8], 'aesculus glabra': [1.37, 1, 1.93], 'prunus maackii': [1.14, 1, 1.98], 'prunus padus': [1.1, 1, 2.06], 'sorbus aucuparia': [1.09, 1, 1.99], 'syringa reticulata': [1.21, 1, 1.62],
   'lonicera dioica': [1.09, 1, 1.28], 'lonicera involucrata': [1.29, 1, 1.85], 'pinus banksiana': [1.68, 1.45, 2.6],
   'pinus contorta': [1.5, 1.7, 2.95], 'pseudotsuga menziesii': [1.72, 1.74, 2.4],
   'populus angustifolia': [1.04, 1, 1.21], 'populus balsamifera': [1.43, 1, 1.1], 'populus deltoides': [1.02, 1, 1.64], 'populus tremuloides': [1.3, 1, 1.09],
   'prunus pensylvanica': [1.14, 1, 1.07], 'prunus virginiana': [1.62, 1, 1.65], 'quercus macrocarpa': [1.02, 1, 1.02], 'ribes americanum': [1.14, 1, 1.75], 'ribes aureum': [1.16, 1.05, 1.62],
   'ribes glandulosum': [1.32, 1, 2.04], 'ribes hudsonianum': [1.47, 1, 1.86], 'ribes lacustre': [1.58, 1, 1.52],
   'ribes oxyacanthoides': [1.34, 1, 1.73], 'ribes triste': [1.45, 1, 2.14], 'rosa acicularis': [1.24, 1, 1.4],
-  'rosa arkansana': [1.02, 1, 0.93], 'rosa woodsii': [1.17, 1, 1.37], 'salix amygdaloides': [1.12, 1, 1.14], 'salix bebbiana': [0.96, 1, 0.97],
+  'rosa arkansana': [1.02, 1, 0.93], 'rosa woodsii': [1.17, 1, 1.37], 'salix amygdaloides': [1.12, 1, 1.14], 'salix bebbiana': [0.96, 1, 0.97], 'salix pentandra': [1.23, 1, 1.47],
   'salix discolor': [1.4, 1, 1.17], 'salix brachycarpa': [1.75, 1.85, 2.15], 'salix interior': [1.02, 1, 1.45], 'salix petiolaris': [1.01, 1, 0.9],
   'shepherdia canadensis': [0.9, 1, 1.25], 'symphoricarpos albus': [0.89, 1, 1.01],
   'symphoricarpos occidentalis': [0.96, 1, 0.96], 'ulmus americana': [1.05, 1, 1.11], 'vaccinium myrtilloides': [1.44, 1, 1.85],

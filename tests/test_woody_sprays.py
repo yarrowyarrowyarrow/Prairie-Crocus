@@ -257,6 +257,22 @@ console.log(JSON.stringify(got));""")
                 self.assertGreaterEqual(min(p[0] for p in row["had"]), prickles["len"][0])
         self.assertTrue(got["ribes oxyacanthoides"]["row"][1]["each"] == 3)
 
+    def test_a_buckeyes_leaflets_hang_and_its_shoots_end_in_a_big_bud(self):
+        """Lying flat, an Ohio Buckeye's five leaflets ran together and read as a
+        maple's leaf (V5.46). Neither moves anything else: the twigs are the
+        ones there would be without them."""
+        got = run_node(_builder() + """
+const L = 0.15, g = [0, -1, 0], row = sprigRowFor({ species: 'aesculus glabra', genus: 'aesculus', drawn: { leaf_m: L, leaf_shape: 'compound_palmate', arrangement: 'opposite' } });
+const flat = Object.assign({}, row, { parts: Object.assign({}, row.parts, { hang: 0 }) }), small = Object.assign({}, row, { bud: Object.assign({}, row.bud, { end: null }) });
+const low = (B) => { let s = 0; for (let i = 1; i < B.leaf.pos.length; i += 3) s += B.leaf.pos[i]; return s / (B.leaf.pos.length / 3); };
+const a = sprigBuild(row, L, 0.4, g, 77), b = sprigBuild(flat, L, 0.4, g, 77), c = sprigBuild(row, L, 0.4, g, 77, { leafy: false }), d = sprigBuild(small, L, 0.4, g, 77, { leafy: false });
+console.log(JSON.stringify({ fell: (low(b) - low(a)) / L, leaves: a.leaves.length, blades: a.n, flat: b.n, more: c.wood.idx.length - d.wood.idx.length, ends: c.ends.length,
+  same: JSON.stringify([a.ends, a.wood.pos, c.ends]) === JSON.stringify([b.ends, b.wood.pos, d.ends]) }));""")
+        self.assertTrue(got["same"], "the leaflets or the buds moved the twigs")
+        self.assertEqual((got["blades"], got["flat"]), (5 * got["leaves"], 5 * got["leaves"]))
+        self.assertGreater(got["fell"], 0.05)
+        self.assertGreater(got["more"], 0)
+
     def test_few_cards_are_ever_seen_edge_on(self):
         """A card turns its nearer face to the eye. Until V4.72 it was always
         its front, and one seen from behind was brought edge-on by its own

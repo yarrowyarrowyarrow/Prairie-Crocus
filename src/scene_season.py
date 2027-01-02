@@ -30,7 +30,7 @@ region, not this year's weather, and :func:`basis_words` says so for the
 window to show. A warm-season grass comes up later than a cool-season one, an
 oak holds brown leaves into winter, and none of that is in the catalogue: one
 calendar for all, moved only by what a plant's own record says (its months in
-flower, its foliage).
+flower, its foliage, and since V5.46 how many days after the rest it turns).
 
 Qt-free, and it reads nothing but the region pack's file, which is read once:
 ``build_scene`` runs on the main thread on every slider tick.
@@ -166,16 +166,21 @@ def _in_flower(plant: Mapping, month: int) -> bool:
     return bool(start) and start <= month <= end
 
 
-def _woody(day: int, cal: Mapping) -> dict:
-    if day < cal["leaf_start"] or day >= cal["down"]:
+def _woody(day: int, cal: Mapping, turns_late: int = 0, falls_late: int = 0) -> dict:
+    """``turns_late`` and ``falls_late``: how many days after the rest this one
+    turns, and how many its leaves are down (V5.46): an ash is gold while a
+    mountain ash is still green. A record says so where somebody has looked at
+    the days photographs were taken on (``data/town_trees.json``)."""
+    if day < cal["leaf_start"] or day >= cal["down"] + falls_late:
         return {"look": "bare"}
     if day < cal["leaf_full"]:
         return {"look": "young", "t": round(
             (day - cal["leaf_start"]) / (cal["leaf_full"] - cal["leaf_start"]), 2)}
-    if day < cal["turn_start"]:
+    start = cal["turn_start"] + turns_late
+    if day < start:
         return {"look": "green"}
     return {"look": "turning", "t": round(min(1.0, (
-        day - cal["turn_start"]) / (cal["colour"] - cal["turn_start"])), 2)}
+        day - start) / (cal["colour"] - cal["turn_start"])), 2)}
 
 
 def herb_rise(cal: Mapping, bloom_start: int = 0) -> tuple:
@@ -239,7 +244,8 @@ def plant_season(plant: Mapping, when: _dt.datetime, cal: Mapping) -> Optional[d
     if foliage == "semi-evergreen":
         return _held(day, cal)
     if kind in _WOODY or foliage == "deciduous":
-        return _woody(day, cal)
+        return _woody(day, cal, plant.get("turns_late") or 0,
+                      plant.get("falls_late") or 0)
     season = _herb(day, when.month, cal, plant)
     if body in _ON_WATER:
         season.pop("up", None)        # stem under water, not stature

@@ -451,6 +451,8 @@ window.SCENE3D_CHUNKS = [
   'scene3d/22ze-mountain.js',  // V5.18: the Western Mountain Ash's domes and berries, the Alder-leaved Buckthorn's stars and berries, the Birch-leaved Spirea's flat heads, the False Box's small red flowers
   'scene3d/22zf-drybrush.js',  // V5.19: the Rabbitbrush's and the Broomweed's flat tops of small heads, and the Winterfat's wands of cotton
   'scene3d/22zg-linden.js',  // V5.39: the Littleleaf Linden's pale bracts, its stars in July and its nutlets
+  'scene3d/22zh-lilac.js',  // V5.46: the Japanese Tree Lilac's paired plumes, cream and then honey, and its pods, split like beaks all winter
+  'scene3d/22zi-buckeye.js',  // V5.46: the Ohio Buckeye's upright candles in May and June, and its warty tan balls
   // V2.90: the pond (F175) — floating leaves on a pond's water, submerged
   // plants showing what reaches the surface, broad leaves on stalks.
   'scene3d/23-pond.js',

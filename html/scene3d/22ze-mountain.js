@@ -8,7 +8,8 @@
 //
 // ── Four shrubs of the mountain slopes: the Western Mountain Ash, the
 //    Alder-leaved Buckthorn, the Birch-leaved Spirea and the False Box
-//    (V5.18, F402), and the Meadowsweet of the wet meadows (V5.19) ───────────
+//    (V5.18, F402), and the Meadowsweet of the wet meadows (V5.19); and a
+//    street's tree, the European Mountain Ash (V5.46, F588) ──────────────────
 //
 // The owner, 28 December 2026: *"Do the wild landscapes and the other crude
 // trees"*. What stands on these four through the year:
@@ -20,6 +21,12 @@
 //   * **its berries**, on the same forks: two to four dozen, scarlet on most
 //     bunches, orange on some, green with a blush on a few, each with the dark
 //     dry star of its flower at the end;
+//   * **the European Mountain Ash's**, the same dome and the same berries on a
+//     tree: heads of 8 to 12 cm, over its leaves wherever it is in the sun; then
+//     forty to a hundred berries of 8 to 9 mm whose weight turns the bunch over
+//     and hangs it, yellow-green in July, orange in August, orange-red and then
+//     red in fall, and dark red on the bare twigs under the snow till the birds
+//     have them;
 //   * **the Buckthorn's flowers**, hardly to be seen: two to six yellow-green
 //     stars of five points together at the foot of each new leaf, no more than
 //     three millimetres across;
@@ -46,7 +53,9 @@
 //     a part of their own, and they are what a person sees first of it in June.
 //
 // Read off (iNaturalist, by number): the Ash's flowers 520527790, 159356,
-// 82337659, its berries 331480622, 175472358, 310558482, 94548889, 175472592;
+// 82337659, its berries 331480622, 175472358, 310558482, 94548889, 175472592; the
+// European one's flowers 526130014, 673149531, 384949899, its berries 410470014,
+// 418600219, 725004865, in winter 177592705, 251494440, 456430683;
 // the Buckthorn's flowers 608516675, 579604453, 389123864, its berries
 // 8377177, 4219248; the Spirea's seed heads 92781087; the Meadowsweet's
 // flowers 615314264 and 405535054, in bud 120726, its seed heads 52047556,
@@ -148,8 +157,9 @@
   }
 
   // A berry whose foot is at `o`, `r` its radius: its colour deeper at its foot and under it, a soft light on its upper side.
-  function berry(B, o, ax, r, top, low, long, shine, sides, rings, few) {
-    const U = _hdPerp(ax), V = _hdCross(ax, U), sun = [0.28, 0.7, 0.66];
+  // (`hung`: in a bunch that hangs, whose own up is the ground's.)
+  function berry(B, o, ax, r, top, low, long, shine, sides, rings, few, hung) {
+    const U = _hdPerp(ax), V = _hdCross(ax, U), sun = [0.28, hung ? -0.7 : 0.7, 0.66];
     woodyBall(B.pig, o, ax, 2 * r * long, r, B.n(sides || 8, few ? 4 : 5), B.n(rings || 4, few ? 1 : 2), (k, a) => {
       const t = 2 * k - 1, s = Math.sqrt(Math.max(0, 1 - t * t)), d = _hdDot(_hdAdd(_hdMul(ax, t), _hdAdd(_hdMul(U, Math.cos(a) * s), _hdMul(V, Math.sin(a) * s))), sun);
       const c = handMix(low, top, clip(0.62 + 0.55 * d));
@@ -170,6 +180,16 @@
     ripe: ['s', 'o', 's', 'g', 's'], hue: { s: [['#dd2a22', '#c91f24', '#e2411f'], '#96111a'], o: [['#ee7f22', '#e8962c', '#e0601c'], '#b4481a'], g: [['#b9ab52', '#c69a4c', '#d08a48'], '#7f8040'] },
     wood: '#7a4a3a', wood2: '#96604a', star: '#3f2a22', star2: '#6b4a38',
   };
+  // A tree's, the European: broader heads, and bunches that hang, by stage: [what hues, how big a berry, what share are left].
+  const ROWAN = Object.assign({}, ASH, {
+    young: 0.25, len: 0.165, wid: 0.165, hangs: true,
+    flower: { stem: 0.102, out: 0.068, up: 0.036, fall: 0.85, lean: 0.85, heads: 10, each: 0.0196, bulge: 0.0135, deep: 0.021, low: 0.3, n: [106, 94, 112, 99, 108] },
+    fruit: { stem: 0.074, out: 0.050, up: 0.040, fall: 1.05, lean: 1.0, heads: 9, each: 0.0195, bulge: 0.017, deep: 0.02, low: 0.4, n: [92, 78, 100, 68, 86], set: [88, 74, 96, 64, 82] },
+    tilt: [0.2, 0.05, 0.35, 0.15, 0.45], bow: [0.15, 0.3, 0.05, 0.22, 0.1], white: '#fdfbf1', shade: '#f4efda', berry: 0.0046,
+    year: { green: ['g', 0.8, 1], turn: ['o', 0.94, 1], fruit: ['s', 1, 1], held: ['w', 0.94, 0.66] },
+    hue: { g: [['#a9b552', '#b9b856', '#9aa94a'], '#7c8c3c'], o: [['#e38b30', '#dd762a', '#d9a043'], '#b25f22'], s: [['#d8431f', '#cb321f', '#e05a27'], '#96201a'], w: [['#a92c1e', '#8f231a', '#b53f26'], '#5c1612'] },
+    stems: { g: ['#9aa055', '#a9ad62'], o: ['#8f7a4a', '#a08a58'], s: ['#7d4f38', '#93614a'], w: ['#5d463a', '#6f5548'] },
+  });
 
   // One flower: five round petals laid open, a green-yellow eye and a brush of stamens. `old`: its petals dropped, its threads tan.
   function ashFlower(B, e, T, old, q) {
@@ -202,19 +222,25 @@
     });
   }
   function ashBunch(B, o, T) {
-    const own = woodyOwn(o), r = own(0), v = o.v % 5, few = o.stage === 'late' ? 0.58 : 1, bow = T.bow[v], F = T.fruit, kind = o.stage === 'late' ? 's' : T.ripe[v], H = T.hue[kind];
+    const own = woodyOwn(o), r = own(0), v = o.v % 5, Y = T.year && T.year[o.stage], few = Y ? Y[2] : o.stage === 'late' ? 0.58 : 1, bow = T.bow[v], F = T.fruit, kind = Y ? Y[0] : o.stage === 'late' ? 's' : T.ripe[v], H = T.hue[kind];
     // Its weight bows the stem over, out from the plant.
-    const line = handPath([0, 0, 0], _hdUnit([0.2 * (r() - 0.5), 1, 0.25]), _hdUnit([0.5 * (r() - 0.5), Math.cos(bow), Math.sin(bow)]), F.stem, 5, 1), wood = rgb(kind === 'g' ? T.stem : T.wood), wood2 = rgb(kind === 'g' ? T.wood2 : T.wood2);
+    const line = handPath([0, 0, 0], _hdUnit([0.2 * (r() - 0.5), 1, 0.25]), _hdUnit([0.5 * (r() - 0.5), Math.cos(bow), Math.sin(bow)]), F.stem, 5, 1), wood = rgb(Y ? T.stems[kind][0] : kind === 'g' ? T.stem : T.wood), wood2 = rgb(Y ? T.stems[kind][1] : T.wood2);
     stalk(B, line, (k) => T.thick * (2.7 - 0.5 * k), wood, wood, 5);
-    const ends = clumps(B, line, F, F.n[v], T.thick, wood, wood2, r), size = kind === 'g' ? 0.8 : 1, took = new Set(setting(ends, Math.round(T.fruit.set[v] * few * (kind === 'g' ? 1.7 : 1)), 1.93 * T.berry * size));
+    const ends = clumps(B, line, F, F.n[v], T.thick, wood, wood2, r), size = Y ? Y[1] : kind === 'g' ? 0.8 : 1, took = new Set(setting(ends, Math.round(T.fruit.set[v] * few * (!Y && kind === 'g' ? 1.7 : 1)), 1.93 * T.berry * size));
+    // Of a tree's hundred those that hang inside are plain ones, and the lighter build has none of them.
+    const inside = new Set();
+    if (T.hangs) {
+      const all = [...took], mid = _hdMul(all.reduce((s, e) => _hdAdd(s, e.at), [0, 0, 0]), 1 / all.length), far = (e) => _hdLen(_hdSub(e.at, mid));
+      all.sort((a, b) => far(a) - far(b)).slice(0, Math.max(0, all.length - B.n(66, 58))).forEach((e) => (B.whole() ? inside.add(e) : took.delete(e)));
+    }
     ends.forEach((e, i) => {
       const q = own(i + 1), rad = T.berry * size * (0.88 + 0.22 * q()), d = _hdSub(e.at, e.from), way = _hdUnit(d);
       if (!took.has(e)) { if (B.whole() && i % 3 === 0) stalk(B, [e.from, _hdLerp(e.from, e.at, 0.6)], T.thick * 0.7, wood, wood2); return; }
       const foot = _hdSub(e.at, _hdMul(way, rad)), top = rgb(H[0][Math.floor(q() * 3) % 3]), own1 = 0.9 + 0.18 * q();
-      stalk(B, [e.from, foot], T.thick * 0.85, wood, wood2);
+      if (B.whole() || !T.hangs) stalk(B, [e.from, foot], T.thick * 0.85, wood, wood2);
       const face = _hdUnit(_hdAdd(way, _hdMul(e.dir, 0.5)));
-      berry(B, _hdSub(e.at, _hdMul(face, rad)), face, rad, _hdMul(top, own1), _hdMul(rgb(H[1]), own1), 0.98, 0.3, 8, 4, true);
-      if (!B.whole()) return;
+      berry(B, _hdSub(e.at, _hdMul(face, rad)), face, rad, _hdMul(top, own1), _hdMul(rgb(H[1]), own1), 0.98, 0.3, inside.has(e) ? 4 : Y ? 7 : 8, inside.has(e) ? 2 : 4, true, T.hangs);
+      if (!B.whole() || inside.has(e)) return;
       // The dry star its flower has left at the end, dark, its five lobes folded in.
       const end = _hdAdd(e.at, _hdMul(face, rad * 0.93));
       handStar(B.pig, _hdAdd(end, _hdMul(face, 0.0001)), face, q() * 6.283, 5, [rad * 0.42, rad * 0.06], [rad * 0.2, rad * 0.08], handLit(rgb(T.star), 0.05), handLit(rgb(T.star2), 0.05));
@@ -426,6 +452,14 @@
     if (f >= 0 && f <= 1) return f === 1 && p.fruit_end !== p.fruit_start ? 'late' : 'fruit';
     return green && f < 0 && b > 1 && !y.bare ? 'green' : '';
   };
+  // A tree's: green, orange in the month before they are ripe, red, and dark on the bare twigs as long as they are held.
+  function rowanYear(p, month) {
+    if (none(p, ROWAN.young)) return '';
+    const y = woodyYear(p, month), f = y.fruit, b = y.bloom;
+    if (f === null || (b !== null && b >= 0 && b <= 1)) return '';
+    if (f >= 0 && f <= 1) return 'fruit';
+    return y.held ? 'held' : f < 0 && b > 1 && !y.bare ? (f > -1.5 ? 'turn' : 'green') : '';
+  }
   // The Spirea's one head: white, golden, then brown on the bare wand until its new leaves come. (A Meadowsweet's has no month of
   // fruit on record: it is in seed from when it is over.)
   function spireaYear(p, month) {
@@ -449,6 +483,11 @@
       sit: { share: 0.64, most: 190, ends: 0.58, how: 'up', back: 0 } },
     { name: 'bunch', len: ASH.len, wid: ASH.wid, variants: 5, far: 'plate', tile: 160, stage: fruiting(ASH.young, false), build: (B, o) => ashBunch(B, o, ASH),
       sit: { share: (s) => (s === 'late' ? 0.26 : 0.4), most: 120, ends: (s) => (s === 'late' ? 0.26 : 0.4), how: 'up', back: 0 } }]);
+  WOODY_MODELS['sorbus aucuparia'] = model('sorbus aucuparia', [
+    { name: 'dome', len: ROWAN.len, wid: ROWAN.wid, variants: 5, far: 'cross', tile: 144, stage: flowering(ROWAN.young), build: (B, o) => ashHead(B, o, ROWAN),
+      sit: { share: 0.96, most: 900, ends: 0.92, how: 'up', back: 0 } },
+    { name: 'bunch', len: ROWAN.len, wid: ROWAN.wid, variants: 5, far: 'cross', tile: 144, stage: rowanYear, build: (B, o) => ashBunch(B, o, ROWAN),
+      sit: { share: (s) => (s === 'held' ? 0.5 : 0.66), most: (s) => (s === 'held' ? 480 : 620), ends: (s) => (s === 'held' ? 0.4 : 0.5), how: 'hang', back: 0 } }]);
   WOODY_MODELS['endotropis alnifolia'] = model('endotropis alnifolia', [
     { name: 'stars', len: BUCK.len, wid: BUCK.wid, variants: 3 * SLOPES, slopes: woodySlopes(), tile: 176, stage: flowering(BUCK.young), build: (B, o) => buckStars(B, o, BUCK),
       sit: { share: 0.75, most: 420, ends: 0.8, how: 'along', back: 1.15, twig: 'beside' } },

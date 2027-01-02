@@ -455,6 +455,15 @@ almost none. Fifteen findings, eight increments, nine decisions, all in the
 |----|---------|--------|------|---|
 | ~~**F501**~~ | ✅ **Shipped in V5.15** ([plan](plans/V5.15-the-plants-of-the-wild-landscapes.md)), its twenty-one grasses, sedges and flowers; the six trees and shrubs stay open under F402. *As it stood:* **The crude plants that stand in the seven wild landscapes** (Learn → Walk a wild landscape), whose ground was made real in [V5.14](plans/V5.14-the-ground-of-a-wild-landscape.md): 27 kinds with no made model, 129 of the 636 plants. **Grasses and sedges**, most of them: Bluebunch Fescue (23 plants), Foothills Rough Fescue (22), Western Fescue and Spike Trisetum (8 each), Northern Wheat Grass (7), Sideoats Grama and Lakeshore Sedge (5 each), Alpine Bluegrass (4), Porcupine Sedge (3), Tufted Tall Manna Grass (2), Sandberg Bluegrass (1). **Flowers**: Heart-leaved Arnica (5), Yellow and White Mountain Avens (5 and 2), Dotted Blazingstar and Scarlet Globemallow (4 each), Leafy Aster, Sticky and Tall Goldenrod (2 each), Drummond's Milkvetch and Woolly Cinquefoil (1 each). **Trees and shrubs** (five of F402's): Lodgepole Pine (4), Low Bilberry (3), Douglas Fir and Dwarf Birch (2 each), Silver Sagebrush and Narrow-leaf Willow (1 each). Many are kin of a plant already made, and so a row of its model (`.claude/skills/hand-models/queue.md`) | M | Low | P5, P13 |
 
+### Shipped in V5.46
+
+*[The plan](plans/V5.46-the-flowering-trees-of-yards.md). The second half of V5.39, on the owner's "Can you break out one additional agent
+to take on another task and use our usage up (efficiently but still)", 1 January 2027.*
+
+| ID | Feature | Effort | Risk | P |
+|----|---------|--------|------|---|
+| ~~**F588**~~ | ✅ **Shipped in V5.46** ([plan](plans/V5.46-the-flowering-trees-of-yards.md)). The five, and three more: Amur Cherry, Ohio Buckeye and Laurel-leaf Willow. Each has its own body, bark, leaves, flowers and fruit through the year, from photographs of it. 85.1 % of the City's trees are drawn as what they are, where 77.2 % were, and a yard scanned before shows them at once. What is left is in the backlog. *As it stood:* **The flowering trees of Edmonton yards in 3D** (after F585): Japanese Tree Lilac (10,126 on the City's list), Schubert Chokecherry (8,394, green leaves that go purple in June), Amur Maple (7,873), European Mountain Ash (2,451) and Mayday (2,095) are still drawn as an aspen or a Pin Cherry; then Laurel-leaf Willow, Ohio Buckeye, Amur Cherry, Weeping Birch and Mugo Pine. Each is a record in `data/town_trees.json` and its rows in the viewer's tables | M | Low | P5 |
+
 ### Shipped in V5.45
 
 *[The plan](plans/V5.45-a-soft-garden-behind-the-flower.md). The owner, asked on 20 December 2026: "focus try (depth of field in the Fly view)".*

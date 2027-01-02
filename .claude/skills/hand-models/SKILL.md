@@ -464,6 +464,15 @@ Read this before step 3. Each cost a round of pictures at least once.
   grey leaf: read it off the photograph's sunlit pixels, and look at the whole plant.
 - **The older kin, beside the new one.** The Silver Sagebrush of V5.16 was right alone and wrong the day
   the Big Sagebrush stood next to it. When a second kin is made, photograph the first again.
+- **Fall by the calendar, and not by the tree (V5.46).** The app turns what is woody on one day, and the
+  first mountain ash stood orange in the week its photographs show it green with red berries. Lay a
+  kind's photographs of 14 to 28 September and of October out by the day they were taken on before its
+  fall is drawn. A tree's record may say how many days after the rest it turns (`turns_late`,
+  `data/town_trees.json`), and its leaves may turn one by one (`turns`, `22c-leafrows.js`).
+- **A divided leaf that lies flat (V5.46).** The buckeye's five leaflets in one plane ran together and
+  read as a maple's leaf. They hang from the top of their stalk (`parts.hang`).
+- **A plume with something inside it (V5.46).** The tree lilac's was balls of wax, then rods, then flowers
+  round a core that one saw. It is flowers alone, some hundreds (`22zh-lilac.js`).
 
 ## Budgets
 

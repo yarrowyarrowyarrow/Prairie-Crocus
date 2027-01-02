@@ -182,6 +182,22 @@ const HABITS = {
                      shape: [0.66, 0.9, 1, 1, 0.94, 0.82, 0.65, 0.42, 0.12] },
   'populus tremula': { thick: 0.95, per: 4, uneven: 0.45, limbs: 34, limb: [1.2, 1.42], top: 0.93, bole: 0.16, angle: 0.24, part: 0.3, crook: 0.06, share: [0.26, 0.4], up: 1.5, fill: 0.7, lobe: 0.06, clump: 0.05, jut: 0.14, wand: 0.08, sway: 0.004, open: 0.6,
                        shape: [0.66, 0.9, 1, 1, 0.97, 0.9, 0.77, 0.55, 0.14] },
+  // V5.46, the flowering trees of yards. Seven or eight limbs off the top of a clear trunk, under a round head (518537968, 523549948,
+  // 593444388); a leader that runs up out of a broad foot of nearly level limbs (296425907, 534253114, 156339736); a broad egg on a
+  // short trunk, leafy nearly to the ground (682297433, 131263071, 659167718); a fan of leaning trunks from the ground (754838142,
+  // 202323871, 89607503); an oval of steep limbs (390618054, 575172854, 177592705); eight or ten steep limbs from one place on a
+  // short copper trunk (185517565, 360638121, 659176345); and as many great ones from a metre up, under a round dense head
+  // as wide as it is tall (313251937, 709179738, 224466624).
+  'syringa reticulata': { pair: true, thick: 1.35, stout: 0.8, per: 5, uneven: 0.5, limbs: 7, limb: [0.5, 1.0], top: 0.6, bole: 0.14, first: 0.28, fork: [0.38, 0.5], share: [0.36, 0.48], angle: 0.5, part: 0.48, crook: 0.13, curve: [2, 0.045], up: 0.9, fill: 0.55, lobe: 0.16, clump: 0.14, jut: 0.2, wand: 0.06, sway: 0.01, off: 0.34, shape: [0.56, 0.8, 0.93, 0.99, 1, 0.96, 0.86, 0.66, 0.3], split: [0.25, 0.34] },
+  'prunus schubert': { thick: 1.2, stout: 0.4, per: 5, uneven: 0.65, limbs: 15, limb: [0.5, 1.15], top: 0.84, bole: 0.18, first: 0.3, fork: [0.4, 0.52], share: [0.32, 0.44], angle: 0.5, part: 0.42, crook: 0.14, curve: [2, 0.03], up: 0.8, fill: 0.55, lobe: 0.15, clump: 0.12, jut: 0.26, wand: 0.1, sway: 0.012, off: 0.16, shape: [0.52, 0.8, 0.96, 1, 0.96, 0.87, 0.73, 0.53, 0.22] },
+  'prunus padus': { thick: 1.25, stout: 0.5, per: 5, uneven: 0.8, limbs: 18, limb: [0.4, 1.15], top: 0.72, bole: 0.16, first: 0.3, fork: [0.4, 0.52], share: [0.34, 0.46], angle: 0.52, part: 0.45, crook: 0.14, curve: [2, 0.03], up: 0.5, droop: 0.35, fill: 0.5, lobe: 0.18, clump: 0.15, jut: 0.34, wand: 0.15, sway: 0.01, off: 0.16, shape: [0.68, 0.87, 0.97, 1, 0.96, 0.86, 0.72, 0.52, 0.22] },
+  'acer ginnala': { pair: true, foot: 0.14, uneven: 0.35, rise: 0.1, thick: 1.2, stout: 0.4, per: 5, first: 0.3, fork: [0.4, 0.52], share: [0.36, 0.48], angle: 0.52, part: 0.45, crook: 0.14, curve: [2, 0.025], up: 0.7, droop: 0.1, fill: 0.55, lobe: 0.12, clump: 0.1, jut: 0.12, wand: 0.05, shape: [0.5, 0.78, 0.95, 1, 1, 0.94, 0.82, 0.6, 0.24], off: 0.34 },
+  'sorbus aucuparia': { thick: 1.2, stout: 0.45, per: 5, uneven: 0.5, limbs: 16, limb: [0.5, 1.15], top: 0.76, bole: 0.18, first: 0.3, fork: [0.4, 0.52], share: [0.34, 0.46], angle: 0.5, part: 0.45, crook: 0.12, curve: [2, 0.03], up: 0.9, droop: 0.1, fill: 0.55, lobe: 0.14, clump: 0.12, jut: 0.24, wand: 0.08, sway: 0.01, off: 0.16, shape: [0.56, 0.83, 0.97, 1, 0.99, 0.92, 0.79, 0.58, 0.22] },
+  'prunus maackii': { thick: 1.3, stout: 0.6, per: 5, uneven: 0.6, limbs: 9, limb: [0.55, 1.15], top: 0.66, bole: 0.16, first: 0.3, fork: [0.4, 0.52], share: [0.34, 0.46], angle: 0.48, part: 0.45, crook: 0.14, curve: [2, 0.035], up: 0.9, droop: 0.1, fill: 0.5, lobe: 0.17, clump: 0.14, jut: 0.28, wand: 0.12, sway: 0.01, off: 0.2, shape: [0.5, 0.78, 0.94, 1, 1, 0.94, 0.81, 0.6, 0.26], split: [0.2, 0.28] },
+  'salix pentandra': { uneven: 0.6, thick: 1.5, stout: 0.9, per: 6, limbs: 9, limb: [0.5, 1.15], top: 0.6, bole: 0.12, first: 0.28, fork: [0.4, 0.52], share: [0.36, 0.48], angle: 0.5, part: 0.46, crook: 0.14, curve: [2, 0.05], up: 0.8, droop: 0.15, fill: 0.6, lobe: 0.16, clump: 0.09, jut: 0.18, wand: 0.1, sway: 0.01, off: 0.5, shape: [0.72, 0.92, 1, 1, 0.99, 0.95, 0.86, 0.68, 0.34], split: [0.1, 0.16] },
+  // An egg, broadest a third of the way up, in clumps with the sky between them, on a clear pale trunk; twigs that turn up at their ends
+  // (704949492, 30572793, 422760000, 574409920, 567912725; bare, 111794058, 252917993).
+  'aesculus glabra': { pair: true, thick: 1.25, stout: 0.5, per: 5, uneven: 0.6, limbs: 12, limb: [0.5, 1.15], top: 0.74, bole: 0.16, first: 0.3, fork: [0.4, 0.52], share: [0.34, 0.46], angle: 0.5, part: 0.48, crook: 0.15, curve: [2, 0.04], up: 0.9, fill: 0.5, lobe: 0.22, clump: 0.18, jut: 0.34, wand: 0.03, sway: 0.01, off: 0.2, shape: [0.5, 0.82, 0.98, 1, 0.96, 0.87, 0.74, 0.55, 0.25] },
   'vaccinium uliginosum': { stems: 1.4, foot: 0.58, uneven: 0.7, thick: 0.65, rise: 0.2, first: 0.15, share: [0.34, 0.46], angle: 0.7, part: 0.5, crook: 0.2, up: 0.9, fill: 0.5, lobe: 0.24, clump: 0.17, jut: 0.2, wand: 0.1, open: 0.75 },
   'paxistima myrsinites': { stems: 1.15, pair: true, foot: 0.7, uneven: 0.45, thick: 0.6, rise: 0.05, first: 0.1, share: [0.4, 0.5], angle: 0.65, crook: 0.1, up: 0.85, droop: 0.2, fill: 0.4, lobe: 0.14, clump: 0.14, jut: 0.14, wand: 0.05 },
   rosa: { foot: 0.5, rise: 0.8, share: [0.22, 0.34], angle: 0.8, up: 0.7, droop: 0.25, fill: 0.6, clump: 0.12, jut: 0.3, wand: 0.2 },
@@ -620,6 +636,7 @@ function _hbShrub(G, hb) {
   const many = Math.max(N * 2, Math.round(P.cards / (hb.per || HABIT_PER_END[P.trunks ? 'tree' : 'shrub'])));
   if (hb.brush) { G.aside = HABIT_ASIDE; G.past = 0.8; }
   const ends = _hbEnds(G, hb, many, h), rot = rng() * 6.283, lines = [];
+  if (P.trunks) _hbStandOff(G, hb, ends, rot, 0.6 * H);          // (a fan of trunks had a ball of leaves among them, V5.46)
   // (What a row has over the estimate is an old plant's, as a tree's is, `trunkGirth`: out of its pot a sagebrush stood on trunks, V5.19.)
   const old = hb.thick > 1 ? 1 + (hb.thick - 1) * P.aged : hb.thick;
   const thick = old * WOODY_PIPE * Math.sqrt(R * H / N) * (1 - 0.35 * (P.young || 0));
@@ -640,6 +657,16 @@ function _hbShrub(G, hb) {
     l.at[1] = -G.girth(Q.length) - 0.12 * _lbLen2(l.at[0], l.at[2]);
     _hbAxis(G, hb, l.at, _lbUnit([l.d[0], l.d[1] + hb.rise, l.d[2]]), Q);
   });
+}
+
+// The leafy ends under `top` that stand nearer the middle of a tree than its row's `off`: moved out to there.
+function _hbStandOff(G, hb, ends, rot, top) {
+  if (hb.off) for (const q of ends) {
+    const r = _lbLen2(q.b[0], q.b[2]), least = hb.off * G.P.R * (0.75 + 0.5 * G.rng());
+    if (r >= least || q.b[1] > top) continue;
+    const u = r > 0.01 ? [q.b[0] / r, q.b[2] / r] : [Math.cos(rot), Math.sin(rot)];
+    q.b[0] = u[0] * least; q.b[2] = u[1] * least;
+  }
 }
 
 // A tree's trunks, the limbs off each and what those carry (in place of
@@ -664,12 +691,7 @@ function _hbTree(G, hb) {
     }
     trunks.push({ pts, r: r0, y0: 0, y1 });
   }
-  if (hb.off) for (const q of ends) {
-    const r = _lbLen2(q.b[0], q.b[2]), least = hb.off * R * (0.75 + 0.5 * rng());
-    if (r >= least || q.b[1] > H * top) continue;
-    const u = r > 0.01 ? [q.b[0] / r, q.b[2] / r] : [Math.cos(rot), Math.sin(rot)];
-    q.b[0] = u[0] * least; q.b[2] = u[1] * least;
-  }
+  _hbStandOff(G, hb, ends, rot, H * top);
   const own = N === 1 ? [ends] : _hbDeal(ends, trunks.map((t) => { const A = _crAt(t.pts, 0.4); return { at: A, d: _lbUnit(_lbAdd(t.pts[9], A, -1)), w: 1 }; }));
   trunks.forEach((tr, i) => {
     const Q = own[i], M = Math.max(4, Math.round(hb.limbs * (0.5 + 0.5 * P.tier) * (1 - YOUNG_TREE.limbs * (P.young || 0)) / Math.sqrt(N))), turn = rng() * 6.283;

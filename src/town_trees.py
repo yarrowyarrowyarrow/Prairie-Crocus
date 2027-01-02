@@ -1,7 +1,7 @@
 """
 town_trees.py — the trees people plant in town, which are in no catalogue of
 native plants: Green Ash, Colorado Blue Spruce, the crabapples, lindens and the
-rest (V5.39, F585).
+rest (V5.39, F585), and the flowering trees of its yards (V5.46, F588).
 
 Design principle P9 — see docs/DESIGN_PHILOSOPHY.md.
 
@@ -135,6 +135,17 @@ def _by_words(label: str, foliage: str) -> Optional[tuple]:
     return None
 
 
+def made_since(label, like: str, foliage: str = "") -> Optional[tuple]:
+    """``(scientific name, NAMED)`` of the tree a label names, where a scan could
+    say only that it was nearest to ``like`` before that tree was made here (a
+    Mayday was a Pin Cherry until V5.46: the record's ``was_like``); else
+    ``None``, and the scan's word stands. It knew more than the label says: a
+    Colorado Spruce that is no blue one is a White Spruce."""
+    said = by_label(label, foliage)
+    return said if said and (record(said[0]) or {}).get(
+        "was_like") == like else None
+
+
 #: What a record holds beside the catalogue's own fields, and of what sort.
 _ITS_OWN = {"leaf_data_citation": str, "also_written": list, "called": list}
 
@@ -152,6 +163,12 @@ def faults() -> list:
         errors += [f"{said}: {rec.get('common_name')}: {field} is not given"
                    for field, sort in _ITS_OWN.items()
                    if not isinstance(rec.get(field), sort)]
+        # How late it turns and is bare (scene_season.py): past six weeks it
+        # would stand in the snow in leaf.
+        errors += [f"{said}: {rec.get('common_name')}: {field} is no whole "
+                   "number of days from 1 to 42"
+                   for field in ("turns_late", "falls_late") if field in rec
+                   and not (type(rec[field]) is int and 1 <= rec[field] <= 42)]
     if len({r["scientific_name"] for r in rows}) < len(rows):
         errors.append(f"{said}: two trees go by one name")
     return errors

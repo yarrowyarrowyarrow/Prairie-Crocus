@@ -427,6 +427,16 @@ const WOODY_BARKS = {
       { sheet: 'furrow', from: [0.045, 0.100], face: ['#8d8377', '#6b6158'], under: '#7b6451', mark: '#2a231d' },
     ],
   },
+  // V5.46. 352606168, 313251937 and 92384540 (flat buff ridges, narrow dark furrows, up all the great limbs), 147455399 (a thinner
+  // one, smooth, olive-grey), 664268406 and 166951652 (dark red-brown twigs, shining).
+  'salix pentandra': {
+    lift: 1.28,
+    twig: ['#5e4334', 0.0026, 0.0070],
+    looks: [
+      { sheet: 'smooth', face: ['#98917c', '#78715f'], under: '#a69c84', mark: '#4a4338' },
+      { sheet: 'ridge', from: [0.022, 0.050], face: ['#a39380', '#7b6e60'], under: '#8b745d', mark: '#2e2721' },
+    ],
+  },
   // 47802719 (a short trunk, narrow grey-brown ridges), 621186559 (green twigs), 353461945 and 604317932 (others under a mauve bloom).
   'acer negundo': {
     lift: 1.28,
@@ -508,6 +518,68 @@ const WOODY_BARKS = {
       { sheet: 'aspen', from: [0.022, 0.050], face: ['#cccdbc', '#a9ab97'], under: '#7d7767', mark: '#2b2925' },
     ],
     brow: '#3a3731',
+  },
+  // V5.46, the yards' flowering trees. 336175489 and 690319513 (taupe, pale raised pores across it in rows), 60147149 (a young limb,
+  // bronze); 534253114 (a dark smooth bole), 230081899 (greyer); 226881461 and 372861777 (grey, cream dashes in rows), 7211696 (brown
+  // twigs); 381863032 (smooth, tan-grey); 349635173, 767250677 and 747859686 (pale grey, short dark pores across). And the Amur
+  // Cherry's copper, shining, with short dark dashes and thin shreds that peel sideways (371720385, 371720457, 498217247, 396069398,
+  // 360638143, 534131576; an old foot, 763778945).
+  'syringa reticulata': {
+    lift: 1.28,
+    twig: ['#7f6758', 0.0036, 0.0085],
+    looks: [
+      { sheet: 'pores', face: ['#745a4b', '#5d483d'], under: '#8a6e5b', mark: '#cbb79e' },
+      { sheet: 'pores', from: [0.016, 0.040], face: ['#8a7d76', '#6f635d'], under: '#9a8b81', mark: '#c9bbab' },
+    ],
+  },
+  'prunus schubert': {
+    lift: 1.22,
+    twig: ['#5f4a44', 0.0026, 0.0060],
+    looks: [
+      { sheet: 'pores', face: ['#5a4740', '#473833'], under: '#705a50', mark: '#a8937f' },
+      { sheet: 'pores', from: [0.018, 0.045], face: ['#756d67', '#5b544e'], under: '#877c73', mark: '#a99d8f' },
+    ],
+  },
+  'prunus padus': {
+    lift: 1.28,
+    twig: ['#67493d', 0.0026, 0.0064],
+    looks: [
+      { sheet: 'pores', face: ['#6f5446', '#594339'], under: '#866a58', mark: '#c8b299' },
+      { sheet: 'pores', from: [0.014, 0.036], face: ['#94918b', '#76736d'], under: '#a6a299', mark: '#d5c8b0' },
+    ],
+  },
+  'prunus maackii': {
+    lift: 1.24,
+    twig: ['#5f4b43', 0.0030, 0.0080],
+    looks: [
+      { sheet: 'pores', face: ['#845543', '#624338'], under: '#a06e52', mark: '#cba88a' },
+      { sheet: 'paper', from: [0.012, 0.030], face: ['#b67a5d', '#965b46'], under: '#c98f68', mark: '#4d3f37' },
+    ],
+    foot: { sheet: 'old', from: [0.085, 0.170], up: 0.7, face: ['#7f6c60', '#564840'], under: '#b0704c', mark: '#2b221d' },
+    brow: '#574840', curls: { ribbons: 12, rolls: 26, size: [0.012, 0.03, 0.9, 1.3, 0.014, 0.014], from: 0.024, high: 0.95, out: '#cf986c', back: '#b0703f' },
+  },
+  'acer ginnala': {
+    lift: 1.28,
+    twig: ['#8a6c5c', 0.0024, 0.0056],
+    looks: [{ sheet: 'smooth', face: ['#988c80', '#7a6f64'], under: '#a5988a', mark: '#4c433b' }],
+  },
+  'sorbus aucuparia': {
+    lift: 1.3,
+    twig: ['#7d6a5e', 0.0040, 0.0090],
+    looks: [
+      { sheet: 'pores', face: ['#8b7c71', '#6e6259'], under: '#9c8c7f', mark: '#c6b8a6' },
+      { sheet: 'lens', from: [0.018, 0.045], face: ['#a59f98', '#87807a'], under: '#bcb5ac', mark: '#4c443d' },
+    ],
+  },
+  // 422760000 and 75991824 (a young trunk and limbs, smooth, pale grey), 132447241, 392907213 and 733467455 (older ones, pale grey, in
+  // rough ridges), 673955257 and 762855643 (silver-grey twigs).
+  'aesculus glabra': {
+    lift: 1.45,
+    twig: ['#9a8f84', 0.0044, 0.0100],
+    looks: [
+      { sheet: 'smooth', face: ['#aca59b', '#8d857a'], under: '#bab3a8', mark: '#564d44' },
+      { sheet: 'ridge', from: [0.060, 0.115], face: ['#bcb6ad', '#9c958b'], under: '#a89d8f', mark: '#5e564c' },
+    ],
   },
   // 50770905 (stems smooth and grey, paler where lichen is on them), 261281036 and 389907835 (dark red shoots).
   'acer glabrum': {
@@ -670,11 +742,12 @@ function woodyBarkAdds(G, trunks, bark, rnd) {
     const K = bark.curls;
     for (const tr of trunks) {
       if (tr.y0 > 0.01) continue;
-      const high = Math.min(6, 0.45 * (tr.y1 - tr.y0)), n = K.ribbons + K.rolls;
+      const high = Math.min(6, (K.high || 0.45) * (tr.y1 - tr.y0)), n = K.ribbons + K.rolls;
+      const W = K.size || [0.05, 0.11, 3.4, 2, 0.008, 0.007];       // a roll's: how tall, how far round, its radius, each [least, and as much again]
       for (let i = 0; i < n; i++) {
         const big = i < K.rolls, y = 0.3 + (high - 0.3) * Math.pow(((i * 0.618) % 1) * 0.9 + 0.1 * rnd(), 1.25);
         const way = rnd() < 0.5 ? -1 : 1, turn = rnd() * 6.283;
-        if (big) _wbPeel(B, tr, turn, y, way, 0.05 + 0.11 * rnd(), 0.02 + 0.03 * rnd(), 3.4 + 2 * rnd(), 0.008 + 0.007 * rnd(), K, rnd);
+        if (big) _wbPeel(B, tr, turn, y, way, W[0] + W[1] * rnd(), 0.02 + 0.03 * rnd(), W[2] + W[3] * rnd(), W[4] + W[5] * rnd(), K, rnd);
         else _wbPeel(B, tr, turn, y, way, 0.006 + 0.012 * rnd(), 0.018 + 0.035 * rnd(), 1.8 + 2.6 * rnd(), 0.006 + 0.006 * rnd(), K, rnd);
       }
     }

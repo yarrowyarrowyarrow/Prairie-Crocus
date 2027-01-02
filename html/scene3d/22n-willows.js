@@ -302,10 +302,8 @@
     },
   };
   // The kit's small shapes, written into this pen's coloured body.
-  const kite = (B, ...a) => handKite(B.pig, ...a);
-  const sliver = (B, ...a) => handSliver(B.pig, ...a);
-  const pod = (B, ...a) => handPod(B.pig, ...a);
-  const frill = (B, ...a) => handFrill(B.pig, ...a);
+  const kite = (B, ...a) => handKite(B.pig, ...a), sliver = (B, ...a) => handSliver(B.pig, ...a);
+  const pod = (B, ...a) => handPod(B.pig, ...a), frill = (B, ...a) => handFrill(B.pig, ...a);
   // The Narrow-leaf Willow (V5.16): the Sandbar Willow's catkins, for the two were one species until lately, on its own greyer
   // twigs, silver at their buds in winter (357216792); yellow, in twos and threes at the ends of leafy shoots (377462831, 36452549, 110211684; in seed 117732926).
   KINDS['salix exigua'] = { ...KINDS['salix interior'], twigA: '#a29479', twigB: '#80655c' };
@@ -340,6 +338,17 @@
     sit: { rest: [0.95, 900, 0.45], bud: [0.95, 900, 0.45], flower: [0.4, 900, 0.6], green: [0.3, 800, 0.6] }, ends: { flower: 0.5, green: 0.35 },
     twigA: '#b8944f', twigB: '#a06a36', stem: '#a87a44', stalk: '#a9b562', body: '#d3d692', dots: '#a8ab62', filament: '#f2e994', anther: '#ead04a', young: '#b9bf52', knob: '#d6d566',
     tan: '#c2ab7c', tanDeep: '#97805a' };
+  // The Laurel-leaf Willow (V5.46, F588): thick catkins on leafy stalks among the grown leaves, his a gold brush (664268406, 289200960), hers hung all summer as strings
+  // of green flasks a centimetre long (147455399, 92384520, 709179725 beside a hand); split in fall, and their cotton held on the bare twigs till spring (583857175, 166951652, 112335024).
+  const PEACH = KINDS['salix amygdaloides'], LAUREL = { full: true, off: 1.2, lift: -0.25, bend: -0.9, axis: 0.0012, belly: 0.3, taper: 0.3 };
+  KINDS['salix pentandra'] = { ...PEACH, len: 0.24, wid: 0.26, nodes: [5, 4, 5], wood: [0.0017, 0.0011], rest: [0.0056, 0.0019], year: { bud: 'flower' },
+    foot: { stalk: [0.016, 0.03], leaves: [3, 4], leaf: [0.03, 0.05, 0.019], ends: [4, 1.0], fold: 0.4, off: 0.95 },
+    sprays: { flower: { male: { ...PEACH.sprays.flower.male, off: 1.1, lift: 0.1, bend: -0.5, len: [0.038, 0.055], core: 0.0030, threads: 230, light: 44, thread: 0.0066, shut: [0, 0, 0] }, female: { ...LAUREL, full: false, len: [0.034, 0.05], pods: 64, light: 36, pod: [0.0066, 0.0011], stem: 0.0012, sweep: [1.0, 0.5] } },
+      fruit: { female: { ...LAUREL, len: [0.048, 0.07], axis: 0.0020, pods: 78, light: 40, pod: [0.0106, 0.0021], stem: 0.0014, sweep: [1.05, 0.5] } },
+      held: { female: { ...LAUREL, bare: true, len: [0.042, 0.056], pods: 20, light: 8, pod: [0.0074, 0.0016], stem: 0.001, sweep: [1.2, 0.7], burst: [9, 9, 9], fluff: 0.0098, tuft: 0.0055 } } },
+    sit: { rest: [0.95, 900, 0.45], bud: [0.95, 900, 0.45], flower: [0.45, 900, 0.3], fruit: [0.4, 900, 0.2], held: [0.36, 900, 0.3] }, ends: { flower: 0.65, fruit: 0.55, held: 0.34 },
+    twigA: '#7c5238', twigB: '#54382b', scale: '#4a3022', rim: '#8a6236', stem: '#8a6a3c', stalk: '#aeb060', body: '#dfc94c', dots: '#a7943a', filament: '#eedd78', anther: '#e3b92c', ovary: '#8ea347', green: '#b2bc56', beak: '#d3d08a', rachis: '#a2ad58',
+    ripe: { ovary: '#8b9c40', green: '#aeb650', beak: '#d6d28c', rachis: '#a4a854' }, tan: '#b48a5c', tanDeep: '#7c5b40', cotton: '#dfd6c8' };
   const BASKET = KINDS['salix petiolaris'];
   KINDS['salix brachycarpa'] = { ...BASKET, len: 0.17, wid: 0.1, end: 0.86, frame: { rest: 0.03 }, year: { bud: 'flower' }, nodes: [8, 7, 9], rest: [0.0042, 0.0014], bud: [0.0056, 0.0020], cup: 0.86, hairs: 0,
     foot: { stalk: [0.001, 0.003], leaves: [3, 4], leaf: [0.010, 0.017, 0.0060], ends: [6, 0.78], fold: 0.6, off: 0.9, scale: [0.0042, 0.0028], tone: [1.45, 1.15, 2.2] },
@@ -359,7 +368,7 @@
   const AFTER = { female: 'green' };
   // And in the fruit months a kin has recorded for it; and the stages in which
   // a poplar's catkins hang from a twig of the part's own, before its leaves.
-  const SEEDS = { female: 'fruit' }, UPON = { flower: 1 };
+  const SEEDS = { female: 'fruit' }, HELD = { female: 1 }, UPON = { flower: 1 };
 
   function colours() {
     if (!T.C) {
@@ -573,9 +582,9 @@
   // small leaves folded along it, and the bud scale it came out of, kept at one
   // side. Returns where the catkin starts, and the way it heads.
   const toned = (k) => (T.foot.tone ? T.foot.tone.map((c) => c * k) : k);
-  function foot(B, p, nd) {
+  function foot(B, p, nd, S) {
     const C = colours(), F = T.foot, rnd = mulberry32(nd.seed + 5), whole = B.whole();
-    const long = F.stalk[0] + (F.stalk[1] - F.stalk[0]) * nd.c, n = whole ? F.leaves[0] + Math.floor(rnd() * (F.leaves[1] - F.leaves[0] + 0.99)) : 2;
+    const long = F.stalk[0] + (F.stalk[1] - F.stalk[0]) * nd.c, n = S.bare ? 0 : whole ? F.leaves[0] + Math.floor(rnd() * (F.leaves[1] - F.leaves[0] + 0.99)) : 2;
     const end = _hdAdd(p.at, _hdMul(p.t, long));
     if (whole) handTube(B.pig, [p.at, end], 0.0007, 4, handLit(C.stalk, 0.3));
     else handSheet(B.pig, p.at, p.t, p.r, { len: long, wid: 0.0014, rows: 1, cols: 1, profile: () => 1, col: () => handLit(C.stalk, 0.3) });
@@ -720,13 +729,13 @@
     handTube(B.pig, line, (k) => (T.rod[0] + (T.rod[1] - T.rod[0]) * k) * (B.whole() ? 1 : 0.8), B.n(5, 3), handLit(C.stem, 0.08), 1.5);
     // It ends in the young leaves of this year's shoot, and leaves stand about its foot.
     const F = T.foot;
-    for (let i = 0, n = F.ends || [8, 1.3]; i < B.n(n[0], 4); i++) {
+    for (let i = 0, n = F.ends || [8, 1.3]; i < (S.bare ? 0 : B.n(n[0], 4)); i++) {
       const low = i % 2, q = handAlong(line, low ? 0.02 : 1), f = handRing(q.dir, i * 2.39996 + v, low ? 1.0 : 0.3 + 0.08 * i);
       handLeaf(B, _hdAdd(q.at, _hdMul(q.dir, low ? 0 : -0.002 * i)), f.t, f.n, { len: F.leaf[1] * (1.05 + 0.5 * rnd()), wid: F.leaf[2] * n[1], peak: 0.45, foot: 0.2, tip: 1.0,
         rows: 4, cols: 2, fold: F.fold * 0.7, droop: 0.5 * rnd(), shade: toned(1.1) });
     }
     for (const nd of nodes) {
-      const p = perch(line, nd.k, nd.az, S.off + 0.45 * (nd.c - 0.5), S.lift, T.rod[0] * 0.8), f = foot(B, p, nd);
+      const p = perch(line, nd.k, nd.az, S.off + 0.45 * (nd.c - 0.5), S.lift, T.rod[0] * 0.8), f = foot(B, p, nd, S);
       const young = S.shut && nd.rank < S.shut[v], burst = !!S.burst && nd.rank < S.burst[v];
       const len = young ? S.young[0] * (0.8 + 0.4 * nd.b) : S.len[0] + (S.len[1] - S.len[0]) * nd.b;
       // It curves a little as it goes: up toward the light, or over with its weight.
@@ -961,11 +970,11 @@
 
   // A kin's: the same year, but in its recorded fruit months a female carries
   // her seed (a month recorded as both is one of flower); and a row may put its own word for one of these (`year`: the
-  // poplar is in flower in the first of its months, and past it in the last).
+  // poplar is in flower in the first of its months, and past it in the last). `held`: her cotton on the bare twigs.
   const kinStage = (K) => (p, month, kind) => {
-    const s = stage(p, month, kind), y = woodyYear(p, month);
-    if (y.fruit !== null && y.fruit >= 0 && y.fruit <= 1 && !(y.bloom >= 0 && y.bloom <= 1) && !((p.opacity == null ? 1 : p.opacity) < 0.25)) return SEEDS[kind] || '';
-    return (K.year && K.year[s]) || s;
+    const s = stage(p, month, kind), y = woodyYear(p, month), here = !((p.opacity == null ? 1 : p.opacity) < 0.25);
+    if (here && y.fruit !== null && y.fruit >= 0 && y.fruit <= 1 && !(y.bloom >= 0 && y.bloom <= 1)) return SEEDS[kind] || '';
+    return here && y.held && y.bare && HELD[kind] && K.sprays && K.sprays.held ? 'held' : (K.year && K.year[s]) || s;
   };
 
   for (const key in KINDS) {

@@ -46,8 +46,6 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
 sys.path.insert(0, str(HERE))
 
-from src.taxon_names import two_words          # noqa: E402
-
 #: Triangles: a hundred lighter builds are themselves at once, a handful of full ones.
 LIGHT_MOST, FULL_MOST = 600, 6000
 #: The words a stage may be.
@@ -133,7 +131,7 @@ def plants(names: list) -> dict:
             p = next((q for q in scene["plants"] if (q.get("species") or "").lower() == sci.lower()),
                      None) or mr._subject(scene, rows[sci])
             looks.append((p.get("season") or {}).get("look") or "")
-        out[two_words(sci)] = {
+        out[mr.look_of(sci, rows)] = {
             "months": {k: p.get(k) or 0 for k in ("bloom_start", "bloom_end", "fruit_start", "fruit_end",
                                                   "fruit_held_until")},
             "looks": looks, "height": float(p.get("height_m") or 0), "width": float(p.get("canopy_m") or 0)}
@@ -220,7 +218,8 @@ def faults(key: str, row: dict, plant: dict) -> list:
     """Everything wrong with one model, as lines to print."""
     if row is None:
         return ["no model is registered for it (is its chunk in chunks.js between 22k-woodyparts.js and "
-                "23-pond.js, does it parse, is its key the first two words of the scientific name in lower case?)"]
+                "23-pond.js, does it parse, is its key the name the viewer knows the plant by: the first two "
+                "words of its scientific name in lower case, or its record's drawn_species?)"]
     out = []
     for part in row["parts"]:
         for kind in row["kinds"]:

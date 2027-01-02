@@ -279,12 +279,13 @@ def drawn_as(props: dict) -> tuple:
     """``(scientific_name or None, how)``: the species whose crown draws this
     tree, and ``"named"``, ``"kin"`` (the nearest to a kind with none of its
     own), ``"stand_in"`` or ``"unknown"``. One named in words alone, scanned
-    before V5.39 or labelled by hand, goes by its label."""
+    before V5.39 or labelled by hand, goes by its label; and so does one whose
+    kind was made after the scan that named the nearest (V5.46)."""
     if props.get("tree_species"):
         return props["tree_species"], "named"
-    if props.get("tree_like"):
-        return props["tree_like"], "kin"
-    fol = (props.get("tree_foliage") or "").lower()
+    fol, like = (props.get("tree_foliage") or "").lower(), props.get("tree_like")
+    if like:
+        return town_trees.made_since(props.get("label"), like, fol) or (like, "kin")
     said = town_trees.by_label(props.get("label"), fol)
     if said:
         return said

@@ -6,7 +6,8 @@
 // Design principle P13 (a native planting has to be loved to survive: beauty
 // is the mechanism) and P5 — see docs/DESIGN_PHILOSOPHY.md
 //
-// ── The Manitoba Maple and the Douglas Maple (V5.17, F402); the Green Ash (V5.39, F585) ──
+// ── The Manitoba Maple and the Douglas Maple (V5.17, F402); the Green Ash (V5.39, F585); and
+//    the Amur Maple of a yard (V5.46, F588) ──────────────────────────────────
 //
 // The owner, 28 December 2026: *"Do the wild landscapes and the other crude
 // trees"*. What stands on these two through the year:
@@ -37,6 +38,16 @@
 // September and straw-brown on the bare tree until spring (112736793, 111747773,
 // 61578750). Most ashes on a street are garden kinds chosen for having none:
 // `females`, about one in three, an ESTIMATE.
+//
+// **The Amur Maple** flowers when its leaves are out: at the end of every shoot an
+// upright head as broad as a child's fist, thirty or forty round yellow-green buds
+// on thread stalks off red ones, opening cream, each with a halo of curling white
+// stamens (675109031, 509443992). Then it is the red of its keys that one knows it
+// by, from July till its leaves are as red themselves: four to ten pairs in a
+// bunch on red stalks, their broad wings hanging side by side (90450166, 570747976;
+// scarlet on the Tatarian of a street, 702458053, 153407304). They have faded to a
+// dusty rose and tan in September (10874650, 159020213), are brown by October, and
+// most of them are still on the bare tree when it has snowed (754838142).
 //
 // The flowers hang plumb from a length of their twig whatever way it runs, as
 // a hazel's do (22x-catkins.js: woodySlopes, woodyTwig).
@@ -97,6 +108,23 @@
           held: { share: 0.7, stem: '#7d4a3a', nut: '#93733f', wing: '#c3a573', edge: '#8f6d42', blush: '#a5845a', rose: 0.35 },
         },
         sit: { share: { green: 0.2, fruit: 0.2, late: 0.2, held: 0.07 }, most: 320, ends: { green: 0.26, fruit: 0.26, late: 0.26, held: 0.1 } },
+      },
+    },
+    'acer ginnala': {
+      young: 0.25,
+      heads: { len: 0.1, wid: 0.1, stem: 0.048, thick: 0.00075, rays: [9, 8, 10, 8], ray: [0.026, 0.014], lean: [1.12, 0.3], many: [48, 40, 54, 36], stalk: [0.0075, 0.0125], open: [0.74, 0.6, 0.84, 0.66],
+               wood: '#a8605a', thread: '#c3c27c', bud: ['#b6c05c', '#e0dfa0'], petal: '#f8f4dc', eye: '#cdcf78', stamen: '#fbf9ec', head: '#ecdf94', size: 0.0031,
+               ovary: '#a9a65a', wing: '#cf8f86', stigma: '#b56a6a' },
+      sit: { share: 0.8, most: 640, ends: 0.66 },
+      keys: {
+        len: 0.118, wid: 0.125, axis: [0.022, 0.038], many: [14, 17, 11, 18, 15], stalk: [0.024, 0.044], part: 0.22, broad: true, nut: [0.0078, 0.0024], wing: [0.0212, 0.0122],
+        looks: {
+          green: { share: 1, stem: '#a65a5c', nut: '#a3965a', wing: '#cf9792', edge: '#c07c7c', blush: '#bb5368', rose: 0.85 },
+          fruit: { share: 1, stem: '#99474a', nut: '#98634e', wing: '#c96c78', edge: '#ab4654', blush: '#ab3046', rose: 0.75 },
+          late: { share: 1, stem: '#8d5f4c', nut: '#94694b', wing: '#c9a088', edge: '#a87a62', blush: '#bd7070', rose: 0.45 },
+          held: { share: 0.8, stem: '#58403a', nut: '#654a3c', wing: '#8d6e5a', edge: '#6d5244', blush: '#764e42', rose: 0.45 },
+        },
+        sit: { share: { green: 0.74, fruit: 0.84, late: 0.84, held: 0.55 }, most: 860, ends: { green: 0.68, fruit: 0.82, late: 0.82, held: 0.48 } },
       },
     },
     'fraxinus pennsylvanica': {
@@ -226,6 +254,36 @@
     };
   }
 
+  // An Amur Maple's head, upright on the end of a shoot among its grown leaves: rays off a red stem, the lowest the longest and the
+  // furthest out, and at the end of each a handful of flowers, some shut. In the last of their months most have a key begun.
+  function head(B, o, T) {
+    const own = woodyOwn(o), r = own(0), H = T.heads, v = o.v % 4, late = o.stage === 'late', n = H.rays[v], turn = r() * 6.283, wood = rgb(H.wood), pale = rgb(H.thread), key = begun(B, H);
+    const line = handPath([0, 0, 0], [0, 1, 0], _hdUnit([0.35 * (r() - 0.5), 1, 0.35 * (r() - 0.5)]), H.stem, 4, 1), P = B.pig;
+    handTube(P, line, (k) => H.thick * (1 - 0.3 * k), B.n(5, 3), (k) => handLit(handMix(wood, pale, 0.4 * k), 0.2));
+    for (let i = 0; i < n; i++) {
+      const q = own(i + 1), k = i / (n - 1), at = handAlong(line, 0.42 + 0.58 * k), f = handRing(at.dir, turn + i * 2.39996 + 0.4 * (q() - 0.5), i === n - 1 ? 0.1 : span(H.lean, k)), long = span(H.ray, k) * (0.88 + 0.24 * q());
+      const end = _hdAdd(at.at, _hdMul(f.t, long)), many = Math.round(H.many[v] / n + 0.6 * (q() - 0.5));
+      if (B.whole()) handTube(P, [at.at, end], H.thick * 0.6, 3, (c) => handLit(handMix(wood, pale, 0.3 + 0.5 * c), 0.25));
+      else handSliver(P, at.at, f.t, f.n, long, H.thick * 2, 1, handLit(wood, 0.25), handLit(pale, 0.3));
+      for (let j = 0; j < many; j++) {
+        const g = handRing(f.t, turn + j * 2.39996 + 0.5 * q(), 0.15 + 0.95 * Math.sqrt(j / many)), tip = _hdAdd(end, _hdMul(g.t, span(H.stalk, q()))), d = _hdUnit(_hdAdd(g.t, [0, 0.35, 0])), z = H.size * (0.88 + 0.24 * q()), c = 0.92 + 0.16 * q();
+        if (B.whole()) handSliver(P, end, g.t, _hdPerp(g.t), _hdLen(_hdSub(tip, end)), 0.0005, 1, handLit(pale, 0.35), handLit(pale, 0.35));
+        if (late && q() < 0.66) { key(tip, d, q, 0.8 + 0.35 * q()); continue; }
+        if (!late && q() > H.open[v]) { woodyBall(P, _hdSub(tip, _hdMul(d, z * 0.4)), d, z * 1.35, z * 0.62, B.n(6, 3), B.n(3, 1), (y) => handLit(_hdMul(handMix(rgb(H.bud[0]), rgb(H.bud[1]), y), c), 0.45)); continue; }
+        const white = handLit(_hdMul(rgb(H.petal), c), 0.65), eye = handLit(rgb(H.eye), 0.5), spin = q() * 6.283;
+        handStar(P, tip, d, spin, 5, [z * B.n(1, 1.75), z * 0.25], [z * B.n(0.45, 1.0), z * 0.05], eye, white, B.n(0.2, 0));
+        if (!B.whole()) continue;
+        handStar(P, _hdAdd(tip, _hdMul(d, z * 0.12)), d, spin, 5, [z * 0.42, -z * 0.05], null, eye, eye);
+        // Its stamens stand out past its petals, each bowed over to its yellow head.
+        for (let m = 0; m < 8; m++) {
+          const s = handRing(d, spin + m * 0.7854, 0.45 + 0.5 * q()), far = z * (1.7 + 0.6 * q()), side = _hdCross(d, s.r), up = handLit(rgb(H.stamen), 0.6), tipAt = _hdAdd(tip, _hdMul(s.t, far));
+          handSliver(P, tip, s.t, m % 2 ? side : s.n, far, 0.0003, 1, up, up);
+          handKite(P, _hdSub(tipAt, _hdMul(s.r, z * 0.16)), s.r, side, z * 0.34, z * 0.26, 0.5, handLit(rgb(H.head), 0.4), handLit(rgb(H.head), 0.4));
+        }
+      }
+    }
+  }
+
   // A leaf just out: three leaflets or three lobes, folded along their ribs and toothed.
   function young(B, at, dir, up, S, q, big) {
     const len = span(S.len, q()) * big, side = _hdUnit(_hdCross(dir, up)), stem = S.stem * len, c = 0.88 + 0.24 * q(), blush = 0.5 * q();
@@ -264,8 +322,16 @@
   // seed, its inner one bellies out, and it is as round as a paddle at its end.
   // [how far along, the outer edge, the inner one], in its length and its width.
   const VANE = [[0, 0.1, -0.12], [0.16, 0.14, -0.27], [0.36, 0.17, -0.5], [0.57, 0.19, -0.7], [0.75, 0.18, -0.8], [0.88, 0.12, -0.74], [0.96, 0.0, -0.56], [1, -0.22, -0.34]];
-  function vane(part, foot, w, out, face, len, wid, bow, col) {
+  const SHORT = [[0, 0.16, -0.2], [0.45, 0.18, -0.62], [0.86, 0.13, -0.76], [1, -0.18, -0.38]];
+  function vane(part, foot, w, out, face, len, wid, bow, col, lines) {
     const at = part.pos.length / 3;
+    if (lines) {                                             // (two corners across, where the whole one has three)
+      lines.forEach(([x, a, b], i) => {
+        for (const u of [a, b]) _hdVert(part, _hdAdd(_hdAdd(foot, _hdMul(w, len * x)), _hdMul(out, wid * u)), col(x), 9, 0);
+        if (i) part.idx.push(at + 2 * i - 2, at + 2 * i, at + 2 * i - 1, at + 2 * i - 1, at + 2 * i, at + 2 * i + 1);
+      });
+      return;
+    }
     VANE.forEach(([x, a, b], i) => {
       const mid = _hdAdd(_hdAdd(foot, _hdMul(w, len * x)), _hdMul(face, 0.5 * bow * len * x * x));
       for (const u of [1, 0, -1]) _hdVert(part, _hdAdd(mid, _hdMul(out, wid * (u > 0 ? a : u < 0 ? b : 0.5 * (a + b)))), col(x, u), 9, 0);
@@ -281,6 +347,10 @@
     for (const s of [-1, 1]) {
       const w = _hdUnit(_hdAdd(_hdMul(d, Math.cos(half)), _hdMul(side, s * Math.sin(half)))), out = _hdUnit(_hdAdd(_hdMul(side, s * Math.cos(half)), _hdMul(d, -Math.sin(half))));
       const from = _hdAdd(p, _hdMul(side, s * S.nut[1] * 0.45 * z)), len = S.wing[0] * z, wid = S.wing[1] * z, long = S.nut[0] * z;
+      if (!B.whole() && S.broad) {                            // (a bunch of them is what one sees of an Amur Maple at arm's length)
+        vane(B.pig, _hdAdd(from, _hdMul(w, long * 0.45)), w, out, face, len + long * 0.3, wid, 0, (x) => handLit(x < 0.1 ? nut : handMix(wing, blush, Math.min(1, rose * (0.3 + 0.7 * x))), 0.6), SHORT);
+        continue;
+      }
       if (!B.whole()) { handKite(B.pig, from, w, out, long * 0.8 + len, wid * 1.15, 0.66, handLit(nut, 0.4), handLit(handMix(wing, blush, 0.5 * rose), 0.6)); continue; }
       handLathe(B.pig, from, w, handEgg(long, S.nut[1] * z, 4, 0.95, 0.8), 6, (k, a) => handLit(_hdMul(nut, 0.86 + 0.2 * Math.abs(Math.sin(a * 2 + k))), 0.25));
       // (Its midline a little within the seed's own line, so that the outer edge runs straight on from the seed.)
@@ -322,6 +392,11 @@
     const b = none(p, T) ? null : woodyYear(p, month).bloom;
     return b === null || b < 0 || b > 1 ? '' : T.sexes && b < 0.5 ? 'bud' : 'flower';
   };
+  // An Amur Maple's heads open in the first of theirs, and set their keys in the last.
+  const heading = (T) => (p, month) => {
+    const b = none(p, T) ? null : woodyYear(p, month).bloom;
+    return b === null || b < 0 || b > 1 ? '' : b > 0.6 ? 'late' : 'flower';
+  };
   // Keys from when the flowers are over: green, yellowing in the months recorded for them,
   // tan in the last of those, and brown on the bare tree until it flowers again (`keeps`).
   const keyed = (T) => (p, month, kind) => {
@@ -338,6 +413,8 @@
     WOODY_MODELS[key] = {
       key: key, makes: { flowers: true, fruit: true }, spread: 1,
       parts: [
+        T.heads ? { name: 'heads', len: T.heads.len, wid: T.heads.wid, variants: 4, far: 'plate', tile: 128, stage: heading(T), build: (B, o) => head(B, o, T),
+          sit: { share: T.sit.share, most: T.sit.most, ends: T.sit.ends, how: 'up', back: 0 } } :
         { name: 'flowers', len: T.twig.len, wid: T.twig.wid, variants: 2 * SLOPES, slopes: RISE, tile: 192, stage: flowering(T), build: (B, o) => flowers(B, o, T),
           sit: { share: T.sit.share, most: T.sit.most, ends: T.sit.ends, how: 'along', back: 1, twig: (s) => (s === 'bud' ? 'whole' : 'beside') } },
         { name: 'keys', keeps: true, len: K.len, wid: K.wid, variants: 5, tile: 160, stage: keyed(T), build: (B, o) => keys(B, o, T),

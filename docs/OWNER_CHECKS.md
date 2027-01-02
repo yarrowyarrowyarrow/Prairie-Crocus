@@ -1327,10 +1327,36 @@ Before and now, drawn without a graphics card, of a made-up yard: [the picture](
   - Wrong if: anything about it is another than it was.
   - From: [V5.42](plans/V5.42-a-deck-at-its-own-height.md) (F344)
 
+### The flowering trees of Edmonton yards (V5.46)
+
+Eight more trees are drawn as themselves. Before and now, drawn without a graphics card, of a made-up street:
+[the picture](plans/V5.46/before-and-now.jpg). They stand on the lawn to the right of the house in
+[`walks/the-trees-of-the-street.perma.geojson`](walks/the-trees-of-the-street.perma.geojson): File → Open… → Browse… Going along the
+sidewalk to the right one passes a tree lilac, a Schubert Chokecherry (farther in), an Amur Maple, a mountain ash (farther in), a
+Mayday, an Amur Cherry, an Ohio Buckeye, and at the end the big Laurel-leaf Willow.
+
+- [ ] **That yard → 3D window → 🚶 Walk → out to the sidewalk and along it to the right, looking at the lawn → ⚙ → Time of year: May, June, July, September, October, January.**
+  - Should see: in May the Mayday white with hanging tails, the Amur Cherry in small white tufts on a copper trunk, pale yellow candles upright all over the buckeye, and the Schubert green. In June cream plumes all over the lilac, pale domes on the mountain ash, and the Schubert dark purple. In July the lilac's plumes the colour of honey and red keys on the Amur Maple. In September the mountain ash green, with red berries all over it; the maple with scarlet leaves beside green ones, the buckeye half orange, the Amur Cherry half yellow; the lilac, the Mayday and the willow still green. In October the mountain ash orange, where the others are bare. In January red berries on the bare mountain ash, orange-tan seed cases on the lilac, brown keys on the maple and white cotton on the willow.
+  - Wrong if: you would not know one of them from across the street, two of them look like the same tree, the Schubert is purple in May or green in July, or one of them has turned on a day when a real one has not. Say which one, and what a real one has that it has not.
+  - From: [V5.46](plans/V5.46-the-flowering-trees-of-yards.md) (F588)
+- [ ] **The same → ⚙ → Detail: Lifelike → up to each trunk, and look up.**
+  - Should see: the cherry's bark like polished copper, dark dashes across it and thin shreds peeling; the willow's in flat ridges up all its great limbs; the maple on a handful of leaning trunks. Above you leaves, flowers and berries on the ends of real twigs, and the buckeye's leaves like hands that hang.
+  - Wrong if: a flower or a bunch hangs clear of its twig, a crown has a bald side, the lilac's plumes look like wax or like cloth, or something is the wrong size beside the person.
+  - From: [V5.46](plans/V5.46-the-flowering-trees-of-yards.md) (F588)
+- [ ] **Your own street: a yard you scanned before → 3D window → From the street.** Then go outside and look.
+  - Should see: a Mayday, a purple chokecherry, an Amur Cherry, an Ohio Buckeye or a Laurel Leaf Willow that stands there as what it is, where it was a Pin Cherry, an aspen or another willow. Nothing has to be scanned again.
+  - Wrong if: one is another kind than the real one. Right-click it on the map → *Tree details…* and say what its name is there, and what it really is.
+  - From: [V5.46](plans/V5.46-the-flowering-trees-of-yards.md) (F588)
+- [ ] **Do you know one of the eight well, from your own yard or your street? Open the first yard at the season it is now, and lay ours beside it.**
+  - Should see: nothing that you would stop at.
+  - Wrong if: its shape, a colour or a month is off. They were read from photographs by a session that has stood under none of them. The lilac's plumes may be a little large, how much cotton a willow has left in January is a guess, and the day each one turns in fall is right to a week or so.
+  - From: [V5.46](plans/V5.46-the-flowering-trees-of-yards.md) (F588)
+
 ### The trees of an Edmonton street (V5.39)
 
 The trees a town plants most are drawn as themselves since V5.39, where each was an aspen or a White Spruce. Before and now, drawn
-without a graphics card, of a made-up street: [the picture](plans/V5.39/before-and-now.jpg). All eight stand round one house in
+without a graphics card, of a made-up street: [the picture](plans/V5.39/before-and-now.jpg). All eight stand round one house,
+with the flowering ones of V5.46 on the lawn to its right, in
 [`walks/the-trees-of-the-street.perma.geojson`](walks/the-trees-of-the-street.perma.geojson): File → Open… → Browse…
 
 - [ ] **That yard → 3D window → 👁 Look → Reset view, which shows all of them at once → Season: May, then July, September and January. Then From the street.**

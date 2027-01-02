@@ -81,9 +81,12 @@ function litterYard(sc) {
   const say = seasonLitter(sc.month), left = (sc.surfaces || []).filter((s) => s.kind === 'leaves' && s.ring && s.ring.length > 2), b = sc.focus || sc.bounds;
   if (!b || !litterTime(sc)) return null;
   const old = say.kept > say.fallen, share = Math.max(say.kept * 0.62, say.fallen), from = [];
+  // This fall they all drop them alike, but for a tree whose record says that it turns later than the rest (V5.46,
+  // src/scene_season.py): none while it is green, and then as it turns.
+  const dropped = (p) => (old || !p.turns_late || p.season.look === 'bare' ? 1 : p.season.look === 'turning' ? p.season.t : 0);
   if (share > 0.02) for (const p of (sc.plants || []).filter(standing)) {
     const look = p.season && p.season.look;
-    if (/tree|shrub|vine/.test(p.plant_type || '') && !/evergreen/.test(p.foliage_type || '') && look && look !== 'held' && (p.canopy_m || 0) > 0.2) from.push(p);
+    if (/tree|shrub|vine/.test(p.plant_type || '') && !/evergreen/.test(p.foliage_type || '') && look && look !== 'held' && (p.canopy_m || 0) > 0.2 && dropped(p)) from.push(p);
   }
   // A hedge drops its own all along it; a cedar keeps them (HEDGE_LEAF, 02i-uprights.js).
   const hedges = share <= 0.02 ? [] : (sc.lines || []).filter((l) => l.kind === 'hedge' && (l.points || []).length > 1).map((l) => [l, (HEDGE_LEAF[l.hedge_kind] || HEDGE_LEAF.other).fall]).filter((h) => h[1]);
@@ -103,7 +106,7 @@ function litterYard(sc) {
   }
   for (const p of from) {
     // A crown drops them under itself, and a tall one farther.
-    const tall = p.height_m || 1, r = (p.canopy_m || 1) / 2, R = r * 1.25 + 0.14 * tall + 0.2, k = thick(tall), px = X(p.x), py = Y(p.y);
+    const tall = p.height_m || 1, r = (p.canopy_m || 1) / 2, R = r * 1.25 + 0.14 * tall + 0.2, k = thick(tall) * dropped(p), px = X(p.x), py = Y(p.y);
     const lay = (g, rgb, at) => { const grd = g.createRadialGradient(px, py, 0, px, py, R * sx); for (const [t, q] of [[0, 1], [0.45, 0.92], [0.72, 0.5], [0.9, 0.14], [1, 0]]) grd.addColorStop(t, `rgba(${rgb},${(at * q).toFixed(3)})`); g.fillStyle = grd; g.setTransform(1, 0, 0, sy / sx, 0, py * (1 - sy / sx)); g.fillRect(px - R * sx, py - R * sx, 2 * R * sx, 2 * R * sx); g.setTransform(1, 0, 0, 1, 0, 0); };
     lay(hue, said(new THREE.Color(p.fall_color || 0xb9914e)), 0.95); lay(much, '255,255,255', Math.min(0.96, k));
   }

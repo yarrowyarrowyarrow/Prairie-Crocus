@@ -85,9 +85,11 @@ const _TMP_COL = new THREE.Color();
 // to the generic amber, of which felt shows next to nothing: a Rabbitbrush in September's flower is as grey as in July
 // (566538352, V5.19).
 const fallOf = (p) => (p.fall_color ? [p.fall_color, 0.8] : [_FALL_GENERIC, p.leaf_surface === 'pubescent' ? 0.08 : 0.55]);
+const springOf = (c, p) => (p.spring_color ? c.set(p.spring_color) : c);
 const SEASON_LOOK = {
   green: (c) => c,
-  young: (c, s) => c.lerp(_YOUNG_GREEN, 0.34 - 0.16 * (s.t || 0)),
+  // (From the green they come out in, where the summer's colour is another altogether: a purple chokecherry's, V5.46.)
+  young: (c, s, p) => springOf(c, p).lerp(_YOUNG_GREEN, 0.34 - 0.16 * (s.t || 0)),
   // To its autumn colour (fallOf), but a herb with none recorded goes toward dry.
   turning: (c, s, p) => {
     const t = s.t == null ? 1 : s.t, [to, far] = fallOf(p);

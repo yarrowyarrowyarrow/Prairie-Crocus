@@ -64,6 +64,7 @@ function sprigSeason(p, month, early, late) {
   const from = new THREE.Color(p.color || '#66bb6a');           // the plant's plain green
   if (look === 'young') {
     const g = Math.max(t, early || 0);
+    springOf(from, p);                                         // 01d-season.js
     return { state: 'young', key: 'young' + g + hex, ref: c, from: from, grown: g, size: 0.4 + 0.5 * g, shut: 0.75 * (1 - g) + 0.12 };
   }
   if (look === 'turning') {
@@ -228,7 +229,7 @@ function _spTake(sp, S) {
   u.uNew.value.set(...(opening ? [opening.r, opening.g, opening.b, 0.9 - 0.6 * (S.grown || 0)] : [0, 0, 0, 0]));
   u.uBack.value.set(...row.back); u.uPale.value.set(...(row.aged ? handRgb(row.aged[1]) : _SP_PALE));
   u.uFall.value.set(S.to ? S.to.r : 0, S.to ? S.to.g : 0, S.to ? S.to.b : 0);
-  u.uTurn.value = S.turn || 0; u.uTurns.value = S.state === 'turn' ? 1.15 : 0;
+  u.uTurn.value = S.turn || 0; u.uTurns.value = S.state === 'turn' ? row.turns || 1.15 : 0;
   u.uVein.value.set(_SP_VEINS[o.vein] || 0, o.veins, o.vein === 'palm' ? 1.1 : o.ruled == null ? 0.35 : o.ruled, o.pale);
   u.uQuilt.value = 0.55 * o.quilt; u.uSunk.value = o.sunk || 0; u.uFine.value = o.fine == null ? 0.75 : o.fine; u.uNet.value = o.net || 0; u.uLobe.value.set(...(Array.isArray(o.lobe) ? o.lobe : [o.lobe || 0.8, 9]));
   u.uWide.value = o.wide || 1;

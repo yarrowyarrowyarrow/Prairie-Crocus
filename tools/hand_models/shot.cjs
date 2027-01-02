@@ -76,7 +76,7 @@ const fs = require('fs');
         // A vine is photographed on a shrub that may be made by hand too: the vine's part, not its host's (V4.69).
         const made = (lastSceneObj.plants || []).filter((q) => standing(q) && WOODY_MODELS[(q.species || '').toLowerCase()]);
         const p = made.find((q) => q.drawn && q.drawn.habit === 'climbing') || made[0];
-        const model = p && WOODY_MODELS[p.species.toLowerCase()], all = p && partFrames(p, sceneMonth, 1);
+        const model = p && WOODY_MODELS[p.species.toLowerCase()], all = p && partFrames(p, sceneMonth, 1, 0, model.over);
         if (all && all.frames.length) {
           // Drawn by rule it is no kind: then the first its model names, which is what the made one standing there is.
           // (`aim` names the part a row wants looked at; else the first it carries this month.)
@@ -86,7 +86,7 @@ const fs = require('fs');
           // The ends that carry one, where those are all over its crown; else the outermost. A plant's parts are dealt its ends in turn.
           const dealt = (q) => (on(q) ? Math.min(of(q.sit.most, 900, q), Math.round(of(q.sit.share, 1, q) * all.total)) : 0);
           const carry = stage ? dealt(part) : 200, before = model.spread ? model.parts.slice(0, model.parts.indexOf(part)).reduce((n, q) => n + dealt(q), 0) : 0;
-          const F = partFrames(p, sceneMonth, before + (model.spread ? carry : 200), model.spread);
+          const F = partFrames(p, sceneMonth, before + (model.spread ? carry : 200), model.spread, model.over);      // (`over`: a spruce's cones are in its top)
           F.frames.splice(0, before);
           const to = new THREE.Vector3(...s.looks_at), v = new THREE.Vector3(), m = new THREE.Matrix4();
           const toward = new THREE.Vector3(...s.at).sub(to).normalize();

@@ -234,7 +234,8 @@ function _spLeaf(B, E, q, a, r, k, fresh) {
   sprigTwig(B, [from, along(P.end * 0.5), along(P.end)], Math.max(0.0005, L * 0.009), Math.max(0.0003, L * 0.006), E.stalk, E.rib, 3);
   for (const [y, ang, size] of P.pairs) {
     for (const side of [1, -1]) {
-      const w = ang + (rnd() - 0.5) * 0.25, ld = _hdUnit(_hdAdd(_hdMul(d, Math.cos(w)), _hdMul(s, side * Math.sin(w))));
+      const w = ang + (rnd() - 0.5) * 0.25, out = _hdUnit(_hdAdd(_hdMul(d, Math.cos(w)), _hdMul(s, side * Math.sin(w))));
+      const ld = P.hang ? _hdUnit(_hdAdd(out, _hdMul(g, P.hang))) : out;
       const ln = _hdUnit(_hdAdd(n, _hdMul(s, -side * (0.18 + 0.3 * rnd()))));
       const lift = _hdUnit(_hdSub(ln, _hdMul(ld, _hdDot(ln, ld))));
       sprigBlade(B, along(y + (rnd() - 0.5) * 0.012), ld, lift, L * P.len * size * (0.9 + 0.2 * rnd()), o, E.pts, [own[0] * 0.75 + 0.25 * rnd(), fresh], bend());
@@ -273,6 +274,7 @@ function sprigBuild(row, L, h, g, seed, how) {
         const az = pair ? turn * 0.12 + j * Math.PI / 2 + i * Math.PI : (row.ranks === 2 ? j * Math.PI + (rnd() - 0.5) * 0.7 : turn + j * 2.39996);
         spot(q, az, k, young, last && !pair);
       }
+      if (last && row.bud.end && !E.leafy) _spBud(B, q.at, q.dir, row.bud.end[0] * (0.85 + 0.3 * E.chance()), row.bud.end[1], budCol);
       if (tw.spines && !(tw.spines.few && thorn() > tw.spines.few)) {            // one long one under each bud, or three; or a thorn at a `few`
         const u = _hdPerp(q.dir), v = _hdCross(q.dir, u), S = tw.spines;
         for (let i = 0; i < S.each; i++) {

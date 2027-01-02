@@ -501,10 +501,10 @@ def validate_plant(
     if frc and not re.fullmatch(r"#[0-9a-fA-F]{6}", frc):
         err(f"fruit_color={frc!r} is not a #rrggbb hex")
 
-    # bark_color / fall_color: empty or #rrggbb (schema v47). An empty
-    # fall_color is meaningful — an evergreen, or a species that doesn't colour
-    # up — so it is never filled in with a guess.
-    for field in ("bark_color", "fall_color"):
+    # bark_color / fall_color: empty or #rrggbb (v47). An empty fall_color means
+    # something (an evergreen, or one that doesn't colour up), so no guess fills
+    # it in; only a tree that is no green in summer has a spring_color (V5.46).
+    for field in ("bark_color", "fall_color", "spring_color"):
         val = (record.get(field) or "").strip()
         if val and not re.fullmatch(r"#[0-9a-fA-F]{6}", val):
             err(f"{field}={val!r} is not a #rrggbb hex")

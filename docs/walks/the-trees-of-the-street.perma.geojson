@@ -3,7 +3,7 @@
   "properties": {
     "schema_version": "1.11",
     "project_name": "The trees of an Edmonton street",
-    "created": "2027-01-02T03:03:57.296731",
+    "created": "2027-01-02T09:20:53.836142",
     "hardiness_zone": null,
     "notes": "",
     "site_config": {
@@ -30,11 +30,11 @@
               53.5176206
             ],
             [
-              -113.47430700309548,
+              -113.47355158085661,
               53.5176206
             ],
             [
-              -113.47430700309548,
+              -113.47355158085661,
               53.517899076464246
             ],
             [
@@ -50,7 +50,7 @@
       },
       "properties": {
         "element_type": "property_boundary",
-        "boundary_id": "b_api_2a42ab5c",
+        "boundary_id": "b_api_51934b10",
         "color": "green",
         "show_lengths": true,
         "show_area": true
@@ -203,7 +203,7 @@
         "element_type": "plant",
         "plant_id": 198,
         "common_name": "Three Flowered Avens (Prairie Smoke, Old Man's Whiskers)",
-        "feature_id": "pf_6f48a9921c8c",
+        "feature_id": "pf_b6bbd9fc8392",
         "quantity": 1
       }
     },
@@ -220,7 +220,7 @@
         "element_type": "plant",
         "plant_id": 134,
         "common_name": "Harebell",
-        "feature_id": "pf_996ea1ff1b0a",
+        "feature_id": "pf_1fb0b45fe6d9",
         "quantity": 1
       }
     },
@@ -237,7 +237,7 @@
         "element_type": "plant",
         "plant_id": 34,
         "common_name": "Blanketflower",
-        "feature_id": "pf_5394fb85b3be",
+        "feature_id": "pf_0679fe1de0c2",
         "quantity": 1
       }
     },
@@ -254,7 +254,7 @@
         "element_type": "plant",
         "plant_id": 43,
         "common_name": "Boreal Yarrow",
-        "feature_id": "pf_58f8df53c19d",
+        "feature_id": "pf_c5fdcbf174a8",
         "quantity": 1
       }
     },
@@ -435,6 +435,150 @@
         "label": "Swedish Columnar Aspen",
         "height_m": 9.0,
         "canopy_radius_m": 0.9,
+        "tree_foliage": "deciduous"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -113.47426469945009,
+          53.51766192231405
+        ]
+      },
+      "properties": {
+        "element_type": "existing_tree",
+        "struct_id": "existing_tree",
+        "label": "Japanese Tree Lilac",
+        "height_m": 5.6,
+        "canopy_radius_m": 2.2,
+        "tree_foliage": "deciduous"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -113.47420124398202,
+          53.51772300747395
+        ]
+      },
+      "properties": {
+        "element_type": "existing_tree",
+        "struct_id": "existing_tree",
+        "label": "Chokecherry",
+        "height_m": 6.2,
+        "canopy_radius_m": 2.5,
+        "tree_foliage": "deciduous"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -113.474134766825,
+          53.51766192231405
+        ]
+      },
+      "properties": {
+        "element_type": "existing_tree",
+        "struct_id": "existing_tree",
+        "label": "Amur Maple",
+        "height_m": 5.0,
+        "canopy_radius_m": 2.6,
+        "tree_foliage": "deciduous"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -113.47406224629007,
+          53.51772660071865
+        ]
+      },
+      "properties": {
+        "element_type": "existing_tree",
+        "struct_id": "existing_tree",
+        "label": "European Mountain Ash",
+        "height_m": 7.8,
+        "canopy_radius_m": 2.9,
+        "tree_foliage": "deciduous"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -113.47398670406619,
+          53.5176637189364
+        ]
+      },
+      "properties": {
+        "element_type": "existing_tree",
+        "struct_id": "existing_tree",
+        "label": "Mayday",
+        "height_m": 7.6,
+        "canopy_radius_m": 3.0,
+        "tree_foliage": "deciduous"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -113.47387490157485,
+          53.51766551555875
+        ]
+      },
+      "properties": {
+        "element_type": "existing_tree",
+        "struct_id": "existing_tree",
+        "label": "Amur Cherry",
+        "height_m": 7.5,
+        "canopy_radius_m": 3.0,
+        "tree_foliage": "deciduous"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -113.47377518583932,
+          53.51766551555875
+        ]
+      },
+      "properties": {
+        "element_type": "existing_tree",
+        "struct_id": "existing_tree",
+        "label": "Ohio Buckeye",
+        "height_m": 6.8,
+        "canopy_radius_m": 2.8,
+        "tree_foliage": "deciduous"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -113.47364827490318,
+          53.51768707502695
+        ]
+      },
+      "properties": {
+        "element_type": "existing_tree",
+        "struct_id": "existing_tree",
+        "label": "Laurel Leaf Willow",
+        "height_m": 10.5,
+        "canopy_radius_m": 4.6,
         "tree_foliage": "deciduous"
       }
     }

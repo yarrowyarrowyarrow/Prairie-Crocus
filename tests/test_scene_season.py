@@ -186,6 +186,21 @@ class LeavesDropAlike(unittest.TestCase):
                                  "green", "green", "green", "turning", "bare",
                                  "bare", "bare"])
 
+    def test_a_tree_may_turn_later_than_the_rest(self):
+        """An ash is gold while a mountain ash is green, and the mountain ash
+        is orange when the ash is bare (V5.46, data/town_trees.json)."""
+        def look(plant, month):
+            return scene_season.plant_season(plant, _on(month), self.cal)
+        late = dict(TREE, turns_late=26, falls_late=14)
+        self.assertEqual(look(late, 9), {"look": "green"})
+        self.assertEqual(look(late, 10), {"look": "turning", "t": 1.0})
+        for month in (1, 2, 3, 4, 5, 6, 7, 8, 11, 12):
+            self.assertEqual(look(late, month), look(TREE, month), month)
+        half = look(dict(TREE, turns_late=10), 9)
+        self.assertEqual(half["look"], "turning")
+        self.assertTrue(0.2 < half["t"] < look(TREE, 9)["t"], half)
+        self.assertEqual(look(dict(TREE, turns_late=10), 10), {"look": "bare"})
+
     def test_an_evergreen_carries_no_season(self):
         for month in (1, 4, 7, 10):
             self.assertIsNone(
@@ -339,6 +354,20 @@ class TheViewerAndTheAnimalsAgree(unittest.TestCase):
             "console.log(JSON.stringify([held(c, {}, {}), held(c, {}, { leaf_surface: 'pubescent' })]));")
         self.assertGreater(plain, 0.4)
         self.assertLess(felted, 0.3)
+
+    @skip_without_node
+    def test_a_tree_that_is_still_green_has_dropped_no_leaves(self):
+        """The share of a fall's leaves that lie is the whole yard's, and a tree
+        that turns late has not let go of its own yet (V5.46). In spring last
+        year's lie under every one."""
+        rule = re.search(r"^  const dropped = (.+);$", _js("02k-litter.js"), re.M).group(1)
+        fall, spring = run_node(
+            "const of = (old) => " + rule + ";"
+            "const late = (look, t) => ({ turns_late: 20, season: { look: look, t: t } });"
+            "const all = (old) => [{ season: { look: 'turning', t: 0.9 } }, late('green'), late('turning', 0.4), late('bare')].map(of(old));"
+            "console.log(JSON.stringify([all(false), all(true)]));")
+        self.assertEqual(fall, [1, 0, 0.4, 1])
+        self.assertEqual(spring, [1, 1, 1, 1])
 
     def test_every_ground_python_decides_the_viewer_knows(self):
         src = _js("01d-season.js") + _js("02-plants.js") + _js("02c-site.js")

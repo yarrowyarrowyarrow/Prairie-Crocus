@@ -40,7 +40,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
 
-from src.taxon_names import two_words  # noqa: E402
+from src import town_trees  # noqa: E402
 from tests._support import run_node, skip_without_node, slow  # noqa: E402
 from tests.test_hand_models import _STUBS  # noqa: E402  (the layer evaluates under the herbs' own stubs)
 
@@ -144,8 +144,8 @@ function widestGap(B) {
 def _catalogue():
     """Every body the layer may draw: the catalogue's plants and an orchard's trees (V5.21)."""
     import model_references as mr
-    rows = mr.rows_by_name().values()
-    return {two_words(r["scientific_name"]): r for r in rows}
+    rows = mr.rows_by_name()
+    return {mr.look_of(sci, rows): r for sci, r in rows.items()}
 
 
 def _months(row):
@@ -1027,7 +1027,7 @@ class TheTools(unittest.TestCase):
                 self.assertEqual([n for n in row["refs"] if n not in have], [])
 
     def test_every_model_has_a_row_and_every_row_a_model(self):
-        have = {two_words(sci) for sci in self.plan}
+        have = {_key(sci) for sci in self.plan}
         self.assertEqual(have, set(_models()), "tools/hand_models/woody_shots.json: a row with the model")
 
     def test_a_row_asks_only_for_views_there_are(self):
@@ -1166,7 +1166,9 @@ LYING = {"how": "along", "back": 1, "share": 0.3, "most": 300}
 
 
 def _key(sci):
-    return two_words(sci)
+    """What the viewer knows a plant by: its first two words, or its record's (V5.46)."""
+    import model_references as mr
+    return mr.look_of(sci, {r["scientific_name"]: r for r in town_trees.trees()})
 
 
 def _scenes():

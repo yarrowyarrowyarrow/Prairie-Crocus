@@ -110,6 +110,15 @@ def rows_by_name() -> dict:
     return rows
 
 
+def look_of(sci: str, rows: dict | None = None) -> str:
+    """The name the viewer knows a plant's body, leaves and model by: the first
+    two words of its scientific name in lower case, or the ones its record gives
+    where those are another plant's. The purple chokecherry of the boulevards is
+    ``prunus schubert``, and the wild shrub stays ``prunus virginiana`` (V5.46)."""
+    from src.scene_contract import _species_of
+    return _species_of((rows if rows is not None else rows_by_name()).get(sci) or {"scientific_name": sci})
+
+
 def plants(args) -> list:
     """Catalogue rows for the plants asked for, in catalogue order."""
     rows = _load(MASTER, [])

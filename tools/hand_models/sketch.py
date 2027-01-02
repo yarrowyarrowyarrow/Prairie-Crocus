@@ -22,8 +22,6 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
-from src.taxon_names import two_words          # noqa: E402
-
 SKY, LAWN, WOOD, FRAME = (205, 222, 240), (150, 170, 110), (110, 70, 50, 220), (200, 60, 60, 160)
 
 _GROW = """
@@ -31,6 +29,7 @@ const JOBS = %s, PS = %s, res = [], short = (v) => +v.toFixed(4);
 let AX = [], ENDS = 0, G = null, FIT = [1, 1];
 { const was = _wdGeometry; _wdGeometry = (B, sy, sxz) => { FIT = [1 / sy, sxz / sy]; return was(B, sy, sxz); }; }
 { const was = _hbWood; _hbWood = (g, pts, rs) => { AX.push({ pts, rs }); return was(g, pts, rs); }; }
+{ const was = _crTrunk; _crTrunk = (g, pts, r, own, at) => { AX.push({ pts, rs: pts.map((q, i) => (at ? at(i / (pts.length - 1)) : r)) }); return was(g, pts, r, own, at); }; }
 { const was = _hbEnds; _hbEnds = (g, ...a) => { const e = was(g, ...a); ENDS = e.length; G = g; return e; }; }
 for (const [sp, over] of JOBS) {
   AX = [];
@@ -38,7 +37,7 @@ for (const [sp, over] of JOBS) {
   if (crown) p.drawn.crown = crown;
   if (clear != null) p.drawn.clear = clear;
   HABITS[sp] = Object.assign({}, keep, row);
-  const made = buildWoodyGeo(p, 0).foliageGeo.userData.woody;
+  const made = (p.drawn.body === 'crown' ? buildCrownGeo : buildWoodyGeo)(p, 0).foliageGeo.userData.woody;      // (a tree on its trunk, not as a shrub: V5.46)
   HABITS[sp] = keep;
   res.push({ species: sp, over, tall: G.P.H, reach: G.P.R, ends: ENDS, built: [FIT[0] / G.P.H, FIT[1]], triangles: made.triangles, budget: G.P.budget,
     cards: Array.from(G.F.pos, short), wood: AX.map((a) => ({ line: a.pts.map((q) => q.map(short)), thick: a.rs.map((r) => +r.toFixed(5)) })) });
@@ -92,13 +91,14 @@ def drawn(one: dict, size: int):
 
 
 def jobs_of(words: list) -> list:
-    """[(species in lower case, its settings)] from the command line."""
-    jobs: list = []
+    """[(the name the viewer knows it by, its settings)] from the command line."""
+    from scripts.model_references import look_of, rows_by_name
+    jobs, rows = [], rows_by_name()
     for w in words:
         if w.startswith("{"):
             jobs[-1] = (jobs[-1][0], json.loads(w))
         else:
-            jobs.append((two_words(w), {}))
+            jobs.append((look_of(w, rows), {}))
     return jobs
 
 

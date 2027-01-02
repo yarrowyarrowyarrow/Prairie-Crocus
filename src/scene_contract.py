@@ -578,6 +578,11 @@ def build_scene(project: dict, *, year: int = 0,
             # back to its per-genus defaults, so this can only add fidelity.
             "bark_color": plant.get("bark_color") or "",
             "fall_color": plant.get("fall_color") or "",
+            # The green its leaves come out in, where the summer's is no darker
+            # a form of it (a purple chokecherry's), and how many days after
+            # the rest it turns and is bare (V5.46, scene_season.py).
+            **{k: plant[k] for k in ("spring_color", "turns_late", "falls_late")
+               if plant.get(k)},
             # Surface character (schema v52) — which procedural bark grain and
             # leaf surface the viewer draws (01b-surface.js). Additive like the
             # rest of this block; empty falls back to a per-genus bark default

@@ -36,7 +36,7 @@ import side  # noqa: E402
 import sketch  # noqa: E402
 import walk  # noqa: E402
 from src import town_trees  # noqa: E402
-from src.taxon_names import two_words  # noqa: E402
+from src.scene_contract import _species_of  # noqa: E402
 
 try:
     import numpy as np
@@ -160,7 +160,7 @@ class TheGreens(unittest.TestCase):
         """A name nothing matches is a tint nothing wears."""
         table = greens.tints(greens.LEAVES.read_text(encoding="utf-8"))
         self.assertGreater(len(table), 30)
-        names = {two_words(r["scientific_name"])
+        names = {_species_of(r)
                  for r in json.loads((ROOT / "data" / "plants_master.json").read_text(encoding="utf-8")) + list(town_trees.trees())}
         self.assertEqual(set(table) - names, set())
         self.assertEqual(greens.WHOLE - set(table), set())

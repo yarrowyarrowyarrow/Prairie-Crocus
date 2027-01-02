@@ -141,7 +141,7 @@ PLACED = (("bench", 11.2, 16.9), ("fire_pit", 21.6, 13.6), ("compost_bin", 20.0,
           ("snag", 3.2, 23.6), ("bee_log", 6.9, 5.4), ("bee_hotel", 11.4, 7.6), ("pergola", 3.2, 28.2, 90.0), ("cabana", 22.8, 27.4, 90.0), ("door", 13.2, 21.75), ("downspout", 19.2, 21.75), ("spigot", 6.95, 24.0))
 
 STREET = "the-trees-of-the-street.perma.geojson"
-STREET_M = (47.0, 31.0)
+STREET_M = (97.0, 31.0)
 STREET_LAID = (("building", {"building": "house", "height_m": 6.2}, 18.0, 17.0, 31.0, 27.0), ("path", {}, 23.9, 0.0, 25.1, 16.9),
                ("bed", {}, 18.4, 14.6, 23.0, 16.4))
 STREET_STANDS = (("Geum triflorum", 19.2, 15.2), ("Campanula rotundifolia", 20.1, 15.7), ("Gaillardia aristata", 21.0, 15.1), ("Achillea borealis", 22.0, 15.7))
@@ -149,7 +149,11 @@ STREET_STANDS = (("Geum triflorum", 19.2, 15.2), ("Campanula rotundifolia", 20.1
 TREES = (("Green Ash", "deciduous", 6.0, 4.5, 12.5, 4.3), ("Crabapple", "deciduous", 14.6, 5.4, 4.6, 2.2), ("Siberian Crabapple", "deciduous", 31.5, 5.6, 6.2, 2.2),
          ("Littleleaf Linden", "deciduous", 40.0, 4.6, 9.5, 3.4), ("Colorado Spruce", "evergreen", 5.0, 16.0, 13.0, 3.1), ("Siberian Larch", "deciduous", 11.6, 24.6, 16.0, 3.2),
          ("Scots Pine", "evergreen", 42.0, 19.0, 13.5, 3.8), ("Swedish Columnar Aspen", "deciduous", 33.6, 12.4, 9.5, 0.9),
-         ("Swedish Columnar Aspen", "deciduous", 33.6, 15.0, 10.0, 0.95), ("Swedish Columnar Aspen", "deciduous", 33.6, 17.6, 9.0, 0.9))
+         ("Swedish Columnar Aspen", "deciduous", 33.6, 15.0, 10.0, 0.95), ("Swedish Columnar Aspen", "deciduous", 33.6, 17.6, 9.0, 0.9),
+         # The flowering ones (V5.46, F588), on the lawn beside the house's, so that the street sees them all at once.
+         ("Japanese Tree Lilac", "deciduous", 49.8, 4.6, 5.6, 2.2), ("Chokecherry", "deciduous", 54.0, 11.4, 6.2, 2.5), ("Amur Maple", "deciduous", 58.4, 4.6, 5.0, 2.6),
+         ("European Mountain Ash", "deciduous", 63.2, 11.8, 7.8, 2.9), ("Mayday", "deciduous", 68.2, 4.8, 7.6, 3.0),
+         ("Amur Cherry", "deciduous", 75.6, 5.0, 7.5, 3.0), ("Ohio Buckeye", "deciduous", 82.2, 5.0, 6.8, 2.8), ("Laurel Leaf Willow", "deciduous", 90.6, 7.4, 10.5, 4.6))
 
 
 def _yard(name: str, wide: float, deep: float):
