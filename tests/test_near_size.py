@@ -178,6 +178,7 @@ class TestInTheViewer(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         import render_yard as ry
+        from src.bird_body_plan import appearance
         from tests.test_figures import _as_told
         from tests.test_quick_scene import _BUILT, _PAGE
         if ry.find_chromium() is None:
@@ -193,7 +194,7 @@ class TestInTheViewer(unittest.TestCase):
             design.place_plant(kinds["Wild Bergamot"]["id"], *corner(e, 0))
         scene = ry.scene(design.as_dict(), 5, 7, 13)
         plants, animals = scene["plants"], []
-        bee, bird = _as_told("bee", "Agapostemon virescens", 0)[:2], ("bird", {"body": "#7a5a3a", "belly": "#e0d2b0", "wing": "#3a2a1e", "anim": "perch"})
+        bee, bird = _as_told("bee", "Agapostemon virescens", 0)[:2], ("bird", appearance("Black-capped Chickadee", "Poecile atricapillus"))
         for n, ((kind, app), plant) in enumerate(zip((bee, bee, bird), (plants[0], plants[1], plants[1]))):
             size = _bee(10) if kind == "bee" else W._size_for({"taxon": "bird"}, {"kind": "bird"}, bird_m={"wingspan_mm": 203})
             route = [[plant["x"], plant["y"], round(plant["height_m"] * 0.9, 2)]]

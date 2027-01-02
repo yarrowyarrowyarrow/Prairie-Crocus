@@ -289,8 +289,8 @@ function critterFigure(spec, app) {
   // the 19-roster.js regression is what belt-and-braces is for.
   const F = (typeof _CRITTER_FACTORY !== 'undefined') ? _CRITTER_FACTORY : {};
   const make = F[spec.kind] || F[app.kind];
-  // A bird, a bat or a mouse is its baked model first (09-models.js), and the one in code
-  // where that is not there. An insect has no baked one: it is built (21b-insects.js, V5.30).
+  // A bat or a mouse is its baked model first (09-models.js), and the one in code where that is not
+  // there. An insect and a bird have no baked one: they are built (21b-insects.js, V5.30; 21k-birds.js, V5.38).
   const obj = (window.glbCritter && window.glbCritter(spec.kind, app)) || (make && make(app));
   if (!obj) return null;
   // Life size, before anything measures or positions it (V2.46).
@@ -314,6 +314,13 @@ function critterFigure(spec, app) {
   return obj;
 }
 
+// How far over the ground an animal is put. `??`: a bird's feet ARE at 0 (V2.97), and a goose's on a pond are under
+// it (V5.38: kept at 0 it floated 7 cm too high). Nothing goes about under the snow (V4.83).
+function _putAt(x, y, h) {
+  const snow = typeof snowTopAt === 'function' ? snowTopAt(x, y) : 0;
+  return snow > 0 ? Math.max(h ?? 0.3, snow) : h ?? 0.3;
+}
+
 function rebuildWildlife() {
   disposeWildlife();
   if (!WILDLIFE.length) return;
@@ -326,9 +333,7 @@ function rebuildWildlife() {
     if (!obj) continue;
     const gy = terrainHeightAt(spec.x, spec.y, lastTerrain);
     const anchor = new THREE.Vector3(spec.x, gy, -spec.y);
-    // `??`: a bird's feet ARE at 0 (V2.97). Nothing goes about under the snow (V4.83).
-    const upTo = (x, y, h) => Math.max(h ?? 0.3, typeof snowTopAt === 'function' ? snowTopAt(x, y) : 0);
-    obj.position.set(anchor.x, gy + upTo(spec.x, spec.y, spec.h), anchor.z);
+    obj.position.set(anchor.x, gy + _putAt(spec.x, spec.y, spec.h), anchor.z);
     // Backref so hover can name the creature + the plant it's using.
     obj.userData.critterInfo = { name: spec.name || '', on: spec.on || '',
                                  rel: spec.rel || '', kind: spec.kind,
@@ -364,14 +369,14 @@ function rebuildWildlife() {
     const shadow = makeCritShadow(drawn > 0
       ? Math.max(0.05, Math.min(flier ? 0.5 : 0.4, drawn * 2.2))
       : (flier ? 0.5 : 0.4));
-    shadow.position.set(anchor.x, gy + 0.02 + upTo(spec.x, spec.y, 0), anchor.z);
+    shadow.position.set(anchor.x, gy + 0.02 + _putAt(spec.x, spec.y, 0), anchor.z);
     // Route: the plants this species uses, as world targets (x, ground+perchH, z).
     // The animal travels between them (V2.13) instead of orbiting one plant.
     const route = (spec.route && spec.route.length ? spec.route
                    : [[spec.x, spec.y, spec.h ?? 0.3]]).map(w => {
       const at = new THREE.Vector3(w[0], 0, -w[1]);
       if (obj.userData.anim === 'walk' || obj.userData.anim === 'ground') resolveCritterCollision(at, 0.25);      // beside its plant, and not in the garage (V5.30)
-      at.y = terrainHeightAt(at.x, -at.z, lastTerrain) + upTo(at.x, -at.z, w[2]);
+      at.y = terrainHeightAt(at.x, -at.z, lastTerrain) + _putAt(at.x, -at.z, w[2]);
       return at;
     });
     if (obj.userData.anim === 'walk' || obj.userData.anim === 'ground') obj.position.copy(route[0]);
@@ -413,7 +418,7 @@ const _WILD_MOVE = {
   // V2.45b: 4.5 m/s crossed a 20 m yard in under three seconds, and with
   // the old exponential ease most of that happened in the first half
   // second. Halved so a bird can actually be watched.
-  perch:  { spd: 2.2, dwell: 3.2, bob: 0.02 },   // birds: fly, then a long sit
+  perch:  { spd: 2.2, dwell: 3.2, bob: 0.02 },   // birds: fly, then a long sit (`bob`: how far its twig dips as it lands)
   ground: { spd: 2.2, dwell: 1.4, bob: 0.0 },    // mammals: scurry then freeze
   // V2.97 (F174): a grouse, a crane or a goose walks, a duck swims (the same
   // motion at the waterline), and a hawk with no tree circles without landing,
@@ -465,8 +470,8 @@ function critterHeading(dx, dz) {
 const _PERCH_PITCH = 0.45;         // nose-up, the way a passerine sits on a twig
 const _MAX_DIVE = 0.55;            // rad; a songbird does not stoop like a falcon
 
-// Long wings cannot stay spread on a perch (V2.97): a build with folded wings
-// (FoldL/FoldR) shows them at rest and its spread, beating pair in the air.
+// Long wings cannot stay spread on a perch (V2.97): what is only there at rest (`folds`: a bird's
+// whole shut body, V5.38) shows then, and its beating pair and what is only there in the air, then.
 function _wingState(o, flying) {
   const f = o.userData.folds;
   if (!f || o.userData._flying === flying) return;
@@ -633,10 +638,15 @@ function animateWildlife(tRaw) {
       // The travel branch above climbs `c.pos.y` toward the next perch, and
       // this line then threw that away and used `tgt.y` — so a bird was drawn
       // at its destination's height for the whole crossing, whatever its own
-      // path was doing. The idle bob belongs to a perched bird; in the air the
-      // bound offset below is the vertical motion.
-      o.position.y = c.pos.y + (flying ? 0 : Math.sin(t * 0.003 + ph) * mv.bob);
-      if (!flying) o.rotation.y = ph + Math.sin(t * 0.0009 + ph) * 0.4;   // look around
+      // path was doing. In the air the bound offset below is the vertical motion.
+      //
+      // At rest it has a twig of its own under it, which goes where it goes (V5.38). So it sits the way it came and does not
+      // look about by turning round, the twig with it: the twig dips as it lands, springs, and comes to rest but for a breath.
+      if (flying) c.sat = null;
+      else if (!c.sat) c.sat = { at: t, yaw: c.yaw === undefined ? ph : c.yaw };
+      const sits = flying ? 0 : Math.max(0, t - c.sat.at) / 1000;
+      o.position.y = c.pos.y - Math.sin(sits * 10) * mv.bob * (0.1 + 0.9 * Math.exp(-1.8 * sits));
+      if (!flying) o.rotation.y = c.sat.yaw + Math.sin(t * 0.0009 + ph) * 0.06;
       // Wings BEAT in flight and fold on the perch. This branch never called
       // flapWings at all, so every bird in the app sat with its wings locked in
       // the authored rest pose — sticking straight out sideways — and crossed
@@ -662,6 +672,7 @@ function animateWildlife(tRaw) {
       o.position.y = c.afloat ? c.pos.y : _footing(c, tgt, mv.spd * c.speed, dt);      // on the water of its pond, or on the ground it walks over
       o.rotation.x = 0;
       _wingState(o, false);
+      if (!c.afloat && typeof birdSteps === 'function') birdSteps(o, dt);
       if (c.shadow) c.shadow.position.set(o.position.x, _goesGround(o.position.x, o.position.z) + 0.02, o.position.z);
     } else if (c.anim === 'ground') {
       const hop = c.dwell > 0 ? 0 : Math.abs(Math.sin(t * 0.02 + ph)) * 0.06;

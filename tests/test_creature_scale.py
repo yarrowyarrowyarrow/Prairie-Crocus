@@ -364,7 +364,12 @@ class TestBirdsFlyLikeBirds(unittest.TestCase):
         code = _code("07-wildlife.js")
         self.assertNotIn("o.position.y = tgt.y + Math.sin(t * 0.003 + ph) * mv.bob;",
                          code, "the flying bird is pinned to its target's height")
-        self.assertIn("o.position.y = c.pos.y + (flying ? 0 : Math.sin(t * 0.003 + ph) * mv.bob);", code)
+        # Its own height, and nothing added to it in the air. What is added is its
+        # twig dipping as it lands (V5.38; an endless bob until then), by the time it
+        # has sat, which is none while it flies.
+        self.assertIn("o.position.y = c.pos.y - Math.sin(sits * 10) * mv.bob", code)
+        self.assertIn("const sits = flying ? 0 : ", code,
+                      "what belongs to a perched bird is added to a flying one")
 
     def test_the_dip_is_still_derived_and_not_a_tuned_wobble(self):
         """"Are we basing their flight path on anything?" — yes, and it has to

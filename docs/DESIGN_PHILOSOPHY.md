@@ -215,6 +215,8 @@ Yong's Umwelt research, Deutscher's linguistic relativity, Berger's visual cultu
 > Since V5.30 the insects of a yard are drawn in 3D as what they are (`src/insect_forms.py`,
 > `src/lep_looks.py`, F173, F568): each with the body, the colours and the length of its genus,
 > sitting on a flower of the plant it is recorded on, and a click on its name takes the eye to it.
+> Since V5.38 its 49 birds are too (`src/bird_forms.py`, F118): each in its own plumage, feather by
+> feather, holding what it sits on, and known from the path by its marks.
 > **State: strong** — site forces, seasonality, the real site, winter snow microsites, a single
 > bee's world, the food web itself, active recall, a guided course, a presentable tour and now the
 > catalogue as a reference work are all made visible. What is *not* yet visible is the thing the

@@ -785,17 +785,13 @@ NODE_BODY = "Body"
 NODE_HEAD = "Head"
 NODE_WING_L = "WingL"
 NODE_WING_R = "WingR"
-NODE_BEAK = "Beak"
 NODE_TAIL = "Tail"
 NODE_EAR_L = "EarL"
 NODE_EAR_R = "EarR"
 
 # Fauna material names → what the viewer tints them with (09-models.js
 # _glbFaunaMat). The Blender materials are neutral-coloured placeholders.
-MAT_DARK = "MatDark"          # beak, legs, eyes  <- app.dark
-MAT_BODY = "MatBody"          # bird              <- app.body
-MAT_BELLY = "MatBelly"        # bird belly        <- app.belly
-MAT_WING = "MatWing"          # bird wing, tail   <- app.wing
+MAT_DARK = "MatDark"          # the mouse's tail  <- app.dark
 MAT_FUR = "MatFur"            # mammal fur        <- app.body
 MAT_MEMBRANE = "MatMembrane"  # bat wing membrane (fixed dark)
 

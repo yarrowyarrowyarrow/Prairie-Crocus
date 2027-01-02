@@ -13,19 +13,21 @@ where it could not be teaches the opposite.
 
 Two things here, both decided once, in Python, for the viewer to draw:
 
-* **the body** — the build in ``html/assets/models/fauna_bird.glb``, from the
-  bird's GENUS (:data:`PLAN_BY_GENUS`), a recorded field, where the name words
-  could only ever find woodpeckers and hummingbirds;
+* **the body** — its BUILD, one of nine, from the bird's GENUS
+  (:data:`PLAN_BY_GENUS`), a recorded field, where the name words could only ever
+  find woodpeckers and hummingbirds. The build says where it stands and how it
+  sits. What the bird looks like is its own since V5.38 (F118): its form is a row of
+  ``src/bird_forms.py`` and its colours one of ``src/bird_plumage.py``, which
+  :func:`appearance` sends as ``look`` and the viewer draws
+  (``html/scene3d/21k-birds.js``);
 * **where it stands** — :func:`place`, by the build's stance: perched in a crown
   (the songbirds, as before), on the top of a real tree (hawks, owls), on the
   ground beside its plant (grouse, cranes), or on a pond's water (ducks, geese).
 
-The builds are authored in ``scripts/blender/assetlib/bird_builds.py`` with
-their wings at their birds' real span, so the model's width is its wingspan;
-this module mirrors the three numbers the placement needs from there
-(:data:`PERCH_PITCH`, :data:`WATERLINE`, :data:`PERCH_FOOT`) and
-``tests/test_bird_body_plan.py`` keeps the copies equal. The colours are the table ``scene_wildlife`` carried,
-moved unchanged: bird colours are F172's, and need a source.
+Three numbers of the bodies are needed to place them (:data:`PERCH_PITCH`,
+:data:`WATERLINE`, :data:`PERCH_FOOT`). They were the baked builds' until V5.38, and
+the bodies drawn since are made to them: ``tests/test_bird_forms.py`` holds that a
+hawk's soles are where its tree's top is, and that a swimmer lies in the water.
 
 Qt-free and DB-free.
 """
@@ -35,6 +37,7 @@ from __future__ import annotations
 import math
 from typing import Callable, Optional
 
+from src import bird_forms
 from src.pond_habit import POND_WATER_RX, POND_WATER_RY, WATER_SURFACE_M
 
 # ── The body ──────────────────────────────────────────────────────────────────
@@ -72,18 +75,15 @@ STANCE = {"passerine": "crown", "woodpecker": "crown", "hummer": "crown",
           "crane": "ground", "duck": "water", "goose": "water"}
 
 #: How far a build is tipped nose-up on a perch, radians; the songbirds use the
-#: viewer's own 0.45. Mirrors assetlib/bird_builds.BIRD_PERCH_PITCH: the hawk
-#: and owl are built level, as they fly, with their heads turned down by about
-#: as much, so upright on the branch they look ahead.
+#: viewer's own 0.45. A hawk sits about 55 degrees from the level and an owl nearly
+#: upright; each body is drawn as it sits and turned back by this (21k-birds.js).
 PERCH_PITCH = {"raptor": 1.0, "owl": 1.2}
 
-#: How high above its feet a swimming build floats, per metre of wingspan
-#: (assetlib/bird_builds.waterline).
+#: How high above its feet a swimming build floats, per metre of wingspan.
 WATERLINE = {"duck": 0.1062, "goose": 0.118}
 
-#: How far below its centre a tree build's body reaches on the perch, per metre
-#: of wingspan (assetlib/bird_builds.perch_foot): its centre sits this high over
-#: the top it grips.
+#: How far below its centre a tree build's feet are, per metre of wingspan: its centre
+#: sits this high over the top it grips (``foot_at`` in src/bird_forms.py).
 PERCH_FOOT = {"raptor": 0.1052, "owl": 0.1367}
 
 #: A hawk or owl perches only on a tree drawn at least this tall, on its top.
@@ -109,40 +109,15 @@ def plan_for(scientific_name: str, common_name: str = "") -> str:
 
 
 def appearance(name: str, scientific_name: str = "") -> dict:
-    """The appearance bag the viewer draws a bird from.
-
-    The colours are ``scene_wildlife``'s name table, unchanged (V2.97 moved it
-    here): the look of a species nobody has described, which F172 will correct
-    against a source. The build, whether it hovers, and how it sits come from
-    :func:`plan_for`."""
-    n = (name or "").lower()
+    """The appearance bag the viewer draws a bird from: its build, how it moves and sits,
+    and its ``look``, which is its species' own (src/bird_forms.py) or, for a bird that
+    nobody has looked at yet, a plain one's of its build."""
     plan = plan_for(scientific_name, name)
-
-    def spec(body, belly, wing, size=1.0):
-        out = {"kind": "bird", "body": body, "belly": belly, "wing": wing,
-               "size": size, "hummer": plan == "hummer", "build": plan,
-               "anim": "hover" if plan == "hummer" else "perch"}
-        if plan in PERCH_PITCH:
-            out["perch_pitch"] = PERCH_PITCH[plan]
-        return out
-    if "hummingbird" in n:          return spec("#2f7d4f", "#d8cbb0", "#3a2a20", 0.5)
-    if "goldfinch" in n:            return spec("#e8c72e", "#f0e6b0", "#1c1c14", 0.7)
-    if "waxwing" in n:              return spec("#b79a72", "#d8c8a0", "#3a2c22", 0.85)
-    if "robin" in n:               return spec("#4a4038", "#b5502e", "#2a241e", 1.0)
-    if "blue jay" in n:            return spec("#3f6fb0", "#eef2f5", "#20304a", 1.0)
-    if "jay" in n:                 return spec("#6a7480", "#d8dde0", "#3a4048", 1.0)
-    if "magpie" in n:              return spec("#1c1e22", "#eef2f5", "#20304a", 1.1)
-    if "chickadee" in n:           return spec("#8a8f92", "#e8eef0", "#2a2c2e", 0.55)
-    if "nuthatch" in n:            return spec("#5a6a80", "#c88a5a", "#2a3140", 0.55)
-    if "warbler" in n:             return spec("#e0d24a", "#e7e0a0", "#6a6a2e", 0.55)
-    if "woodpecker" in n or "flicker" in n: return spec("#c8b48a", "#e0d6b8", "#2a241e", 0.8)
-    if "sparrow" in n or "junco" in n or "siskin" in n or "redpoll" in n:
-        return spec("#8a7a60", "#d8cbb0", "#3a3026", 0.6)
-    if "grosbeak" in n:            return spec("#b5482e", "#d8a0a0", "#3a2620", 0.75)
-    if "hawk" in n or "kestrel" in n or "merlin" in n: return spec("#7a5a3a", "#e0d2b0", "#3a2a1e", 1.2)
-    if "owl" in n:                 return spec("#6a5a44", "#c8b48a", "#3a3020", 1.2)
-    if "grouse" in n:              return spec("#7a6a4a", "#c0a878", "#3a3020", 1.1)
-    return spec("#8a7a60", "#cbbb90", "#3a3026", 0.7)
+    out = {"kind": "bird", "build": plan, "anim": "hover" if plan == "hummer" else "perch",
+           "look": bird_forms.look_for(scientific_name, plan)}
+    if plan in PERCH_PITCH:
+        out["perch_pitch"] = PERCH_PITCH[plan]
+    return out
 
 
 # ── Where it stands ───────────────────────────────────────────────────────────
@@ -272,8 +247,7 @@ def _ground_spot(p, seed, drawn_height):
 def _on_the_ground(creature, anchor, plants, food, seed, drawn_height,
                    rels=None):
     """Stand at its plant and walk between its plants, pausing to feed. Feet
-    on the ground: a ground build's origin is its feet
-    (assetlib/bird_builds.GROUND_BUILDS). Only its own plants since V4.10
+    on the ground: a ground build's origin is its feet. Only its own plants since V4.10
     (F323): the two nearest others it once walked to were unrelated filler."""
     stops = [anchor] + [q for q in food if q is not anchor][:3]
     route = [_ground_spot(q, seed + i, drawn_height) for i, q in enumerate(stops)]

@@ -71,10 +71,10 @@ seeds, same bytes) if you want CI-style confidence.
   frame base z=0 / height 1 / half-width 0.5; `COLOR_0` = grayscale AO
   (the app tints per instance — never bake hue); deciduous `bark` is a
   complete winter silhouette.
-- **Fauna** (birds, the bat and the mouse; an insect is built in the viewer
-  since V5.30): named nodes (`WingL`/`WingR` origin at the hinge, `Beak`,
-  `EarL`, `Tail`…) and named materials (`MatBody`, `MatWing`…) — the
-  viewer swaps materials by name and animates the wing nodes.
+- **Fauna** (the bat and the mouse; an insect is built in the viewer since
+  V5.30, a bird since V5.38): named nodes (`WingL`/`WingR` origin at the
+  hinge, `EarL`, `Tail`…) and named materials (`MatFur`, `MatMembrane`,
+  `MatDark`): the viewer swaps materials by name and animates the wing nodes.
 - **Budgets**: `conventions.TRI_BUDGETS` — the build **fails** on violation.
 
 Missing/broken files never break the app: the viewer silently falls back to

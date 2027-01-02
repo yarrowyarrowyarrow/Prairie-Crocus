@@ -329,6 +329,8 @@ is where they get raised; see
 looks), other insects and mammals still have no morphology columns at all. What the
 3D view draws of an insect nobody described is, since V5.30, a likeness of its genus
 (`src/insect_forms.py`, `src/lep_looks.py`): an estimate kept in the code, and not data.
+So is, since V5.38, what it draws of each of the 49 birds (`src/bird_forms.py`,
+`src/bird_plumage.py`), but for the wingspan, which is the record's.
 
 **Where the real numbers are.** They exist, and they are not importable: Flora
 of North America gives ray counts and laminae lengths outright (vols 19–21 cover

@@ -261,6 +261,8 @@ added; trust the source over this list).
 | `src/scene_wildlife.py` | populate a 3D scene with the animals the design's plants |
 | `src/insect_forms.py` | which body, colours and length each bee, wasp, fly, beetle, bug, ant and grasshopper has in 3D, by genus (V5.30, F173; Qt-free) |
 | `src/lep_looks.py` | the same for butterflies and moths, with the marks on their wings (V5.30, F173; Qt-free) |
+| `src/bird_forms.py` | the outline, length, bill, tail, legs and wings each of the 49 birds has in 3D; the viewer builds it (V5.38, F118; Qt-free) |
+| `src/bird_plumage.py` | the same birds' colours and marks, part by part (V5.38, F118; Qt-free) |
 | `src/forage_round.py` | a creature's round in the 3D: the plantings it uses now, nearest of each kind first, flower head to flower head (V4.10, F323; Qt-free) |
 | `src/web_assets.py` | a localhost HTTP server for the built-in 3D viewer (V1.77) and the map (V4.40) |
 

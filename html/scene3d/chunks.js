@@ -394,6 +394,11 @@ window.SCENE3D_CHUNKS = [
   // 07-wildlife.js's animateWildlife and 05-flowers.js's still, each typeof-guarded.
   'scene3d/21g-seats.js',
   'scene3d/21h-goings.js',
+  // V5.38 (F118): the birds: a sheet of painted feathers to a look, a body in two poses cut
+  // from it, and the bill, eyes and legs. After 21b-insects.js, whose pen and sums they use.
+  'scene3d/21i-birdplumage.js',
+  'scene3d/21j-birdbody.js',
+  'scene3d/21k-birds.js',
   // V2.89: vines on the tree or shrub beside them (F179). Called from
   // buildPlants after the trees and shrubs have noted where they stand.
   'scene3d/22-vines.js',

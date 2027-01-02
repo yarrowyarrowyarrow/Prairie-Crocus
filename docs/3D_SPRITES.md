@@ -367,9 +367,8 @@ archetypes wherever the difference would be visible:
   attitude machinery, so a nodding brome nods. They are held from flowering
   through winter rather than only in bloom, because that persistence is most of
   what a prairie grass gives a yard from October to April.
-- **Bird builds** — nine outlines since V2.97, selected by `app.build` from
-  `src/bird_body_plan.py`. (The bees' and butterflies', four of each, went in
-  V5.30: below.)
+- **Builds** in one file: three of bird (nine from V2.97), four each of bee and
+  butterfly. (All gone: the insects' in V5.30 and the birds' in V5.38, below.)
 - **Sway follows the site's real wind** (`applySceneWind`), damped inside the
   design's own windbreaks, with each material's wind constant acting as a
   stiffness class.
@@ -456,3 +455,40 @@ python scripts/render_flower_sprites.py   # → docs/3d/flower_sprites.png
 `src.scene_contract.build_scene` (so every field matches the contract the viewer
 reads); `render_flower_sprites.py` extracts the real `makeFlowerTexture` from
 `scene3d.html` (no duplication) and renders it with headless Chromium.
+
+## What V5.38 added: birds with bodies and feathers of their own
+
+Until V5.38 the catalogue's 49 birds wore nine baked outlines, one flat colour to
+each part. Each now has its own form and its own plumage
+([plan](plans/V5.38-birds-with-feathers.md)).
+
+| Shape | Birds |
+|---|---|
+| tit, warbler, finch, thrush, waxwing, jay, nuthatch, dove | 33: the songbirds, with the magpie, and a dove |
+| woodpecker | Downy Woodpecker, Northern Flicker |
+| hummer | three hummingbirds |
+| hawk, falcon, owl | Red-tailed Hawk, Merlin, American Kestrel, Great Horned Owl |
+| grouse, ptarmigan | Ruffed Grouse, three ptarmigans |
+| duck, goose, crane | Northern Shoveler, Snow Goose, Sandhill Crane |
+
+- **Python says what, the viewer draws it.** `src/bird_forms.py` has eighteen
+  shapes and a row for each bird (span, length, tail, bill, and what else
+  differs); `src/bird_plumage.py` its colours, as marks on the head and the body
+  (a crown, a bib, a flank; each may streak, spot, bar or edge its feathers) and a
+  quill for each kind of wing and tail feather. Lengths are typical ones and
+  nobody's measurement (P9). The viewer knows no species.
+- **Its plumage is painted** once to a look (`21i-birdplumage.js`): one sheet with
+  the body's coat on it feather by feather, and under it a strip for each quill.
+  Birds of a kind share it.
+- **The body is its outline from the side** (`21j-birdbody.js`): ten or twelve
+  stations of back, belly and width, with feathers standing off its edges, which
+  run on over the tail's root; the folded wing is laid on it quill by quill, a
+  share of the span long, and the spread one is built to the span.
+- **Bill, eye, legs, and what it holds** (`21k-birds.js`): a songbird brings a
+  short twig, for it sits on the axis of its plant where no branch may be; a
+  woodpecker a length of stem; who walks or swims stands on its own feet.
+- **Who walks takes steps** (`birdSteps`): each leg hangs at the hip and is turned
+  by the ground gone over, not by a clock, so a foot stands while the body goes
+  over it and nothing slides.
+- **Two drawings at rest** (four of those that walk), **four in the air**, six to
+  nine thousand triangles.

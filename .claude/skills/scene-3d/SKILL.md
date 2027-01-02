@@ -786,8 +786,9 @@ Rules that keep it green:
   bidirectional); the `window.glb*` functions are invisible to it.
 - Imported GLB **materials are discarded**; geometry joins the viewer's own
   `plantMaterial`s. `COLOR_0` is grayscale AO — all seasonal/health tints
-  multiply through. Fauna materials are swapped by NAME (`MatBody`…). **No
-  insect is a GLB since V5.30** (the next section): birds, the bat and the mouse.
+  multiply through. Fauna materials are swapped by NAME (`MatFur`…). **No
+  insect is a GLB since V5.30, and no bird since V5.38** (the next two sections):
+  the bat and the mouse.
 - GLB master geometries are protected from `disposeDesignGroup` via
   `window.glbSharedGeos` (05-flowers.js) — keep that hook if you touch
   disposal.
@@ -842,6 +843,34 @@ Rules that keep it green:
   eye written `#6e1f14` comes out pure red. Mix a small dark part in the yard's
   light and look (V5.30).
 
+## The birds (V5.38, F118; `docs/plans/V5.38-birds-with-feathers.md`)
+
+- **Python says what, the viewer draws it, and it knows no species.**
+  `src/bird_forms.py` (eighteen `SHAPES`, a row of `BIRDS` for each) and
+  `src/bird_plumage.py` (its colours: `head(…)`, `body(…)`, `quills(…)`).
+  `tests/test_bird_forms.py` builds all of them under Node and fails on a word one
+  side uses and the other has not, a span that is not the recorded one, feet off
+  what they stand on, a feather torn into another's.
+- **An outline is traced from a photograph of the side**, in any unit (the row's
+  `long` in cm scales it): stations `[forward, y of the back, forward, y of the
+  belly, half the width, where the widest lies]`, as the bird SITS. It is turned
+  back by the perch pitch, which the viewer puts on again.
+- **Where a bird stands is `src/bird_body_plan.py`'s** and was not changed: a hawk's
+  and an owl's soles are `PERCH_FOOT` of the span under the middle (`foot_at`).
+- **A colour is read off the photograph and written a fifth darker**: in the yard's
+  light the sunlit side comes out that much lighter and a little yellower than it
+  was written, white a little under it, and the shaded side darker and redder (the
+  feathers have a light of their own for that, `PLUME.lit`). Then draw the bird as
+  its photograph shows it, put the two side by side and sample both.
+- **A folded wing is a `share` of the span** and `cover` says how far the coverts run
+  out on the tail: wings drawn by eye came out 14 to 31% too short.
+- **A leg that steps is turned by the ground gone over** (`birdSteps`, from
+  `07-wildlife.js`), never by the clock: `userData.step` has the two hips. A perched
+  bird keeps the way it landed (`c.sat`): its twig is its own and turns with it.
+- **What is painted is made once to a look** (`birdCoat`): `_plSheets` keeps 28.
+  Its program, and the thinned one of a hummingbird's wing, are asked for ahead
+  (`birdLooks`, `28ga-links.js`).
+
 ## Yard scan and splat backdrop: removed (V3.22)
 
 The phone-scan import and the Gaussian-splat backdrop (`scan_import*`,
@@ -868,6 +897,7 @@ carried untouched on save; nothing reads it (`tests/test_old_scan_designs.py`).
 | `src/footprint_ndsm.py` / `src/footprint_extract.py` | `tests/test_footprint_ndsm.py`, `tests/test_footprint_extract.py` |
 | `src/scene_wildlife.py` | `tests/test_scene_wildlife.py` |
 | an insect's body, its look or its table (`src/insect_forms.py`, `src/lep_looks.py`, `21b` to `21f`, `06ca-lepwings.js`) | `tests/test_insect_forms.py` (the tables against the catalogue and the viewer's own lists; every body built under Node), with `--all` `tests/test_figures.py` and `tests/test_accuracy_render.py` (a bee's recorded bands) |
+| a bird's body, its look or its tables (`src/bird_forms.py`, `src/bird_plumage.py`, `21i` to `21k`) | `tests/test_bird_forms.py` (all 49 built under Node, sitting, flying and walking, and gone over), `tests/test_bird_body_plan.py` (where each stands), and with `--all` `tests/test_figures.py`, `tests/test_no_jumps.py` and `tests/test_accuracy_render.py` |
 | where an insect sits or what it does (`21g-seats.js`, `21h-goings.js`), the wind a plant stands in | `tests/test_insect_seats.py` (the seats and the wind's sum under Node; with `--all`, a yard of them in the real viewer for half a minute of its own time) |
 | how large an animal is drawn (`src/scene_wildlife.py` `_size_for`, `critterSizeAt` in `07-wildlife.js`), how near the eye sees or how low it stands (`eyeSees`, `eyeStands`, `01-core.js`) | `tests/test_creature_scale.py`, `tests/test_near_size.py` and, with `--all`, `tests/test_come_to_it.py` and `tests/test_insect_seats.py`; then photograph one from 3 m, 70 cm and 12 cm |
 | `scripts/lib/sprite_gallery.py` / sprite forms | `tests/test_sprite_gallery.py` (+ regenerate the gallery JSON) |

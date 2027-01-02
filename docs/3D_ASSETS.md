@@ -110,14 +110,12 @@ Defined once in `scripts/blender/assetlib/conventions.py`; the loader side is
   viewer's own `plantMaterial` instances (wind sway, `vertexColors: true`),
   and `COLOR_0` is **grayscale AO** — per-instance tints multiply through.
   Never bake hue.
-- **Fauna** (birds, the bat and the mouse; the insects' went in V5.30): named
-  nodes are the animation/appearance contract — `WingL` / `WingR` pivots **with
-  origin at the hinge** (the viewer wraps them and drives the flap), `Beak`
-  (stretched for hummingbirds), `EarL/R`, `Tail`. Named materials (`MatBody`,
-  `MatBelly`, `MatWing`…) are placeholders the viewer swaps for its own
-  (`_glbFaunaMat`), tinted from the species appearance bag
-  (`src/scene_wildlife.py`). Multi-variant files prefix node names
-  (`raptor_WingL`).
+- **Fauna** (the bat and the mouse; the insects' went in V5.30, the birds' in
+  V5.38): named nodes are the animation/appearance contract — `WingL` / `WingR`
+  pivots **with origin at the hinge** (the viewer wraps them and drives the
+  flap), `EarL/R`, `Tail`. Named materials (`MatFur`, `MatMembrane`, `MatDark`)
+  are placeholders the viewer swaps for its own (`_glbFaunaMat`), tinted from the
+  species appearance bag (`src/scene_wildlife.py`).
 - **Growth tiers:** trees ship `tier0/1/2` matching `tierFor(scale_factor)`;
   the young-tree structural simplification is authored, not decimated.
 - **A crown leaf card is sized by the SPECIES' LEAF, never by the clump**
@@ -160,13 +158,11 @@ Defined once in `scripts/blender/assetlib/conventions.py`; the loader side is
   draws of one shape picked by a plant-id hash, while the catalogue's graminoids
   run 0.56:1 to 2.67:1 against a pooled 1.31:1 archetype — up to a 2x stretch.
   Same payload, three real shapes, chosen by the species' own height ÷ canopy.
-- **The bird file carries BUILDS** (V2.33, `assetlib/bird_builds.py`) under a
-  multi-variant node layout (`raptor_WingL`): nine outlines since V2.97.
-  `src/bird_body_plan.py` names the build; a parity guard fails if it can ask
-  for one the file does not hold. Bees and butterflies had builds too until
-  V5.30, four of each, because most of the catalogue's bees have no photograph
-  and the model has to carry what they are: that is now what the ninety-odd
-  bodies of `src/insect_forms.py` and `src/lep_looks.py` are for.
+- **No insect and no bird is a file here.** Bees, butterflies and birds had
+  builds in one file each (V2.33; nine outlines of bird from V2.97). The insects'
+  went in V5.30 and the birds' in V5.38: what a kind is like is said in
+  `src/insect_forms.py`, `src/lep_looks.py`, `src/bird_forms.py` and
+  `src/bird_plumage.py`, and the viewer builds it.
 - **Leaf variants (V2.29):** a herb or shrub file ships one unit per **(blade
   class × grain class)** its family's species actually use, and the manifest
   publishes the mapping as `variant_keys: {"broad_1": 0, "compound_2": 3, …}`.

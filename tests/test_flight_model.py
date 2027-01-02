@@ -390,7 +390,9 @@ class TestTheWingsCanActuallyBeFound(unittest.TestCase):
     Python, invisible in the scene JSON, and on screen only an absence.
 
     These tests read the actual .glb files, so they fail if a model is
-    re-exported with different node names as well.
+    re-exported with different node names as well. Of the animals that fly only the
+    bat is still one (V5.38): a bird's two wings are built on their joints, and
+    ``tests/test_bird_forms.py`` builds every bird and looks at both.
     """
 
     @staticmethod
@@ -438,8 +440,8 @@ class TestTheWingsCanActuallyBeFound(unittest.TestCase):
 
     def test_the_spec_table_parsed(self):
         specs = self._specs()
-        self.assertEqual(set(specs), {"bird", "bat", "mammal"})
-        self.assertTrue(specs["bird"]["flaps"])
+        self.assertEqual(set(specs), {"bat", "mammal"})
+        self.assertTrue(specs["bat"]["flaps"])
 
     def test_a_multi_variant_model_must_have_a_node_picker(self):
         """The rule the bird broke, stated generally: if the wing nodes are
@@ -483,47 +485,6 @@ class TestTheWingsCanActuallyBeFound(unittest.TestCase):
             self.assertTrue([n for n in names if n.endswith("WingL")],
                             f"{kind}: {glb.name} has no WingL node at all")
 
-    def test_the_bird_builds_match_the_model(self):
-        """`bird_body_plan` picks a build name; the GLB has to carry it, or
-        the lookup falls back to the first variant and every woodpecker is a
-        passerine. Every build the genus table can name, not only the ones
-        today's catalogue reaches (V2.97)."""
-        models = self._models_dir()
-        if not (models / "fauna_bird.glb").exists():   # pragma: no cover
-            self.skipTest("model assets not present in this checkout")
-        _names, roots = self._glb_nodes(models / "fauna_bird.glb")
-        from src.bird_body_plan import PLAN_BY_GENUS, STANCE
-        builds = set(PLAN_BY_GENUS.values()) | set(STANCE) | {"passerine"}
-        self.assertFalse(builds - set(roots),
-                         f"builds with no model variant: {builds - set(roots)}")
-
-    def test_every_appearance_build_has_a_model_variant(self):
-        """The same class of bug as the bird, generalised: a `build` the GLB
-        does not carry degrades silently to the first variant, so every
-        woodpecker would render as a passerine and nobody would be told. Every
-        bird of the catalogue; an insect has no baked model to miss since V5.30
-        (its form is held by `tests/test_insect_forms.py`).
-        """
-        models = self._models_dir()
-        if not models.exists():                    # pragma: no cover
-            self.skipTest("model assets not present in this checkout")
-        import json
-        import pathlib
-        root = pathlib.Path(__file__).resolve().parent.parent
-        fauna = json.loads((root / "data" / "fauna_master.json")
-                           .read_text(encoding="utf-8"))
-        from src.bird_body_plan import appearance as _bird_appearance
-        builds = {_bird_appearance(r.get("common_name", ""),
-                                   r.get("scientific_name", "") or " ").get("build")
-                  for r in fauna if r.get("taxon") == "bird"}
-        self.assertGreater(len(builds), 3)
-        _names, roots = self._glb_nodes(models / "fauna_bird.glb")
-        missing = {b for b in builds if b} - set(roots)
-        self.assertFalse(
-            missing,
-            f"fauna_bird.glb has no variant for builds {missing} — "
-            f"they will silently render as {roots[0] if roots else '?'}")
-
     def test_birds_travel_at_constant_speed_not_an_exponential_ease(self):
         """`pos.lerp(tgt, dt * k)` launches a bird at enormous speed and
         decelerates into the perch. Nothing alive moves like that, and it is
@@ -555,7 +516,8 @@ class TestTheWingsCanActuallyBeFound(unittest.TestCase):
         the node is not the same as finding the wing, and this is the test that
         knows the difference: in the real .glb files, some geometry hangs on
         each wing of every variant that flaps. (An insect's own wings, built by
-        the viewer since V5.30: `tests/test_insect_forms.py`.)
+        the viewer since V5.30: `tests/test_insect_forms.py`; a bird's, since
+        V5.38: `tests/test_bird_forms.py`.)
         """
         models = self._models_dir()
         if not models.exists():                    # pragma: no cover
@@ -591,7 +553,7 @@ class TestTheWingsCanActuallyBeFound(unittest.TestCase):
                         problems.append(f"{kind}: {node['name']} carries nothing, "
                                         f"so its pivot rotates nothing")
         self.assertFalse(problems, "\n".join(problems))
-        self.assertGreaterEqual(seen, 2 * 10)      # nine birds and the bat
+        self.assertEqual(seen, 2)                  # the bat's
 
     def test_the_diagnostic_hook_exists(self):
         """`permaFlightReport()` answers "why isn't this flapping?" in one

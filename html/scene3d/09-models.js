@@ -19,9 +19,9 @@
 //     seasonal/health/presence tints multiply through unchanged.
 //   · imported materials are DISCARDED — geometry marries the viewer's own
 //     plantMaterial instances (wind sway, vertexColors, shared in MATS).
-//   · fauna (the birds, the bat, the mouse): one template per kind with named
-//     nodes (WingL/WingR pivots at the hinge, FoldL/FoldR, Beak…) and named
-//     materials (MatBody, MatWing…) that map onto the per-species appearance bags.
+//   · fauna (the bat, the mouse): one template per kind with named nodes
+//     (WingL/WingR pivots at the hinge, EarL, Tail…) and named materials (MatFur,
+//     MatMembrane…) that map onto the appearance bag.
 // This chunk registers NO window.perma* hooks (the bridge contract in
 // tests/test_bridge_contract.py pins viewer hooks to map3d_js builders).
 
@@ -318,46 +318,11 @@ window.glbLayerVariantIndex = glbLayerVariantIndex;
 
 // Per-kind animation + scale constants, copied from the procedural critter
 // factories so a GLB critter moves exactly like its procedural sibling
-// (makeBirdCritter etc. in 21-critters.js). Scale formulas match each factory's
-// final setScalar. Birds, the bat and the mouse only: an insect is built by its own
-// form since V5.30 (21b-insects.js), and the four baked ones went.
+// (makeBatCritter and makeMammalCritter in 21-critters.js). Scale formulas match each
+// factory's final setScalar. The bat and the mouse only: an insect is built by its own
+// form since V5.30 (21b-insects.js) and a bird since V5.38 (21k-birds.js), and the baked
+// ones went.
 const _GLB_CRITTER = {
-  // `node` picks the BUILD inside a multi-variant file (V2.33, F67). A build the file does
-  // not carry falls back to the first, which is the honest degradation: the
-  // creature still flies, in the wrong silhouette, rather than vanishing.
-  //
-  // `node` was MISSING here until V2.45, and it is why birds never flapped.
-  //
-  // Without it `root` stayed the whole multi-variant file rather than one
-  // build, so (a) every bird was drawn as passerine + woodpecker + hummer
-  // superimposed, and (b) `prefix` below stayed empty — so `byName('WingL')`
-  // looked for a bare `WingL` in a file whose nodes are `passerine_WingL`,
-  // found nothing, and left `userData.wings` unset. `flapWings` returns early
-  // without it, so the baked bird could not move its wings no matter what
-  // frequency it was given. The procedural fallback set wings correctly, which
-  // is why this only showed up once the GLBs were loading.
-  //
-  // The build names match src/scene_wildlife._BIRD_BUILD_WORDS exactly
-  // (woodpecker / hummer / passerine); `tests/test_flight_model.py` now fails
-  // if a multi-variant fauna GLB has a spec with no `node`.
-  bird:      { key: 'bird',
-               node: (a) => a.hummer ? 'hummer' : (a.build || 'passerine'),
-               // `a.anim` since V2.97: walk (ground and water birds) and soar
-               // (a hawk with no tree) come from src/bird_body_plan.py.
-               anim: (a) => a.anim || (a.hummer ? 'hover' : 'perch'),
-               // Matches the procedural bird in 07-wildlife.js — a slow deep
-               // beat, folded on the perch by animateWildlife's gain. Was
-               // amp 0.0 here too, so the baked bird was as motionless as the
-               // procedural one.
-               // V2.45b: a songbird's downstroke goes well below horizontal
-               // and the recovery well above it; 0.9 rad centred near flat
-               // was a shrug, not a wingbeat.
-               // `hold: 0` (V2.46) is the extended glide pose — wings out
-               // level. A BOUNDING passerine never reaches it (it folds to
-               // `base`); a soaring or flap-gliding bird rides on it.
-               flap: (a) => a.hummer ? { base: 0, amp: 1.1, speed: 0.4 }
-                                     : { base: -0.55, amp: 1.7, speed: 0.22, hold: 0.0 },
-               scale: (a) => 0.9 * (a.size || 1) },
   bat:       { key: 'bat', anim: 'flier',
                flap: { base: 0, amp: 0.9, speed: 0.28 },
                scale: (a) => 1.1 * (a.size || 1) },
@@ -371,9 +336,6 @@ const _GLB_CRITTER = {
 function _glbFaunaMat(name, app) {
   switch (name) {
     case 'MatDark': return _cmat(app.dark || '#201a14', { flat: true });
-    case 'MatWing': return _cmat(app.wing || '#6b7686', { flat: true });
-    case 'MatBody': return _cmat(app.body || '#5b6675', { flat: true });
-    case 'MatBelly': return _cmat(app.belly || '#e8e2d4', { flat: true });
     case 'MatFur': return _cmat(app.body || '#3a2f28', { flat: true });
     case 'MatMembrane': return new THREE.MeshStandardMaterial({
       color: 0x2a2430, roughness: 0.9, emissive: 0x0e0b12,
@@ -394,19 +356,7 @@ function glbCritter(kind, app) {
   if (!spec) return null;
   const rec = MODEL_FAUNA.get(spec.key);
   if (!rec) return null;
-  let root = rec.template;
-  if (spec.node) {
-    const want = spec.node(app);
-    root = root.getObjectByName(want)
-      // A build this file doesn't carry means the appearance layer and the
-      // generator's variant list have drifted (src/bird_body_plan.py ↔
-      // assetlib/bird_builds.py). Degrade to the first build rather than
-      // dropping the creature out of the scene entirely.
-      || ((rec.spec && rec.spec.nodes && rec.spec.nodes.length)
-          ? root.getObjectByName(rec.spec.nodes[0]) : null);
-    if (!root) return null;
-  }
-  const g = root.clone(true);
+  const g = rec.template.clone(true);
   g.position.set(0, 0, 0);
   g.traverse((o) => {
     if (!o.isMesh) return;
@@ -414,19 +364,12 @@ function glbCritter(kind, app) {
     const mname = (o.material && o.material.name) || '';
     o.material = _glbFaunaMat(mname, app);
   });
-  // Node names inside a multi-variant file are prefixed with the variant
-  // root's name ('hawk_WingL') — Blender object names are unique per file.
-  const prefix = spec.node ? root.name + '_' : '';
-  const byName = (n) => g.getObjectByName(n) || (prefix && g.getObjectByName(prefix + n));
-  // A bird's folded wings (V2.97): shown at rest, the spread pair in the air.
-  const folds = ['FoldL', 'FoldR'].map(byName).filter(Boolean);
-  if (folds.length) g.userData.folds = folds;
   // Wing pivots: wrap each wing node in a fresh Group at its position, so
   // flapWings' pivot.rotation.z drives a clean roll in the critter's frame
   // regardless of any rotation the exporter baked onto the node itself.
   const wings = [];
   for (const [n, sign] of [['WingL', -1], ['WingR', 1]]) {
-    const node = byName(n);
+    const node = g.getObjectByName(n);
     if (!node || !node.parent) continue;
     const pivot = new THREE.Group();
     pivot.position.copy(node.position);
@@ -438,11 +381,10 @@ function glbCritter(kind, app) {
     wings.push({ pivot, sign });
   }
   if (wings.length) g.userData.wings = wings;
-  const flap = typeof spec.flap === 'function' ? spec.flap(app) : spec.flap;
   // Its own: 18-flight.js writes this species' beat into it. Until V4.95 all the bees had the table's one between
   // them, every bee made it a third as wide again, and after a few of them no bee's wings moved at all.
-  if (flap) g.userData.flap = Object.assign({}, flap);
-  g.userData.anim = typeof spec.anim === 'function' ? spec.anim(app) : spec.anim;
+  if (spec.flap) g.userData.flap = Object.assign({}, spec.flap);
+  g.userData.anim = spec.anim;
   g.scale.setScalar(spec.scale(app));
   return g;
 }

@@ -15,64 +15,13 @@
 // `rebuildWildlife` reads `_CRITTER_FACTORY` at runtime — when Python pushes a
 // wildlife list, long after every chunk has loaded — and guards for it anyway.
 //
-// A bird's, a bat's and a mouse's are here, for where their baked model is not there
-// (09-models.js). An insect's are in 21b-insects.js to 21f-scalewings.js (V5.30): this file
-// only asks for one. Everything is reached through the shared global scope, as everywhere
-// else in this viewer.
+// A bat's and a mouse's are here, for where their baked model is not there (09-models.js). An
+// insect's are in 21b-insects.js to 21f-scalewings.js (V5.30) and a bird's in
+// 21i-birdplumage.js to 21k-birds.js (V5.38): this file only asks for one. Everything is
+// reached through the shared global scope, as everywhere else in this viewer.
 
-// A perched (or hovering, for hummingbirds) low-poly bird.
-function makeBirdCritter(app) {
-  const g = new THREE.Group();
-  const body = _cmat(app.body, { flat: true }), belly = _cmat(app.belly, { flat: true });
-  const wing = _cmat(app.wing, { flat: true });
-  const b = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), body);
-  b.scale.set(0.85, 0.9, 1.35);
-  const bel = new THREE.Mesh(new THREE.SphereGeometry(0.13, 8, 6), belly);
-  bel.scale.set(0.7, 0.8, 1.0); bel.position.set(0, -0.05, 0.06);
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.11, 9, 7), body);
-  head.position.set(0, 0.12, -0.16);
-  const beak = new THREE.Mesh(new THREE.ConeGeometry(0.03, app.hummer ? 0.22 : 0.09, 5),
-                              _cmat('#2a221a', { flat: true }));
-  beak.rotation.x = -Math.PI / 2; beak.position.set(0, 0.12, -0.28 - (app.hummer ? 0.08 : 0));
-  const tail = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.02, 0.22), wing);
-  tail.position.set(0, 0.02, 0.28); tail.rotation.x = 0.3;
-  g.add(b, bel, head, beak, tail);
-  // Spread wings at a songbird's span, 1.55 times its length, as the baked
-  // builds are (V2.97): the viewer sizes a bird by its width, so short paddles
-  // drew it twice its length. A folded pair shows at rest (_wingState).
-  const wings = [], folds = [];
-  const wg = new THREE.SphereGeometry(0.14, 8, 3);
-  for (const s of [-1, 1]) {
-    const pivot = new THREE.Group(); pivot.position.set(0.08 * s, 0.04, 0.02);
-    const w = new THREE.Mesh(wg, wing); w.scale.set(1.82, 0.14, 0.7);
-    w.position.set(0.255 * s, 0, 0.02); pivot.add(w); g.add(pivot);
-    wings.push({ pivot, sign: s });
-    const f = new THREE.Mesh(wg, wing); f.scale.set(0.28, 0.35, 1.3);
-    f.position.set(0.11 * s, 0.05, 0.08); g.add(f); folds.push(f);
-  }
-  g.userData.wings = wings;
-  g.userData.folds = folds;
-  // A walking bird's route is at its feet (bird_body_plan); this body is
-  // centred on its origin, so stand it up on the ground.
-  if (app.anim === 'walk') for (const ch of g.children) ch.position.y += 0.16;
-  if (app.hummer) {
-    g.userData.flap = { base: 0, amp: 1.1, speed: 0.4 };   // blur
-    g.userData.anim = 'hover';
-  } else {
-    // A real wingbeat: slow and deep, nothing like a bee's blur. `amp` was 0.0
-    // — the comment said "folded", but with the perch branch never calling
-    // flapWings either, it meant a bird's wings never moved at all. Both had to
-    // change. animateWildlife folds them to `base` on the perch by passing
-    // gain 0, so the settled pose the old config wanted is still there.
-    // V2.45b: matches _GLB_CRITTER.bird in 09-models.js — the two flap
-    // tables have to agree or the baked and procedural birds beat
-    // differently in the same scene.
-    g.userData.flap = { base: -0.55, amp: 1.7, speed: 0.22, hold: 0.0 };
-    g.userData.anim = app.anim || 'perch';
-  }
-  g.scale.setScalar(0.9 * (app.size || 1));
-  return g;
-}
+// A bird, built and painted from what Python says of it (src/bird_forms.py; `app.look`).
+function makeBirdCritter(app) { return app.look ? makeBird(app) : null; }
 
 // A flitting bat: dark body + two membranous wings that flap; flies like the
 // other fliers. (Only ever placed at night by scene_wildlife.)
