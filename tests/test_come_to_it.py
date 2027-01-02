@@ -364,16 +364,19 @@ const click = (name) => { clearSelection(); permaShowView('street'); tick(33); p
 // How the renderer stands, as far as anybody after us goes by it.
 const stands = () => { const c = renderer.getClearColor(new THREE.Color()), r = renderer.info.render; return JSON.stringify([c.getHex(), renderer.getClearAlpha(), renderer.autoClear, renderer.getRenderTarget() === null, renderer.shadowMap.autoUpdate, scene.matrixWorldAutoUpdate, scene.overrideMaterial, r.calls, r.triangles, r.points, r.lines, gl.getParameter(gl.PIXEL_PACK_BUFFER_BINDING) === null, gl.getParameter(gl.VIEWPORT).join(), gl.isEnabled(gl.SCISSOR_TEST)]); };
 // How much of one is to be seen, without the viewer's own look at it: of the dots that are its own, those where the picture is another without it.
-const RT = new THREE.WebGLRenderTarget(200, 200), flat = new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide, fog: false });
+// It is painted one bright colour for that. In its own, one that is as dark as the leaves about it counted as hidden, and since V5.47 it is darker in
+// the shade: a bee with nothing before it was seen to nine tenths, and GitHub's machine was a hair under the limit.
+const RT = new THREE.WebGLRenderTarget(200, 200), flat = new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide, fog: false }), bright = new THREE.MeshBasicMaterial({ color: 0xff00ff, side: THREE.DoubleSide, fog: false, toneMapped: false });
 const shot = () => { renderer.setRenderTarget(RT); renderer.setClearColor(0, 1); renderer.clear(); renderer.render(scene, camera); const b = new Uint8Array(4 * 200 * 200); renderer.readRenderTargetPixels(RT, 0, 0, 200, 200, b); renderer.setRenderTarget(null); return b; };
-const seen = (o) => {
+const seen = (o) => { const own = []; o.traverse((m) => { if (m.isMesh) { own.push([m, m.material]); m.material = bright; } }); try { return seenOf(o); } finally { for (const [m, look] of own) m.material = look; } };
+const seenOf = (o) => {
   const v = o.position.clone().project(camera), x = (v.x + 1) / 2 * 1200, y = (1 - v.y) / 2 * 800, had = scene.children.map((c) => c.visible), all = wildlifeGroup.children.map((c) => c.visible), bg = scene.background, fog = scene.fog;
   camera.setViewOffset(1200, 800, Math.round(x - 100), Math.round(y - 100), 200, 200); for (const g of [trailGroup, threadGroup]) if (g) g.visible = false;
   const a = shot(); o.visible = false; const b = shot(); o.visible = true;
   for (const c of scene.children) c.visible = c === wildlifeGroup; for (const c of wildlifeGroup.children) c.visible = c === o;
   scene.overrideMaterial = flat; scene.background = scene.fog = null; const mask = shot(); scene.overrideMaterial = null; scene.background = bg; scene.fog = fog;
   scene.children.forEach((c, i) => { c.visible = had[i]; }); wildlifeGroup.children.forEach((c, i) => { c.visible = all[i]; }); camera.clearViewOffset();
-  let n = 0, s = 0; for (let i = 0; i < mask.length; i += 4) if (mask[i] > 128) { n++; if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 6) s++; } return n ? s / n : 0;
+  let n = 0, s = 0; for (let i = 0; i < mask.length; i += 4) if (mask[i] > 128) { n++; if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 60) s++; } return n ? s / n : 0;
 };
 """
 _IN_THE_YARD = _THE_YARD + """const WHO = sc.who;
@@ -510,7 +513,7 @@ class TestInTheYard(unittest.TestCase):
         rows = {row["name"]: [round(v, 2) for v in row["seen"]] for row in self.got["rows"]}
         seen = sorted(v for looks in rows.values() for v in looks)
         self.assertGreaterEqual(len(seen), 10, rows)
-        self.assertGreater(seen[len(seen) // 2], 0.6, rows)
+        self.assertGreater(seen[len(seen) // 2], 0.65, rows)
         self.assertLessEqual(len([v for v in seen if v < 0.5]), len(seen) / 3, rows)
 
     def test_the_lines_to_its_plants(self):
