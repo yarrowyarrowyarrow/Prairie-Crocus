@@ -29,7 +29,7 @@
 // The sheet is worked out in numbers and not with a canvas: it is the same on every
 // machine, and a test can read it.
 
-const PLUME = { w: 512, coat: 304, pad: 6, h: 512, quill: 32, most: 28, lit: 0.18, night: 1.8 };   // the sheet, in dots (`pad`: painted past back and belly, so that nothing beside them shows); how many are kept; its own light, and times that after dusk
+const PLUME = { w: 512, coat: 304, pad: 6, h: 512, quill: 32, most: 28, wait: 16, lit: 0.18, night: 1.8 };   // the sheet, in dots (`pad`: painted past back and belly, so that nothing beside them shows); how many are kept; its own light, and times that after dusk
 const QUILLS = { primary: 0, primary_under: 1, secondary: 2, secondary_under: 3, tertial: 4, greater: 5, median: 6, scapular: 7, tail: 8,
   tail_mid: 9, tail_outer: 10, tail_under: 11, tail_outer_under: 12, under_covert: 13, lesser: 14 };      // (the lesser coverts' piece is two wide, above and below)
 
@@ -210,20 +210,32 @@ function plSheet(look, skin) {
 }
 
 // ── what wears it ───────────────────────────────────────────────────────────
-const _plSheets = new Map();             // the look asked for last is the last
+const _plSheets = new Map();             // name -> {tex, wear: by day and by night}, the one asked for last the last
+const _plPainted = new Map();            // name -> what a thread has painted (28p-animals.js), until the bird that wears it is made
+function birdCoatName(look) { return JSON.stringify([look.paint, look.rest, look.head, look.tail]); }      // all that decides what is on the sheet
+function birdCoatThere(look) { const name = birdCoatName(look); return _plPainted.has(name) || _plSheets.has(name); }
+function birdPainted(look, px) {
+  _plPainted.set(birdCoatName(look), px);
+  for (const k of _plPainted.keys()) { if (_plPainted.size <= PLUME.wait) break; _plPainted.delete(k); }      // (of a month that was left before they were worn)
+}
 function birdCoat(look, skin) {
-  const night = typeof sceneNight !== 'undefined' && !!sceneNight, key = JSON.stringify([look.paint, look.rest, look.head, look.tail, night]);
-  let mat = _plSheets.get(key);
-  if (mat) { _plSheets.delete(key); _plSheets.set(key, mat); return mat; }
-  const tex = new THREE.DataTexture(plSheet(look, skin), PLUME.w, PLUME.h, THREE.RGBAFormat), gone = tex.dispose.bind(tex);
-  tex.colorSpace = THREE.SRGBColorSpace; tex.generateMipmaps = true; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.magFilter = THREE.LinearFilter;
-  tex.anisotropy = 4; tex.dispose = () => {}; tex.needsUpdate = true;                     // the birds that wear it do not take it with them
-  mat = plumeLook({ map: tex }, PLUME.lit * (night ? PLUME.night : 1));
-  mat.userData.kept = true; mat.dispose = () => {};
-  _plSheets.set(key, mat);
-  for (const [k, m] of _plSheets) { if (_plSheets.size <= PLUME.most) break; _plSheets.delete(k); if (m.map.userData.gone) m.map.userData.gone(); }
-  tex.userData = { gone: gone };                                                        // (lets the card's copy go; one still worn is sent again)
-  return mat;
+  const night = typeof sceneNight !== 'undefined' && !!sceneNight ? 1 : 0, name = birdCoatName(look);
+  let it = _plSheets.get(name);
+  _plSheets.delete(name);
+  if (!it) {
+    const tex = new THREE.DataTexture(_plPainted.get(name) || plSheet(look, skin), PLUME.w, PLUME.h, THREE.RGBAFormat), gone = tex.dispose.bind(tex);
+    _plPainted.delete(name);
+    tex.colorSpace = THREE.SRGBColorSpace; tex.generateMipmaps = true; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.magFilter = THREE.LinearFilter;
+    tex.anisotropy = 4; tex.dispose = () => {}; tex.needsUpdate = true;                   // the birds that wear it do not take it with them
+    it = { tex: tex, gone: gone, wear: [null, null] };
+  }
+  _plSheets.set(name, it);
+  for (const [k, old] of _plSheets) { if (_plSheets.size <= PLUME.most) break; _plSheets.delete(k); old.gone(); }      // (the card's copy goes; one still worn is sent again)
+  if (!it.wear[night]) {
+    const mat = it.wear[night] = plumeLook({ map: it.tex }, PLUME.lit * (night ? PLUME.night : 1));
+    mat.userData.kept = true; mat.dispose = () => {};
+  }
+  return it.wear[night];
 }
 // Painted feathers under the yard's light, a little light of their own, and a gloss that goes with the points (aShine).
 function plumeLook(o, lit) {

@@ -498,7 +498,8 @@ anything you add to it:
     piece's colour afterwards. See-through and two-sided, of one colour:
     `forceSinglePass: true`, or three.js draws it twice in every frame.
   - **An animal like one made before is a copy of it** (V4.95): whatever decides
-    how one looks is in the key in `critterFigure`, and nobody recolours one.
+    how one looks is in `_critKey` (`07-wildlife.js`), and nobody recolours one.
+    How large it is drawn is not in it (V5.38): a copy takes its own size.
   - **A look that comes with a door is made once and kept** (its `dispose` does
     nothing), and is named in `askFigures` (`28ga-links.js`), so that the card
     has its program before anybody waits. A `ShaderMaterial` made anew is
@@ -551,6 +552,12 @@ anything you add to it:
     month's colour, no flowers on a shrub. A new kind of picture goes into
     `_LT_OF`, or every month waits for it. An opening, another Detail, a still and
     whatever is built at once wait for everything, as they did.
+  - **A month's new animals are made between the frames** (V5.38, `28p-animals.js`),
+    while it is on its way, one bird to a frame, and set down all together; the last
+    month's go on until then. So for a moment the lists name an animal that has no
+    body yet (`WILDLIFE` has it, `wildlifeCritters` has not), and a picture for
+    somebody calls `animalsNow()`. What is set down by `permaSetScene` itself has
+    its animals at once.
   - **Two months share the rows that are the same** (V4.95, `22kb-partlist.js`):
     whoever writes into a plant's rows puts them back as they were before
     another month takes its place.
@@ -818,7 +825,7 @@ Rules that keep it green:
   Both tables are estimates and go into no card, list or score (P9).
 - **What is built whole is not joined again** (`kept` looks, `makeInsect`): one to
   five drawings each. A new body is a row of `IN_FORMS`, or a maker in
-  `IN_MAKERS`; whatever decides its look is in `critterFigure`'s key.
+  `IN_MAKERS`; whatever decides its look is in `_critKey`.
 - **A seat is a point of the plant that is drawn** (`21g-seats.js`), read again in
   every frame, so an insect goes with its flower. **`swayNow` is the shader's own
   sum**: change `_windSway` (`01b-surface.js`) and change it too, which
@@ -867,7 +874,9 @@ Rules that keep it green:
 - **A leg that steps is turned by the ground gone over** (`birdSteps`, from
   `07-wildlife.js`), never by the clock: `userData.step` has the two hips. A perched
   bird keeps the way it landed (`c.sat`): its twig is its own and turns with it.
-- **What is painted is made once to a look** (`birdCoat`): `_plSheets` keeps 28.
+- **What is painted is made once to a look** (`birdCoat`): `_plSheets` keeps 28,
+  one sheet for day and night. A thread paints it in the app's window, so `plSheet`
+  and `birdSkin` are plain numbers and ask nothing of the page or the scene.
   Its program, and the thinned one of a hummingbird's wing, are asked for ahead
   (`birdLooks`, `28ga-links.js`).
 
@@ -915,7 +924,7 @@ carried untouched on save; nothing reads it (`tests/test_old_scan_designs.py`).
 | a flower's back or its stalks (`15i-backs.js`), the stem paths a body notes for its tips (`down`), one head to a tip | `tests/test_flower_backs.py` (the pure parts under Node; with `--all`, eleven plants in the real viewer through `html/back_probe.html`: feet on what holds them, stalks on the stem), `tests/test_bloom_anchors.py`, then look from the side and from below at 30 cm |
 | a plant made by hand (`15j-byhand.js` and the species' chunks `chunks.js` lists after it; the `hand-models` skill is the procedure), or a test that used one of those species for the general layers | `tests/test_hand_models.py` (every stage built whole and light under Node, inside the plant's size) and, with `--all`, `tests/test_hand_models_drawn.py` (each drawn near and far by the real viewer), then photograph it near, at a metre and from 7 m in each of its months |
 | how a plant that spreads fills its ground (`15ie-patch.js`, `src/scene3d.py patch_share`), or a model of one | `python tools/hand_models/patches.py` (three seconds: does the table still say what the models hide?), `tests/test_patches.py`, `tests/test_scene3d.py`, `tests/test_hand_models.py`, `tests/test_plant_age.py`; then the example yard's front bed in its first, third and fifth summer, and a wild walk, for a clump by itself |
-| how a scene comes to stand (`28g-ahead.js` to `28o-late.js`, `22kb-partlist.js`, `html/scene3d_thread.js`, `15ic-photograph.js`, `15id-handgeo.js`), a builder that keeps something between two calls, or a sum made quicker | `tests/test_quick_scene.py` (the sums under Node; with `--all`, the live viewer by a real clock: a minute and a half), `tests/test_stands.py` (whose each name is, by reading the code; with `--all`, a dozen months put together beside another), `tests/test_detail.py` (with `--all`, another Detail made beside the one that stands), `tests/test_near.py` (with `--all`, what the eye comes near), `tests/test_waves.py` (with `--all`, a yard that fills in as it is opened, and all that may come in the middle of it), `tests/test_kept_months.py` and `tests/test_late_pictures.py` (with `--all`, months that are kept, and the month that stands before its pictures), `tests/test_scene3d_settle.py`, `tests/test_viewer_profile.py`; then the same scenes in the last release's viewer, picture by picture |
+| how a scene comes to stand (`28g-ahead.js` to `28p-animals.js`, `22kb-partlist.js`, `html/scene3d_thread.js`, `15ic-photograph.js`, `15id-handgeo.js`), a builder that keeps something between two calls, or a sum made quicker | `tests/test_quick_scene.py` (the sums under Node; with `--all`, the live viewer by a real clock: a minute and a half), `tests/test_stands.py` (whose each name is, by reading the code; with `--all`, a dozen months put together beside another), `tests/test_detail.py` (with `--all`, another Detail made beside the one that stands), `tests/test_near.py` (with `--all`, what the eye comes near), `tests/test_waves.py` (with `--all`, a yard that fills in as it is opened, and all that may come in the middle of it), `tests/test_kept_months.py` and `tests/test_late_pictures.py` (with `--all`, months that are kept, and the month that stands before its pictures), `tests/test_new_animals.py` (with `--all`, the animals of a month made while it is on its way), `tests/test_scene3d_settle.py`, `tests/test_viewer_profile.py`; then the same scenes in the last release's viewer, picture by picture |
 | flora aspect / `mesh_ops.shape_to_aspect` | `tests/test_model_assets.py` (authored aspect + manifest↔geometry half_width) **and** `tests/test_scene3d_render.py` (real viewer in headless Chromium, measures what got built — the only guard that sees geometry × instance transform together) |
 
 ## Validation

@@ -1018,6 +1018,43 @@ Every insect has the body, the colours and the length of its own genus since V5.
   - Wrong if: white dashes lie along the stem, as they did until V5.30. Tall Cinquefoil, Three Flowered Avens and Wild Strawberry still have them (F570).
   - From: [V5.30](plans/V5.30-insects-with-bodies-of-their-own.md)
 
+### The birds (V5.38)
+
+Each of the 49 birds has the body, the feathers and the length of its kind since V5.38, and holds what it sits on. Compare with
+[twelve of them before and now](plans/V5.38/before-and-now.jpg), [all 49](plans/V5.38/every-bird.jpg) and
+[in the air and on foot](plans/V5.38/in-the-air-and-on-foot.jpg), all drawn without a graphics card. A bird on a card's photograph
+and in the 3D should be the same bird, but for the four that
+[the plan names](plans/V5.38-birds-with-feathers.md#which-plumage-is-drawn).
+
+- [ ] **Start screen → Learn → Look at a second example park → 3D window → Season: January → 🌼 In this garden → Animals → click *Black-capped Chickadee* → roll the wheel to come nearer → hold the right mouse button and drag to go round it. Then the same with *Northern Flicker*, *Downy Woodpecker*, *Bohemian Waxwing* and *Canada Jay*.**
+  - Should see: the bird you know, at once. The chickadee has its black cap, white cheeks and a black bib that leaves the bill; the waxwing its crest, its mask and the yellow end of its tail; the flicker spots, a black crescent and a red moustache. From very near they have feathers, an eye with a spark in it, and toes closed round a twig; the two woodpeckers cling to a length of stem with their tail against it. Nothing hides them, as the shrubs are bare.
+  - Wrong if: you would not have known one, a feather stands off like a splinter, an eye bulges, the toes miss the twig, or its feathers flicker as you move. Write its name and what is wrong with it. The colours were read off the app's own photographs, the lengths are what is typical of its kind, and nobody who knows birds has looked at any of them.
+  - From: [V5.38](plans/V5.38-birds-with-feathers.md) (F118)
+- [ ] **The same park and month → click *Merlin* → stay with it for a minute, and look at it from below and from behind.**
+  - Should see: a small falcon that goes round over the spruce on spread wings, spotted from below, its tail banded and fanned.
+  - Wrong if: it flies with its wings folded, its wings are not joined to its body, or it has two bodies at once.
+  - From: [V5.38](plans/V5.38-birds-with-feathers.md) (F118)
+- [ ] **Example yard → 3D window → Season: July → 🌼 In this garden → Animals → click *Song Sparrow* → stay beside it until it flies to another plant and lands. Then *Yellow Warbler* and *American Robin*.**
+  - Should see: it sits close with its wings folded, and keeps the way it came. As it leaves it is another shape at once: stretched, its wings spread and beating, the twig gone. As it lands it folds, a twig is under it, and the twig dips and comes to rest.
+  - Wrong if: you see two birds for a moment, or none; it goes on bobbing on its twig; it slides or turns with its feet still; or it is another size in the air than on its twig.
+  - From: [V5.38](plans/V5.38-birds-with-feathers.md) (F118)
+- [ ] **The example park → 3D window → Season: July → 🌼 In this garden → Animals → click *Ruffed Grouse* → come near and look at its feet while it goes. Then *Red-tailed Hawk*, for two minutes.**
+  - Should see: the grouse sets one foot before the other, each foot stands still on the ground while the body goes over it, and it stands on both when it stops. The hawk goes round on wide wings with its fingers open, and its tail is brick red from above.
+  - Wrong if: the grouse slides over the grass, its feet are in the ground or over it, or it takes steps where it stands. Its legs are stiff and its head does not nod: that is known.
+  - From: [V5.38](plans/V5.38-birds-with-feathers.md) (F118)
+- [ ] **The same park → Time of day: Night → 🌼 In this garden → Animals → click *Great Horned Owl* → look at it from in front and from the side.**
+  - Should see: a large owl on a twig of an aspen, with two ear tufts, yellow eyes in a round orange-brown face and a barred belly, light enough to be seen against the dark and no lighter than that.
+  - Wrong if: it shines, is a black shape only, or its face is not on its head. There is no photograph of an owl in the app to hold it against (see *Waiting on the owner*).
+  - From: [V5.38](plans/V5.38-birds-with-feathers.md) (F118)
+- [ ] **The second example park → 3D window → Season: January → click through the months one by one to December, and then back again to January. Watch for the picture to stand still.**
+  - Should see: each month's birds come with it or within half a second, all of them together, and the picture goes on meanwhile.
+  - Wrong if: the picture stands still for a moment when a month brings new birds (it did here for 0.2 to 0.3 seconds until this was mended), the last month's animals go on for more than a second or two, or the yard is without any. Write which month.
+  - From: [V5.38](plans/V5.38-birds-with-feathers.md) (F583)
+- [ ] **The same park in January, at the Detail you use → Ctrl+Shift+F → come near the chickadee and write down the frames a second → do the same with the last release you have.**
+  - Should see: the same number twice, or nearly.
+  - Wrong if: the birds cost more than three frames a second. Each is 6,400 to 8,800 triangles where it was 600 to 900, and only a graphics card can say what that costs.
+  - From: [V5.38](plans/V5.38-birds-with-feathers.md) (F118)
+
 ### Fuller beds (V5.32)
 
 A plant that creeps, runs or seeds itself stands as a patch of itself since V5.32. Compare with

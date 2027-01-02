@@ -88,7 +88,9 @@ function flapWings(obj, t, gain, phase, extended) {
 // reaches the table below at RUNTIME, long after every chunk has loaded, and
 // guards for it anyway.
 
+let wildlifeDue = null;                  // those that are to stand, while some of them are still being made (28p-animals.js)
 function disposeWildlife() {
+  wildlifeDue = null;
   if (!wildlifeGroup) { wildlifeCritters = []; return; }
   scene.remove(wildlifeGroup);
   // Dispose per-critter geometry/materials, but NOT the shared contact-shadow
@@ -276,14 +278,26 @@ function _sizeLine(size, drawn) {
   return measure + ', shown ' + times + '× life size so you can see it';
 }
 
+// All that decides how the animal of `spec` looks, and so which of those that were made before it is a copy of.
+// (How large it is drawn is not in it since V5.38: a copy is given the size of its own animal. So whoever goes into
+// Fly, where every one is as large as it is, has none of them made again.)
+const _critApp = (spec) => spec.app || { kind: spec.kind };
+function _critKey(spec) {
+  const f = spec.flight, size = spec.size;
+  return JSON.stringify([spec.kind, _critApp(spec), !!size && size.m > 0 && (size.axis || 'z'), f && [f.hz, f.render], !!sceneNight,
+    typeof MODEL_STATE !== 'undefined' && MODEL_STATE]);
+}
+function critterMade(spec) { return figureHas(_critKey(spec)); }          // whether setting it down is no more than a copy
 // The animal of `spec` as it looks, finished, with nothing said of where it is or what
 // it does: a copy of one that was made before (07d-figures.js, V4.95), or made now. All
-// that decides its looks is in `key`; whatever else ever does belongs there too.
-function critterFigure(spec, app) {
-  const f = spec.flight, key = JSON.stringify([spec.kind, app, spec.size, f && [f.hz, f.render], !!sceneNight,
-    CRITTER_LIFE_SIZE, typeof MODEL_STATE !== 'undefined' && MODEL_STATE]);
+// that decides its looks is in `_critKey`; whatever else ever does belongs there too.
+function critterFigure(spec) {
+  const app = _critApp(spec), f = spec.flight, key = _critKey(spec);
   const like = typeof figureLike === 'function' ? figureLike(key) : null;
-  if (like) return like;
+  if (like) {                                    // (measured when the first was built, in its pieces: joined, its box is another)
+    if (like.userData.metre) { like.userData.lifeSize = spec.size; critterSeenFrom(like, Infinity); }
+    return like;
+  }
   // `typeof`-guarded: 21-critters.js loads after this chunk. This runs from
   // permaSetWildlife, long after load, so the guard is belt-and-braces — but
   // the 19-roster.js regression is what belt-and-braces is for.
@@ -326,9 +340,9 @@ function rebuildWildlife() {
   if (!WILDLIFE.length) return;
   wildlifeGroup = new THREE.Group();
   for (const spec of WILDLIFE) {
-    const app = spec.app || { kind: spec.kind };
+    const app = _critApp(spec);
     let obj;
-    try { obj = critterFigure(spec, app); }
+    try { obj = critterFigure(spec); }
     catch (e) { continue; }
     if (!obj) continue;
     const gy = terrainHeightAt(spec.x, spec.y, lastTerrain);
@@ -806,8 +820,13 @@ const INSECT_KINDS = new Set(['bee', 'butterfly', 'moth', 'fly', 'wasp', 'beetle
 const INSECTS_OFF = 'Insects are switched off: ⚙, then Insects.';
 let insectsOn = true;
 let _wildPlaced = [];                  // the animals of the scene, drawn or not
+function wildlifeSeen(list) { return insectsOn ? list : list.filter((c) => !INSECT_KINDS.has(c.kind)); }
 function _wildStands() {
-  WILDLIFE = insectsOn ? _wildPlaced : _wildPlaced.filter((c) => !INSECT_KINDS.has(c.kind));
+  WILDLIFE = wildlifeSeen(_wildPlaced);
+  if (typeof animalsWait === 'function' && animalsWait()) return;        // in the app's window, until the new ones among them are made (28p-animals.js)
+  wildlifeStands();
+}
+function wildlifeStands() {
   rebuildWildlife();
   if (wildLabelsOn) { buildWildLabels(); updateRoster(); }
 }

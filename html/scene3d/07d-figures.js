@@ -151,6 +151,7 @@ function _figureAgain(root, says) {
   c.userData = its(says);
   return c;
 }
+function figureHas(key) { return _figuresMade.has(key); }
 // One like what was made of `key`, or null where none was, or not lately.
 function figureLike(key) {
   const made = _figuresMade.get(key);

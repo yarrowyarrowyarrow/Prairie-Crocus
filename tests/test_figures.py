@@ -172,7 +172,7 @@ for (const [kind, i] of [['bee', 0], ['butterfly', 3], ['moth', 6]]) {
   sceneNight = true; permaSetWildlife(LIST, {}); again.night = off(shoot(), true); again.nights = _figuresMade.size; sceneNight = false;
   permaSetWildlife([], {}); again.none = gone; figuresTrim(0); again.all = gone; again.left = _figuresMade.size;
 
-  // Two bees of one kind and one twice as long, with beats too fast to be drawn; and then thirty steps of the slider.
+  // Two bees of one kind and one twice as long (a copy too since V5.38, of its own size), with beats too fast to be drawn; and then thirty steps of the slider.
   const flies = { hz: 160, true_hz: 160, render: 'blur', basis: 'estimated' }, bee = (over) => Object.assign({}, LIST[0], { flight: flies }, over), three = () => [bee({}), bee({ x: 9, seed: 5 }), bee({ x: 12, size: { m: 0.09, true_m: 0.09, axis: 'z', boost: 1 } })];
   const amps = () => wildlifeCritters.map((c) => c.obj.userData.flap.amp);
   permaSetWildlife(three(), {}); const [a, b, c] = wildlifeCritters.map((w) => w.obj), wing = (o) => o.userData.wings[0].pivot, under = (o, of) => { for (let p = o; p; p = p.parent) if (p === of) return true; return false; };
@@ -305,12 +305,12 @@ class TheSamePicture(unittest.TestCase):
         made it a third as wide again, and after a few of them no bee's wings
         moved at all."""
         bees = self.got["bees"]
-        self.assertEqual((bees["made"], bees["apart"], bees["under"], bees["shared"], bees["still"]), (2, True, True, True, True))
+        self.assertEqual((bees["made"], bees["apart"], bees["under"], bees["shared"], bees["still"]), (1, True, True, True, True))
         self.assertEqual(len(set(bees["amps"])), 1)
         self.assertGreater(bees["amps"][0], 0.2, "nobody would see it beat")
         self.assertEqual(bees["later"], bees["amps"])
 
-    def test_one_of_another_size_is_another_figure(self):
+    def test_one_of_another_size_is_a_copy_as_large_as_it_is(self):
         small, same, large = self.got["bees"]["sizes"]
         self.assertEqual(small, same)
         self.assertAlmostEqual(large / small, 2, places=3)

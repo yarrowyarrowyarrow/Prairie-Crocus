@@ -518,22 +518,25 @@ window.SCENE3D_CHUNKS = [
   // the page has loaded.
   'scene3d/28n-waves.js',
   // V4.95 (F404): a month or a year stands as soon as its ground, its bodies and its plants are
-  // there, and its pictures are put on as they come. The loop asks nothing of 28h-quick.js before
-  // this one is there.
+  // there, and its pictures are put on as they come.
   'scene3d/28o-late.js',
+  // V5.38 (F583): the animals of a month that are like none made before are made between the
+  // frames. 07-wildlife.js and 28h-quick.js call it, and the loop asks nothing of the second before
+  // this one is there.
+  'scene3d/28p-animals.js',
   // V3.99 (F309): the camera moves instead of cutting, R for Reset view and
   // Space to pause the Flyover. Its callers in earlier chunks are typeof-
   // guarded, and only a person's click asks it for a move, long after load.
   'scene3d/29-camera.js',
 ];
 // Those a background thread runs too (../scene3d_thread.js): bark, the ground, the trees and
-// shrubs, and the made plants with the shrubs' parts. They are arithmetic, and touch no page.
+// shrubs, the made plants with the shrubs' parts, and a bird's feathers. They are arithmetic, and touch no page.
 window.SCENE3D_THREAD = window.SCENE3D_CHUNKS.filter((name, i, all) => {
   const at = (n) => all.findIndex((f) => f.endsWith(n)), from = (a, b) => i >= at(a) && i < at(b);
   const one = (...names) => names.some((n) => i === at(n));
   return one('/01b-surface.js') || from('/02f-bark.js', '/02m-things.js') || one('/02o-wildground.js', '/02q-house.js', '/02v-wildsquares.js', '/02x-horizon.js', '/03-herbs.js') || one('/03c-leafy.js', '/03d-woody.js', '/03e-crowns.js')
     || one('/15ia-handcards.js', '/15ib-handdepth.js', '/15id-handgeo.js') || from('/15j-byhand.js', '/16-editing.js')
-    || one('/22c-leafrows.js', '/22d-woodysprays.js', '/22g-conifers.js', '/22h-habit.js', '/22e-woodybark.js')
+    || one('/21b-insects.js', '/21i-birdplumage.js', '/21j-birdbody.js') || one('/22c-leafrows.js', '/22d-woodysprays.js', '/22g-conifers.js', '/22h-habit.js', '/22e-woodybark.js')
     || from('/22k-woodyparts.js', '/23-pond.js') || one('/28gc-aheadwoody.js');
 });
 // How many: half of what the machine has and one more, for the page and the graphics card's own

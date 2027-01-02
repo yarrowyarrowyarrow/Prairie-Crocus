@@ -62,6 +62,8 @@ const THREAD_DOES = {
   // A tree or a shrub, and the leafy ends its crown is a picture of (28gc-aheadwoody.js).
   bodies(m) { return bodiesGiven(m); },
   ends(m) { return endsGiven(m); },
+  // A bird's feathers, painted (21i-birdplumage.js, asked for by 28p-animals.js).
+  coat(m) { return plSheet(m.look, birdSkin(m.look)); },
 };
 
 // The arrays of an answer, handed over and not copied.

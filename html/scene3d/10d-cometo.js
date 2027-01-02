@@ -267,7 +267,11 @@ function _comeTurns(c, n, o, dt) {
 }
 
 function _stepFollow(dt) {
-  if (!following() || typeof controls === 'undefined') { _coming = null; _comeTo = null; return; }
+  if (!following() || typeof controls === 'undefined') {
+    _coming = null;
+    if (typeof wildlifeDue === 'undefined' || !wildlifeDue) _comeTo = null;         // (one that is still being made is come near to when it is there: 28p-animals.js)
+    return;
+  }
   const c = followedCritter(), T = controls.target, E = camera.position;
   c.obj.getWorldPosition(_rAt);
   let o = { x: E.x - T.x, y: E.y - T.y, z: E.z - T.z }, w = _coming;

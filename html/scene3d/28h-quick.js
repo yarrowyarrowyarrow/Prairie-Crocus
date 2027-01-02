@@ -171,7 +171,7 @@ function ownFrame() {
 function takeSteps() {
   if (!_qkUnseen || _qkSteps) return;
   const on = () => {
-    _qkSteps = _qkUnseen && (_qkComing || _qkOffer || _qkMaking || _qkWatch || _stGoing.length || lateDue()) ? setTimeout(on, 4) : 0;
+    _qkSteps = _qkUnseen && (_qkComing || _qkOffer || _qkMaking || _qkWatch || _stGoing.length || lateDue() || wildlifeDue) ? setTimeout(on, 4) : 0;
     if (!_qkSteps || performance.now() - _rafAt <= 100) return;
     const n = _viewNo, gl = renderer.getContext();
     viewLoop(performance.now(), true);
@@ -195,6 +195,10 @@ function _qkWhat(was, sc, detail) {
   if (detail !== DETAIL.now) return 'detail';
   return !was.is_night !== !sc.is_night ? 'night' : 'yard';
 }
+
+// Whether what stands came by an offer, as in the app's window, and not at once, as a still's or a probe's does.
+let _qkCame = false;
+function quickOffered() { return _qkCame; }
 
 // Whether the scene on its way is another yard than the one that stands (the
 // window just opened, or another design was).
@@ -244,8 +248,9 @@ function _qkBareSays(sc) { document.getElementById('hud').innerHTML = hudText(sc
 function yardFirst(o) {
   const t0 = performance.now(), sc = _qkBare = _qkBareOf(o.sc);
   waveNone();
+  disposeWildlife();                     // (who lived in the last yard does not live in this one)
   window.permaSetScene(sc);
-  _qkOffer = o;                          // (still on its way)
+  _qkOffer = o; _qkCame = true;          // (still on its way)
   _qkBareSays(o.sc);
   wantPrograms();
   _qkHooksGo();
@@ -267,7 +272,9 @@ function _qkTake(o) {
   const what = o.part ? 'part' : _qkWhat(lastSceneObj, o.sc, o.stand && !o.stand.failed ? _stDetail(o.stand) : DETAIL.wanted), t0 = performance.now(), handed = o.stand && standHanded(o.stand);
   if (what === 'opening') o.sc.ease_growth = false;                      // (there is nothing for it to grow from)
   if (o.part) { _qkBare = o.sc; waveStands(o); }
+  if (_qkNewYard(o.sc)) disposeWildlife();
   window.permaSetScene(o.sc);
+  _qkCame = true;
   if (o.part) _qkBareSays((_qkOffer || o).sc);
   if (o.wild) window.permaSetWildlife(...o.wild);
   if (!_qkOffer) lateGoesOn(o.plan);                                     // (its pictures, where it stands without them: 28o-late.js)
@@ -355,7 +362,7 @@ function _qkOldWaits(now, still, every) {
 // the new scene is made of, and the view has not moved.
 let _qkDrawn = 0, _qkCameras = false, _qkAsked = -1e9;                       // (and when a slider last asked for something)
 function stepOffer(now) {
-  if (_qkGone || typeof stepLate !== 'function') return false;            // there is nothing to make it with; or the chunks after this one are on their way
+  if (_qkGone || typeof stepAnimals !== 'function') return false;         // there is nothing to make it with; or the chunks after this one are on their way
   const dragged = !_qkUnseen && now - _qkAsked < QUICK.hand;
   stepStands(dragged);
   if (_qkOffer) _qkHad(_qkOffer);
@@ -365,6 +372,7 @@ function stepOffer(now) {
   if (!_qkCameras && renderer.info.render.frame && (o || window.SCENE3D_STARTED.length)) { _qkCameras = true; askCameras(); }
   if (o || making || _qkWatch) _qkBusyAt = now;
   if (_qkWatch) _qkTime(now);
+  if ((o || making) && !dragged) animalsAhead(o || making, now);         // (28p-animals.js)
   if (making) {
     // The threads begin on the next, if a hand has rested there, while the page puts this one together.
     if (o && !o.plan && now - o.at > QUICK.rested) o.plan = aheadPlan(o.sc, false, lateFor(o.sc));
@@ -383,6 +391,7 @@ function stepOffer(now) {
     const rests = aheadStill(now);
     if (dragged) { _qkBusyAt = now; return false; }                      // (what stands is drawn, and the page is free for the next step)
     if (!_qkWatch) askFigures();
+    if (!_qkWatch && stepAnimals(now)) { _qkBusyAt = now; return false; }      // (its new animals, once it has been seen: 28p-animals.js)
     // What the month that stands has no picture of yet, and then what is likely next.
     const late = stepLate(now, rests);
     if (late || aheadLook(now)) _qkBusyAt = now;
@@ -448,6 +457,7 @@ function _qkTime(now) {
       _qkUnmake(sc === lastSceneObj, sc);
     }
     if (sc === lastSceneObj) keptForget(); else keptAround(sc);          // the same again: another detail, or other bodies
+    _qkCame = false;
     _qkGlide = null;                                                     // (it is built in its own light)
     aheadForget();                                                       // what was likely next is another now
     holdPrograms();
@@ -522,7 +532,7 @@ function _qkTime(now) {
   // A picture is of what was asked for, whether or not it stands yet.
   const snap = window.permaSnapshot;
   if (typeof snap === 'function') {
-    window.permaSnapshot = function () { takeOffer(); lateNow(); landLight(); return snap.apply(this, arguments); };
+    window.permaSnapshot = function () { takeOffer(); lateNow(); landLight(); animalsNow(); return snap.apply(this, arguments); };
   }
 })();
 
@@ -568,7 +578,7 @@ if (typeof renderer !== 'undefined' && renderer) {
 // For the frame-rate readout (26-perf.js) and a probe.
 function quickNow() {
   return { change: _qkTimes.what, change_ms: _qkTimes.ms, build_ms: _qkTimes.build,
-           opened_ms: _qkTimes.opened, yard_ms: _qkTimes.yard, part_ms: _qkTimes.part, ready_ms: _qkTimes.ready, waiting: !!(_qkComing || _qkOffer || _qkMaking), programs: _qkHeld.size };
+           opened_ms: _qkTimes.opened, yard_ms: _qkTimes.yard, part_ms: _qkTimes.part, ready_ms: _qkTimes.ready, waiting: !!(_qkComing || _qkOffer || _qkMaking), animals: wildlifeDue ? wildlifeDue.left.size + 1 : 0, programs: _qkHeld.size };
 }
 window.permaQuick = quickNow;
 window.takeOffer = takeOffer;
