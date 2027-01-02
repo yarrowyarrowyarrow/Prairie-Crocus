@@ -86,7 +86,8 @@ const floor = CASTS.frames; CASTS.sure = CASTS.frames = 0; out.sure = run(2); CA
 
 // 2. What is drawn for its shadow alone: in the picture it is nothing, and a click finds it.
 { const light = []; scene.traverse((o) => { if (o.layers.mask === 1 << CASTS_ONLY) light.push(o); });
-  view(-6, 0.7, 3, 0, 0.3, 0); run(1);          // (from low down, where one stands in front of another)
+  const west = Math.min(...all.july.boundary.map(([x]) => x));          // (the beds are along that side; the yard grew on the other, V5.37)
+  view(west + 3.25, 0.7, 3, west + 9.25, 0.3, 0); run(1);          // (from low down, where one stands in front of another)
   const pots = []; plantsGroup.traverse((o) => { if (o.isInstancedMesh && o.userData.pickId) pots.push(o); });
   const picks = () => { const got = []; for (let i = 1; i < 60; i++) for (let j = 1; j < 40; j++) { _ptr.set(i / 30 - 1, 1 - j / 20); _ray.setFromCamera(_ptr, camera); const hit = _ray.intersectObjects(pots, false)[0]; got.push(hit ? hit.object.userData.pickId[hit.instanceId] : null); } return got; };
   const found = picks(), as = picture(); _ray.layers.set(0); const without = picks(); _ray.layers.enable(CASTS_ONLY);
@@ -158,13 +159,14 @@ await put(all.august, 'August'); await settle(); out.august = run(3); out.places
 { const shrub = all.august.plants.filter((p) => /shrub/.test(p.plant_type || '')).sort((a, b) => b.height_m - a.height_m)[0];
   await put(Object.assign({}, all.august, { of: 2, plants: all.august.plants.filter((p) => p !== shrub) }), 'one pulled out'); await settle(); out.pulled = run(2); out.places.pulled = places(); }
 
-// 7. Lawns, beds and paths of one look are one drawing, and so are benches: and the picture is the same. (Two of each: one by itself, and one half over the first.)
+// 7. Lawns, beds and paths of one look are one drawing, and so are benches: and the picture is the same. (Two of each: one by itself, and one half over the first.
+// No plants in it: which side of one its far picture shows goes by where the eye was before, so the same scene set down twice is another by a few dots of them.)
 { const site = surfacesJoined, chairs = furnitureJoined, things = thingsJoined, seen = [], many = (which) => { let n = 0; designGroup.traverse((o) => { if (o.isMesh && (!which || which.test(o.name))) n++; }); return n; };
   const lie = all.july.surfaces.flatMap((s) => [s].concat(/^(bed|mulch|gravel)$/.test(s.kind) ? [[11, 3], [0.6, 0.4]].map(([dx, dy]) => Object.assign({}, s, { ring: s.ring.map(([x, y]) => [x + dx, y + dy]) })) : []));
   const sc = Object.assign({}, all.july, { surfaces: lie, structures: [['bench', 3, 3, 40], ['bench', -4, 2, 130], ['fire_pit', 0, 6, 0], ['bench', 5, -3, 10]].map(([id, x, y, turn]) => ({ struct_id: id, name: id, x: x, y: y, size_m: id === 'bench' ? 1.8 : 1.2, height_m: 1, width_m: 0.6, bearing_deg: turn })) });
   for (const joined of [true, false]) { if (!joined) { surfacesJoined = () => {}; furnitureJoined = (group, own) => own.forEach((o) => group.add(o));
       thingsJoined = (group, all) => { const by = new Map(); all.forEach((x, i) => { const k = x.at.elements.join(); (by.get(k) || by.set(k, []).get(k)).push(x); }); return [...by.values()].flatMap((own) => things(group, own)); }; }
-    permaSetScene(sc); await until(() => permaModelsReady(), 'what the benches wear'); thingsNow(); const eyes = []; for (const v of [[0, 30, 26, 0, 0, 0], [3, 2.2, 12, 0, 0.5, 0], [-9, 5, -8, 0, 0, 0]]) { view(...v); renderer.render(scene, camera); eyes.push(picture()); } seen.push([many(), eyes, many(/^surface:/), many(/^thing:/), new Set(designGroup.children.filter((o) => /^thing:/.test(o.name)).map((o) => o.name)).size]); }
+    permaSetScene(sc); await until(() => permaModelsReady(), 'what the benches wear'); thingsNow(); plantsGroup.visible = false; const eyes = []; for (const v of [[0, 30, 26, 0, 0, 0], [3, 2.2, 12, 0, 0.5, 0], [-9, 5, -8, 0, 0, 0]]) { view(...v); renderer.render(scene, camera); eyes.push(picture()); } seen.push([many(), eyes, many(/^surface:/), many(/^thing:/), new Set(designGroup.children.filter((o) => /^thing:/.test(o.name)).map((o) => o.name)).size]); }
   surfacesJoined = site; furnitureJoined = chairs; thingsJoined = things;
   out.joined = { meshes: [seen[0][0], seen[1][0]], surfaces: [seen[0][2], seen[1][2]], things: [seen[0][3], seen[1][3], seen[0][4]], apart: [] }; for (let i = 0; i < 3; i++) out.joined.apart.push(await apart(seen[0][1][i], seen[1][1][i]));
   // A lawn laid over a bed stays over it; one that touches nothing goes with its like.
@@ -326,7 +328,7 @@ class AYardThatStandsStill(unittest.TestCase):
         together, apart, looks = joined["things"]
         self.assertEqual(together, looks, "two drawings of one look")
         self.assertGreater(apart, together + 4)
-        self.assertEqual(joined["surfaces"], [13, 20])
+        self.assertEqual(joined["surfaces"], [14, 21])          # (13 and 20 until the yard had asphalt as well, V5.37)
         self.assertEqual(joined["over"], {"same": True, "are": [1, 1, 2, 2]})
 
     def test_which_of_its_flowers_are_lit(self):

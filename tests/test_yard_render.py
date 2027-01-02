@@ -419,12 +419,14 @@ class TheWholeYard(unittest.TestCase):
         """Asphalt and a concrete walk since V4.81 (the owner: "Lawn, beds and
         road"); both had been as pale as the empty ground round them."""
         names = sorted(s_["name"] for s_ in self.got["site"]["street"])
-        self.assertEqual(names, ["street:road", "street:sidewalk"])
+        # (The lip: the walk goes on in under the end of the yard's path, V5.37.)
+        self.assertEqual(names, ["street:lip", "street:road", "street:sidewalk"])
         for row in self.got["site"]["street"]:
             r, g, b = row["colour"]
             self.assertLess(max(r, g, b) - min(r, g, b), 20,
                             f"{row['name']} has a colour of its own")
-        road, walk = (sum(s_["colour"]) / 3 for s_ in sorted(self.got["site"]["street"], key=lambda s_: s_["name"]))
+        lip, road, walk = (sum(s_["colour"]) / 3 for s_ in sorted(self.got["site"]["street"], key=lambda s_: s_["name"]))
+        self.assertEqual(lip, walk, "what goes in under the path is not the walk's own")
         self.assertGreater(walk, road + 40, "the walk does not stand out from the road")
         road = next(s_["colour"] for s_ in self.got["site"]["street"] if s_["name"] == "street:road")
         self.assertGreater(self._apart(self.got["site"]["ground"]["colour"], road), 40, "the road is lost in the ground round it")

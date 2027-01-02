@@ -554,7 +554,7 @@ which was drawn without a graphics card.
 
 ### The ground underfoot (V4.81)
 
-One yard holds every ground there is, with a street:
+One yard holds every ground there is, with a street (and since V5.37 an asphalt driveway, along its right edge):
 [`walks/the-ground.perma.geojson`](walks/the-ground.perma.geojson). Save it to your
 computer, then File → Open… → Browse… → choose it → View → 3D Preview… → ⚙ → Detail:
 Lifelike → 🚶 Walk. In a yard of your own the street is drawn once Plan My Yard
@@ -598,7 +598,8 @@ Lifelike → 🚶 Walk. A flagstone path runs from the street to the door. Along
 tree, a bee log and a patch of bare ground, a bee hotel, a pond, a mulched bed, a bench, the deck, and
 beyond them a hedge, wild ground, a brush pile and a snag. Along its right: a native lawn, a rock garden,
 a rain garden with a swale running into it, a bed, a fire ring, a patio, a compost bin and a shed, with
-the downspout and the rain barrel at the corner of the house.
+the downspout and the rain barrel at the corner of the house. At the right edge, since V5.37, a garage and its
+concrete driveway.
 
 - [ ] **Walk up the path and round each side, and stop two steps from each thing.**
   - Should see: each of them the thing it is, without having to think. Compare with [the sheet](plans/V5.12/the-things.jpg).
@@ -954,7 +955,8 @@ One yard holds them all: a house, a walk and a drive, a pond with a birch, a dog
 and reeds round it, a spruce, a bed of asters, a leaf patch and a raised bed:
 [`walks/the-pond-and-the-year.perma.geojson`](walks/the-pond-and-the-year.perma.geojson).
 Save it to your computer, then File → Open… → Browse… → choose it → View → 3D
-Preview… → Year: 8 → ⚙ → Detail: Lifelike → 🚶 Walk.
+Preview… → Year: 8 → ⚙ → Detail: Lifelike → 🚶 Walk. (The concrete along its right is a driveway since V5.37; it was
+a patio called one.)
 
 - [ ] **In that yard, Season: January → walk up the path to the house, then off it, then round the spruce and the raised bed.**
   - Should see: the path and the drive shovelled, with a bank along each side and a little snow left on the stones; stems coming up out of the snow and nothing low showing through it; less of it under the spruce; a rounded cap on the raised bed and on the roof. Compare with [the sheet](plans/V4.83/year_winter.jpg).
@@ -1133,6 +1135,35 @@ Before and now, drawn without a graphics card, of a made-up yard: [the picture](
   - Should see: the garage's shade shorter than the house's; and in the picture from the side the low garage before the house, with what you planted in front of it.
   - Wrong if: the shade beside the garage is as long as beside the house, or the plants are missing from the picture.
   - From: [V5.36](plans/V5.36-a-garage-a-porch-and-a-front-door.md) (F579)
+
+### A driveway (V5.37)
+
+Before and now, drawn without a graphics card, of made-up yards: [the picture](plans/V5.37/before-and-now.jpg).
+
+- [ ] **Your own yard, outlined → right panel → Placement → Yard → Already here → Driveway → Surface: what yours is → click its corners, from the garage to your lot line, and finish → 3D window → 👁 Look → From the street, then From above.**
+  - Should see: your driveway, concrete in slabs along its own sides or dark asphalt, going on over the sidewalk and the strip of grass to the road; the garage door where it ends at the house. Each neighbour's garage has a plain pale one too.
+  - Wrong if: a strip of grass lies across it anywhere, its joints run slantwise, it stops before the road, or a neighbour's runs over a house or over your own yard. Say too if a neighbour has one where there is none: the rule is that whoever has a garage door to the street has a driveway.
+  - From: [V5.37](plans/V5.37-a-driveway.md) (F581)
+- [ ] **A yard in Edmonton with a garage in front, outlined, with no driveway drawn, internet on → Placement → Yard → Already here → Scan this area → the last row of What the scan found.**
+  - Should see: "Driveway: a guess, tick it if it is there", unticked, and its outline broken on the map, from the garage door to the lot line. Ticked, the outline is whole, and *Keep the ticked* keeps it; its corners can be moved afterwards like any area's.
+  - Wrong if: it is offered where you have none, it lies more than a metre beside yours on the satellite picture, or it stays on the map although you left it unticked.
+  - From: [V5.37](plans/V5.37-a-driveway.md) (F581)
+- [ ] **That yard, its driveway kept, with no bed drawn → Plan my yard → front yard → Show me the beds.**
+  - Should see: no bed on the driveway, and a line under the picture that asks you only about a gate.
+  - Wrong if: a bed lies over the driveway, or a plan puts a plant on it.
+  - From: [V5.37](plans/V5.37-a-driveway.md) (F581)
+- [ ] **The same → 3D window → Season: January → 👁 Look → From the street → 🚶 Walk → down the driveway to the road, and stop where it meets the sidewalk, and the curb, and look at your feet.**
+  - Should see: the driveway shovelled all the way to the road, with the snow heaped along it. In July: concrete against concrete, or against the road, with nothing between.
+  - Wrong if: a band of snow or a thin line of grass lies across it, its end flickers, or he wades in it.
+  - From: [V5.37](plans/V5.37-a-driveway.md) (F581)
+- [ ] **Do the concrete and the asphalt look like the ones on your street?** One of each: [`walks/the-yards-things.perma.geojson`](walks/the-yards-things.perma.geojson) and [`walks/the-ground.perma.geojson`](walks/the-ground.perma.geojson), at the right edge of each yard, at Detail: Lifelike. Say what is off: the grey, how even it is, how large the slabs are.
+  - Should see: a driveway, without having to think.
+  - Wrong if: the asphalt looks like the road's or like a hole, or the concrete like a patio's.
+  - From: [V5.37](plans/V5.37-a-driveway.md) (F581)
+- [ ] **A design in which you drew your driveway as a patio → open it → 3D window.**
+  - Should see: it lies as it did, its joints now along its sides. It is still a patio, and ends at the sidewalk: for the rest, delete it and draw it as a *Driveway*.
+  - Wrong if: anything of it is another size or in another place, or its name has changed.
+  - From: [V5.37](plans/V5.37-a-driveway.md) (F581)
 
 ### The Fly door
 
