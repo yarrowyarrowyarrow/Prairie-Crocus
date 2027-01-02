@@ -276,9 +276,17 @@ function bdPlate(look, skin) {
   const x = (s, w) => { const a = Math.max(0, Math.min(NS, s * NS)), b = Math.max(0, Math.min(NW, w * NW)), i = Math.min(NS - 1, a | 0), j = Math.min(NW - 1, b | 0), t = a - i, v = b - j; return _bdLerp(_bdLerp(X[j][i], X[j][i + 1], t), _bdLerp(X[j + 1][i], X[j + 1][i + 1], t), v); };
   // under the breast's feathers at the bend, under the flank's along its lower edge, and over the back
   const tuck = (s, w) => _plSoft(0, 0.18, s) * _plSoft(-0.02, 0.15, w) * (1 - 0.72 * _plSoft(0.8, 1.02, w)) * (1 - _plSoft(1.0, 1.12, w));
+  // and past the coverts it lies down on the tail, a little aslant: on edge the two were black lines on it
+  const t = look.tail, e = skin.ring(skin.ofS(skin.end), false), R = [(e.T[0] + e.B[0]) / 2, (e.T[1] + e.B[1]) / 2], cd = Math.cos(t.dir || 0), sd = Math.sin(t.dir || 0);
+  const lies = (p, w) => {
+    const v = p[1] - R[1], z = p[2] + R[0], along = v * sd + z * cd, k = _plSoft(0.45 * t.cover, 1.1 * t.cover, along);
+    if (k <= 0) return p;
+    const high = _bdLerp(v * cd - z * sd, _bdLerp(-0.08, 0.36, w) * t.half, k);
+    return [_bdLerp(p[0], _bdLerp(1.3, 0.2, w) * t.half, k), R[1] + along * sd + high * cd, along * cd - high * sd - R[0]];
+  };
   const bare = (s, w0) => {             // (a feather that hangs over its upper edge turns down onto the back, and ends in its feathers)
     const w = w0 > 0.96 ? 0.96 + 0.4 * (w0 - 0.96) : w0, [f, y] = side(s, w), r = w0 > 0.6 && skin.aside(f, y), X0 = x(s, w);
-    return [r ? _bdLerp(X0, Math.min(X0, r.x + 0.1 * D * (1 - _plSoft(0.92, 1.1, w0))), Math.max(_plSoft(0.8, 0.95, r.k), _plSoft(0.86, 1.04, w0))) : X0, y, -f];
+    return lies([r ? _bdLerp(X0, Math.min(X0, r.x + 0.1 * D * (1 - _plSoft(0.92, 1.1, w0))), Math.max(_plSoft(0.8, 0.95, r.k), _plSoft(0.86, 1.04, w0))) : X0, y, -f], w);
   };
   const at = (s, w, above, sign) => {
     const p = bare(s, w), n = _inUnit(_inCross(_inSub(bare(Math.min(1, s + 0.03), w), bare(Math.max(0, s - 0.03), w)), _inSub(bare(s, Math.min(1, w + 0.06)), bare(s, Math.max(0, w - 0.06)))), [1, 0, 0]), m = n[0] < 0 ? [-n[0], -n[1], -n[2]] : n, h = D * ((0.05 + (above || 0)) * tuck(s, w) - 0.022);

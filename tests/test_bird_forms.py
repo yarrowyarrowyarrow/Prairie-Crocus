@@ -33,7 +33,7 @@ sys.path.insert(0, ROOT)
 
 from src import bird_body_plan as BP  # noqa: E402
 from src import bird_forms, bird_plumage  # noqa: E402
-from tests._support import run_node, skip_without_node  # noqa: E402
+from tests._support import run_node, skip_without_node, viewer_function  # noqa: E402
 
 _S3D = pathlib.Path(ROOT) / "html" / "scene3d"
 _CORE = pathlib.Path(ROOT) / "html" / "vendor" / "three" / "three.core.js"
@@ -97,7 +97,7 @@ bdMesh = ((f) => (P, mat, name) => Object.assign(f(P, mat, name), { notes: P.not
 inMesh = ((f) => (P, name) => Object.assign(f(P, name), { notes: P.notes || [] }))(inMesh);
 // The sheet is painted from the same words (as numbers only: there is no card here to keep it).
 const coatOf = birdCoat, sheets = [];
-birdCoat = (look, skin) => { const px = plSheet(look, skin); let clear = 0; for (let i = 3; i < px.length; i += 4) if (px[i] !== 255) clear++; sheets.push([now, px.length, clear]); return plumeLook({}, PLUME.lit); };
+birdCoat = (look, skin) => { const px = plSheet(look, skin); let clear = 0; for (let i = 3; i < px.length; i += 4) if (px[i] !== 255) clear++; sheets.push([now, px.length, clear]); return plumeLook({ map: new THREE.DataTexture(px, PLUME.w, PLUME.h) }, PLUME.lit); };
 const v = new THREE.Vector3();
 for (const [name, app] of %(apps)s) {
   now = name; words(app.look, '');
@@ -108,13 +108,15 @@ for (const [name, app] of %(apps)s) {
   const pose = (one, tip) => {
     const parts = {}, all = [1e9, -1e9, 1e9, -1e9, 1e9, -1e9], t = { tris: 0, draws: 0 };
     one.updateMatrixWorld(true);
+    const from = one.matrixWorld.clone().invert(), at = new THREE.Matrix4();
     one.traverse((o) => {
       if (!o.isMesh) return;
+      at.multiplyMatrices(from, o.matrixWorld);
       const P = o.geometry.attributes.position, I = o.geometry.index.array, UV = o.geometry.attributes.uv;
       for (const A of Object.values(o.geometry.attributes)) for (const q of A.array) if (!Number.isFinite(q)) row.bad++;
       for (const i of I) if (i >= P.count) row.bad++;
       t.tris += I.length / 3; t.draws++;
-      const pts = []; for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i); const c = Math.cos(tip), s = Math.sin(tip); pts.push([-(v.y * s + v.z * c), v.y * c - v.z * s, v.x]); }
+      const pts = []; for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(at); const c = Math.cos(tip), s = Math.sin(tip); pts.push([-(v.y * s + v.z * c), v.y * c - v.z * s, v.x]); }
       for (const [part, from, to] of o.notes) (parts[part] = parts[part] || []).push(pts.slice(from, to));
       if (o.name !== 'parts') parts.feathers = (parts.feathers || []).concat(pts);
       for (const p of pts) for (let k = 0; k < 3; k++) { all[2 * k] = Math.min(all[2 * k], p[k]); all[2 * k + 1] = Math.max(all[2 * k + 1], p[k]); }
@@ -140,7 +142,7 @@ for (const [name, app] of %(apps)s) {
   };
   pose(g, 0);                                // (every number of it, wings and all)
   if (rest) {
-    const q = pose(rest, walks ? 0 : pitch), at = looked(q, false), P = q.parts, legs = P.legs[0], wide = Math.max(...Array.from({ length: 60 }, (_, i) => skin.ofU(i / 59).w));
+    const q = pose(rest, walks ? 0 : pitch), at = looked(q, false), P = q.parts, legs = P.legs.flat(), wide = Math.max(...Array.from({ length: 60 }, (_, i) => skin.ofU(i / 59).w));
     // how far a folded wing stands off the body where it lies on it: to the nearest of the skin's own ring there
     let out = 0; for (const l of P.fold) for (const p of l) {
       const s = skin.aside(p[0], p[1], 0), x = Math.abs(p[2]);
@@ -168,6 +170,28 @@ for (const [name, app] of %(apps)s) {
   for (const { pivot, sign } of U.wings) {
     const q = pose(pivot, 0), x = pivot.position.x;
     row.wings.push({ sign, reach: sign > 0 ? q.all[5] + x : -q.all[4] - x, joint: x * sign, tris: q.tris, torn: q.torn || 0, edge: q.edge, draws: q.draws, thick: q.all[3] - q.all[2], chord: q.all[1] - q.all[0] });
+  }
+  // Who walks: six metres over flat ground, and then it stands. Where the soles are, and the lowest point of each leg.
+  if (U.step) {
+    const S = U.step, w = row.walk = { legs: S.legs.map((l) => l.sign), under: 0, over: 0, slid: 0, lift: 0, far: 0 }, dt = 1 / 60, soles = [null, null], at = new THREE.Vector3();
+    g.scale.setScalar(0.01);
+    for (let i = 0; i < 900; i++) {
+      if (i < 600) { g.position.z -= 0.6 * dt; w.far += 0.6 * dt; }
+      birdSteps(g, dt); g.updateMatrixWorld(true);
+      const low = S.legs.map((l, k) => {
+        const P = l.pivot.children[0].geometry.attributes.position; let y = 9;
+        for (let j = 0; j < P.count; j++) if (P.getY(j) < l.foot[1] * 0.8) y = Math.min(y, v.fromBufferAttribute(P, j).applyMatrix4(l.pivot.matrixWorld).y);
+        at.set(...l.foot).applyMatrix4(l.pivot.matrixWorld);
+        if (y < 0.0004 && soles[k] !== null && i > 60 && i < 600) w.slid += Math.abs(at.z - soles[k]);
+        soles[k] = y < 0.0004 ? at.z : null;
+        return y * 100;
+      });
+      w.under = Math.min(w.under, ...low); w.over = Math.max(w.over, Math.min(...low)); w.lift = Math.max(w.lift, ...low);
+    }
+    w.ends = S.legs.map((l) => Math.abs(l.pivot.rotation.x));
+    const was = S.at; birdSteps(g, 0); w.still = S.at === was;
+    figureMade(name, g); const a = figureLike(name), b = figureLike(name); a.position.z = b.position.z = 0; birdSteps(a, dt); birdSteps(b, dt); a.position.z = -0.05; birdSteps(a, dt); birdSteps(b, dt);
+    w.own = a.userData.step.at !== b.userData.step.at && a.userData.step.legs[0].pivot !== b.userData.step.legs[0].pivot && a.userData.step.legs[0].pivot.parent.parent === a;
   }
   rows.push(row);
 }
@@ -246,6 +270,13 @@ class TestTheTables(unittest.TestCase):
             low, high, water = min(r[3] for r in trunk), max(r[1] for r in trunk), BP.WATERLINE[build] * look["span"]
             with self.subTest(sci):
                 self.assertTrue(0.12 < (water - low) / (high - low) < 0.45, f"{(water - low) / (high - low):.2f} of its body under water")
+
+    @skip_without_node
+    def test_the_viewer_lets_it_lie_there(self):
+        """A goose's feet are under the level of the ground its pond lies on. Kept at 0, as until V5.38, it floated 7 cm
+        too high, its legs in sight. What stands at 0 stands there, and nothing goes about under the snow."""
+        js = viewer_function("_putAt", "07-wildlife.js") + "let snow = 0; const snowTopAt = () => snow; const all = () => [-0.071, 0, undefined, 1.5].map((h) => _putAt(0, 0, h)), bare = all(); snow = 0.2; console.log(JSON.stringify([bare, all()]));"
+        self.assertEqual(run_node(js), [[-0.071, 0, 0.3, 1.5], [0.2, 0.2, 0.3, 1.5]])
 
     def test_every_colour_is_one(self):
         """A colour mistyped is white in the viewer, and says nothing."""
@@ -388,6 +419,28 @@ class TestEveryBirdIsBuilt(unittest.TestCase):
                     yield f"the twig's top is at {q['twig'][3]:.2f} cm and its feet at {foot:.2f}"
                 if not (before and behind and nearest > 0.7 and farthest < 2.2):
                     yield f"its toes do not go round the twig: {nearest:.2f} to {farthest:.2f} of its thickness, {before}, {behind}"
+        self._faults(check)
+
+    def test_who_walks_takes_steps(self):
+        """Six metres of it: one foot or the other is on the ground at every moment, neither is under it, a foot that
+        stands does not slide, each is lifted on its way, and it comes to stand on both. Two of a kind step by themselves."""
+        def check(r, look):
+            w, walks = r.get("walk"), look["legs"]["on"] == "ground"
+            if bool(w) != walks:
+                yield "walks on legs that do not step" if walks else "steps, and does not walk"
+            if not w:
+                return
+            size = look["head"][2]
+            if sorted(w["legs"]) != [-1, 1]:
+                yield f"its legs are {w['legs']}"
+            if w["under"] < -0.06 * size or w["over"] > 0.06 * size:
+                yield f"its feet go {-w['under']:.2f} cm under the ground, or both {w['over']:.2f} over it"
+            if w["slid"] > 0.02 * w["far"]:
+                yield f"its feet slide {100 * w['slid']:.0f} cm on a way of {100 * w['far']:.0f}"
+            if not 0.3 * size < w["lift"] < 6 * size:
+                yield f"its foot is lifted {w['lift']:.2f} cm"
+            if max(w["ends"]) > 0.01 or not w["still"] or not w["own"]:
+                yield f"it does not stand as it should: {w['ends']}, {w['still']}, {w['own']}"
         self._faults(check)
 
     def test_an_eye_on_each_side_and_in_front(self):

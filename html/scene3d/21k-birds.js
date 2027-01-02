@@ -96,23 +96,29 @@ function bdStem(look, tailTip) {
   const mid = _bdAdd([0, y, -f], n, -R);
   return { d: d, n: n, r: R, at: (s, a, out) => { const h = R + (out || 0); return [Math.sin(a) * h, mid[1] + d[1] * s + n[1] * Math.cos(a) * h, mid[2] + d[2] * s + n[2] * Math.cos(a) * h]; } };
 }
-function bdLegs(P, C, skin, look, stem) {
+// Who walks has each leg for itself (`one`: whose side; `dyed`: the colour of a place on the sheet, for its feathers are then
+// of the leg's own drawing); where it hangs from is given back.
+function bdLegs(P, C, skin, look, stem, one, dyed) {
   const l = look.legs, c = inRgb(l.c), dark = inRgb(l.claw_c || '#1c1816'), perch = look.perch, grip = l.on === 'twig' ? perch.r : 0, S = [0.55, 0], slant = Math.tan(perch.tilt || 0);
   const scales = (i) => inShade(c, i % 2 ? 0.86 : 1.04), tr = l.r * 0.72;
-  for (const s of [1, -1]) {
+  let top;
+  for (const s of one ? [one] : [1, -1]) {
     const heel = [s * l.apart * 1.02, l.heel[1], -l.heel[0]], base = l.foot[1];                       // (`foot`: where its sole is)
     const foot = l.on === 'trunk' ? stem.at(0, s * l.apart / stem.r, l.r) : [s * l.apart, base + (grip ? slant * s * l.apart : 0) + l.r * 1.1, -l.foot[0]];
     const shank = [0, 0.12, 0.3, 0.5, 0.7, 0.88, 1].map((t) => _bdAdd(heel, _inSub(foot, heel), t));
     inLimb(P, shank, [1.5, 1.05, 0.95, 0.92, 0.95, 1.05, 1.5].map((k) => l.r * k), 6, shank.map((_, i) => scales(i)), S);
     // the feathered part above the heel, and of a long leg the bare one between
-    const mid = skin.ring(skin.ofS(look.neck + 3), false), end = l.knee ? [heel[0], l.knee[1], -l.knee[0]] : heel, k0 = 0.72, top = [s * l.apart * 1.05, _bdLerp(end[1], (mid.T[1] + mid.B[1]) / 2, k0), _bdLerp(end[2], -(mid.T[0] + mid.B[0]) / 2, k0)];
+    const mid = skin.ring(skin.ofS(look.neck + 3), false), end = l.knee ? [heel[0], l.knee[1], -l.knee[0]] : heel, k0 = 0.72;
+    top = [s * l.apart * 1.05, _bdLerp(end[1], (mid.T[1] + mid.B[1]) / 2, k0), _bdLerp(end[2], -(mid.T[0] + mid.B[0]) / 2, k0)];
     if (l.knee) inLimb(P, [heel, _bdAdd(heel, _inSub(end, heel), 0.5), _bdAdd(heel, _inSub(end, heel), 1.1)], [1.5 * l.r, 1.1 * l.r, 1.3 * l.r], 6, c, S);
-    const spot = skin.aside(-end[2] - 0.1 * skin.body, end[1] + 0.45 * skin.body, look.neck + 1), u = spot ? spot.u : 0.8, thick = l.thigh || 0.34, from = C.pos.length / 3, k = 9, T = [0, 0.35, 0.7, 1];
+    const spot = skin.aside(-end[2] - 0.1 * skin.body, end[1] + 0.45 * skin.body, look.neck + 1), u = spot ? spot.u : 0.8, thick = l.thigh || 0.34, D = dyed ? P : C, from = D.pos.length / 3, k = 9, T = [0, 0.35, 0.7, 1], own = P.lit;
+    if (dyed) P.lit = PLUME.lit * (own > INSECT.lit ? PLUME.night : 1);
     T.forEach((t, i) => {
       const m = _bdAdd(top, _inSub(end, top), t), r = Math.max(l.r * 1.25, skin.body * thick * (1 - 0.78 * Math.pow(t, 1.2)));
-      for (let j = 0; j <= k; j++) { const a = j / k * Math.PI * 2, [x, v] = _BD_COAT(Math.min(0.97, u - 0.05 + 0.035 * i), 0.66 + 0.14 * Math.sin(a * 2)); _bdPut(C, [m[0] + Math.cos(a) * r, m[1], m[2] + Math.sin(a) * r * 1.15], _inUnit([Math.cos(a), 0.25, Math.sin(a)]), x, v, [0.85, 0]); }
+      for (let j = 0; j <= k; j++) { const a = j / k * Math.PI * 2, [x, v] = _BD_COAT(Math.min(0.97, u - 0.05 + 0.035 * i), 0.66 + 0.14 * Math.sin(a * 2)), p = [m[0] + Math.cos(a) * r, m[1], m[2] + Math.sin(a) * r * 1.15], n = _inUnit([Math.cos(a), 0.25, Math.sin(a)]); if (dyed) _inPut(P, p, n, dyed(x, v), [0.85, 0]); else _bdPut(C, p, n, x, v, [0.85, 0]); }
     });
-    for (let i = 0; i + 1 < T.length; i++) for (let j = 0; j < k; j++) { const a = from + i * (k + 1) + j; _bdQuad(C, a, a + 1, a + k + 1, a + k + 2); }
+    P.lit = own;
+    for (let i = 0; i + 1 < T.length; i++) for (let j = 0; j < k; j++) { const a = from + i * (k + 1) + j; _bdQuad(D, a, a + 1, a + k + 1, a + k + 2); }
     // the toes: three ahead and one behind, or two and two: [how far aside, ahead or back, how long]
     const toes = l.toes === 'two' ? [[-0.5, 1, 1], [0.55, 1, 0.92], [-0.35, -1, 0.9], [0.6, -1, 0.7]] : [[-1, 1, 0.86], [0, 1, 1], [1, 1, 0.84], [0.1, -1, 0.72]], web = [];
     for (const [spread, way, size] of toes) {
@@ -141,6 +147,7 @@ function bdLegs(P, C, skin, look, stem) {
       for (let i = 0; i < 5; i++) for (let j = 0; j < 2; j++) { const a = q0 + i * 3 + j; _bdQuad(P, a, a + 1, a + 3, a + 4); }
     }
   }
+  return top;
 }
 // Its twig comes up out of the plant at one end, runs level under its feet, and thins out to a bud at the other.
 function bdTwig(P, look, stem) {
@@ -178,6 +185,32 @@ function _bdTurned(P, by) {                // everything drawn with this pen, tu
   for (const A of [P.pos, P.nor]) for (let i = 0; i < A.length; i += 3) { const y = A[i + 1], z = A[i + 2]; A[i + 1] = y * c - z * s; A[i + 2] = y * s + z * c; }
   return P;
 }
+// The colour of a place on the sheet, as light: the mean of a few dots of it.
+function _bdDyed(mat) {
+  const px = mat.map.image.data, W = PLUME.w, H = PLUME.h, c = new THREE.Color();
+  return (u, v) => {
+    const x0 = Math.min(W - 3, Math.max(2, Math.round(u * W))), y0 = Math.min(H - 3, Math.max(2, Math.round(v * H))), sum = [0, 0, 0];
+    for (let y = y0 - 2; y <= y0 + 2; y++) for (let x = x0 - 2; x <= x0 + 2; x++) { const i = 4 * (y * W + x); c.setRGB(px[i] / 255, px[i + 1] / 255, px[i + 2] / 255, THREE.SRGBColorSpace); sum[0] += c.r / 25; sum[1] += c.g / 25; sum[2] += c.b / 25; }
+    return sum;
+  };
+}
+// Who walks takes steps (V5.38): a foot stands where it is while the body goes over it, and is then carried ahead of it. What
+// turns the legs is the ground gone over and no clock, so nothing slides and who stands still stands on both.
+const BIRD_STEP = { far: 0.4, lift: 0.13, eases: 7 };      // how far ahead of the hip a foot is set down, and how high it is carried, in legs; how soon it is under way, a second
+function birdSteps(o, dt) {
+  const s = o.userData.step, p = o.position;
+  if (!s) return;
+  const far = s.x === null ? 0 : Math.hypot(p.x - s.x, p.z - s.z) / o.scale.x, reach = s.legs[0].long * BIRD_STEP.far;
+  s.x = p.x; s.z = p.z;
+  s.on += ((far > 1e-4 ? 1 : 0) - s.on) * Math.min(1, dt * BIRD_STEP.eases);
+  s.at = (s.at + Math.min(far, reach) / (4 * reach)) % 1;
+  for (const l of s.legs) {
+    const q = (s.at + (l.sign > 0 ? 0 : 0.5)) % 1, up = q >= 0.5, r = up ? 2 * q - 1 : 2 * q, x = up ? -Math.cos(r * Math.PI) : 1 - 2 * r;      // from 1 ahead to 1 behind, then over the ground again
+    const a = Math.asin(Math.sin(l.lean) + BIRD_STEP.far * x * s.on) - l.lean, c = Math.cos(a), d = Math.sin(a);
+    l.pivot.rotation.x = a;
+    l.pivot.position.y = l.hip[1] + l.foot[1] * (1 - c) + l.foot[2] * d + Math.max(-d * l.ahead, d * l.behind) + (up ? Math.sin(r * Math.PI) * BIRD_STEP.lift * l.long * s.on : 0);      // (the lowest of it, a toe's end, on the ground)
+  }
+}
 function makeBird(app) {
   const look = app.look, skin = birdSkin(look), mat = birdCoat(look, skin), g = new THREE.Group(), walks = look.legs.on === 'ground';
   const tailAt = (flying) => { const q = skin.ring(skin.ofS(skin.end), flying); return [0, (q.T[1] + q.B[1]) / 2, -(q.T[0] + q.B[0]) / 2]; };
@@ -200,8 +233,17 @@ function makeBird(app) {
     bdFluff(P, skin, false, look, 260, 7); dress(P, false);
     bdBill(Q, skin, look, false); for (const s of [1, -1]) bdEye(Q, skin, look, false, s);
     const d = look.tail.dir, end = tailAt(false), stem = look.legs.on === 'trunk' ? bdStem(look, [0, end[1] + Math.sin(d) * 0.72 * look.tail.long, end[2] + Math.cos(d) * 0.72 * look.tail.long]) : null;
-    bdLegs(Q, P, skin, look, stem); if (stem || look.legs.on === 'twig') bdTwig(Q, look, stem);
+    if (!walks) bdLegs(Q, P, skin, look, stem); if (stem || look.legs.on === 'twig') bdTwig(Q, look, stem);
   }, walks ? 0 : -(app.perch_pitch == null ? _PERCH_PITCH : app.perch_pitch)));
+  const legs = [], l = look.legs;
+  if (walks) for (const s of [1, -1]) {                            // who walks swings each of its own from the hip
+    const Q = inPen(), hip = bdLegs(Q, null, skin, look, null, s, _bdDyed(mat)), foot = _inSub([s * l.apart, l.foot[1], -l.foot[0]], hip), pivot = new THREE.Group();
+    let ahead = 0, behind = 0;                                     // how far its toes reach, either way
+    for (let i = 0; i < Q.pos.length; i++) Q.pos[i] -= hip[i % 3];
+    for (let i = 0; i < Q.pos.length; i += 3) if (Q.pos[i + 1] < foot[1] + l.r) { const z = foot[2] - Q.pos[i + 2]; ahead = Math.max(ahead, z); behind = Math.max(behind, -z); }
+    pivot.position.set(hip[0], hip[1], hip[2]); pivot.add(inMesh(Q, 'parts')); folds[0].add(pivot);
+    legs.push({ pivot: pivot, sign: s, hip: hip, foot: foot, long: Math.hypot(foot[1], foot[2]), lean: Math.atan2(-foot[2], -foot[1]), ahead: ahead, behind: behind });
+  }
   air.push(pose(true, (P, Q) => {
     bdCoat(P, skin, true, look); tail(P, true); bdFluff(P, skin, true, look, 120, 9); dress(P, true);
     bdBill(Q, skin, look, true); for (const s of [1, -1]) bdEye(Q, skin, look, true, s);
@@ -213,6 +255,7 @@ function makeBird(app) {
     const P = bdPen(), pivot = new THREE.Group(); pivot.position.set(at[0] * s, at[1], at[2]);
     bdWing(P, look, look.span / 2 - x, s); pivot.add(bdMesh(P, mat, 'wing')); g.add(pivot); wings.push({ pivot: pivot, sign: s });
   }
+  if (walks) g.userData.step = { legs: legs, at: 0.25, on: 0, x: null, z: null };
   Object.assign(g.userData, { wings: wings, folds: folds, air: air, long: { x: look.span }, flap: Object.assign({}, look.hover ? BIRD.hover : BIRD.flap), anim: look.hover ? 'hover' : app.anim || 'perch' });
   g.scale.setScalar(0.01);                                          // (its look is in centimetres: its own size, where nobody says one)
   return g;

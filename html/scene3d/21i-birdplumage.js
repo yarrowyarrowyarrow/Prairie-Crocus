@@ -29,7 +29,7 @@
 // The sheet is worked out in numbers and not with a canvas: it is the same on every
 // machine, and a test can read it.
 
-const PLUME = { w: 512, coat: 304, pad: 6, h: 512, quill: 32, most: 28, lit: 0.18 };   // the sheet, in dots (`pad`: painted past back and belly, so that nothing beside them shows); how many are kept; its own light
+const PLUME = { w: 512, coat: 304, pad: 6, h: 512, quill: 32, most: 28, lit: 0.18, night: 1.8 };   // the sheet, in dots (`pad`: painted past back and belly, so that nothing beside them shows); how many are kept; its own light, and times that after dusk
 const QUILLS = { primary: 0, primary_under: 1, secondary: 2, secondary_under: 3, tertial: 4, greater: 5, median: 6, scapular: 7, tail: 8,
   tail_mid: 9, tail_outer: 10, tail_under: 11, tail_outer_under: 12, under_covert: 13, lesser: 14 };      // (the lesser coverts' piece is two wide, above and below)
 
@@ -54,6 +54,13 @@ function plInside(poly, x, y) {
   return inside ? Math.sqrt(d) : -Math.sqrt(d);
 }
 
+const _plBoxes = new WeakMap();
+function _plBox(poly) {
+  let b = _plBoxes.get(poly);
+  if (!b) { const X = poly.map((p) => p[0]), Y = poly.map((p) => p[1]); _plBoxes.set(poly, b = [Math.min(...X), Math.max(...X), Math.min(...Y), Math.max(...Y)]); }
+  return b;
+}
+
 // What grows at a place: `at` is {hx, hy} on the head, seen from the side and in heads from its middle, {hz, hy} on a face
 // seen from the front (only past `from` of hx), and {p, h} on the body. The marks in order, each over the last (`plain`: nothing of the earlier ones' stays on its feathers; `shine`: its
 // gloss, [rough, metal]); `dice` is that feather's own number, which frays an edge.
@@ -64,8 +71,9 @@ function plFeather(marks, at, dice) {
     if (m.on === 'face' && at.hx < m.from) continue;
     let k = 1;
     if (m.poly) {
-      const soft = m.soft == null ? 0.04 : m.soft;
-      const d = plInside(m.poly, x, y) + (dice - 0.5) * 2 * (m.fray == null ? 0.03 : m.fray);
+      const soft = m.soft == null ? 0.04 : m.soft, fray = m.fray == null ? 0.03 : m.fray, b = _plBox(m.poly), far = soft + fray;
+      if (x < b[0] - far || x > b[1] + far || y < b[2] - far || y > b[3] + far) continue;         // (most places are far from most marks)
+      const d = plInside(m.poly, x, y) + (dice - 0.5) * 2 * fray;
       if (d <= -soft) continue;
       k = soft > 0 ? _plSoft(-soft, soft, d) : 1;
     }
@@ -210,7 +218,7 @@ function birdCoat(look, skin) {
   const tex = new THREE.DataTexture(plSheet(look, skin), PLUME.w, PLUME.h, THREE.RGBAFormat), gone = tex.dispose.bind(tex);
   tex.colorSpace = THREE.SRGBColorSpace; tex.generateMipmaps = true; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.magFilter = THREE.LinearFilter;
   tex.anisotropy = 4; tex.dispose = () => {}; tex.needsUpdate = true;                     // the birds that wear it do not take it with them
-  mat = plumeLook({ map: tex }, PLUME.lit * (night ? 1.8 : 1));
+  mat = plumeLook({ map: tex }, PLUME.lit * (night ? PLUME.night : 1));
   mat.userData.kept = true; mat.dispose = () => {};
   _plSheets.set(key, mat);
   for (const [k, m] of _plSheets) { if (_plSheets.size <= PLUME.most) break; _plSheets.delete(k); if (m.map.userData.gone) m.map.userData.gone(); }

@@ -92,14 +92,20 @@ const watch = async (name) => {
   const sc = await get(name), plants = sc.plants;
   sc.plants = plants.slice(0, 1); permaSetScene(sc); await until(() => permaModelsReady(), 'its plants');      // (the animals have their round already: what grows need not be drawn)
   permaSetWildlife(sc.animals, null); let t = performance.now() + 1e6;
-  const S = wildlifeCritters.map((c) => ({ name: c.obj.userData.critterInfo.name, kind: c.obj.userData.critterInfo.kind, anim: c.anim, stops: c.route.length, step: 0, low: 9, high: 0, shade: 0, moved: 0, was: null }));
+  const S = wildlifeCritters.map((c) => ({ name: c.obj.userData.critterInfo.name, kind: c.obj.userData.critterInfo.kind, anim: c.anim, stops: c.route.length, step: 0, low: 9, high: 0, shade: 0, moved: 0, sits: 0, turn: 0, came: null, gone: 0, paces: 0, stride: 0, at: null, was: null }));
   for (let i = 0; i < 5400; i++) {
     animateWildlife(t += 33.34);
     wildlifeCritters.forEach((c, k) => {
       const s = S[k], p = c.obj.position, g = terrainHeightAt(p.x, -p.z, lastTerrain);
       if (!c.obj.visible) { s.was = null; return; }
-      if (s.was) { const d = s.was.distanceTo(p); s.step = Math.max(s.step, d); s.moved += d; }
+      if (s.was) { const d = s.was.distanceTo(p); s.step = Math.max(s.step, d); s.moved += d; s.gone += Math.hypot(p.x - s.was.x, p.z - s.was.z); }
+      const legs = c.obj.userData.step;        // (a bird's that walks: how many strides, and how long one is)
+      if (legs) { if (s.at !== null) s.paces += (legs.at - s.at + 1) % 1; s.at = legs.at; s.stride = 4 * BIRD_STEP.far * legs.legs[0].long * c.obj.scale.x; }
       s.was = (s.was || new THREE.Vector3()).copy(p);
+      if (c.anim === 'perch') {                // (how far it turns from one landing to the next start)
+        if (c.dwell > 0) { const y = c.obj.rotation.y; s.came ??= y; s.sits++; s.turn = Math.max(s.turn, Math.abs(Math.atan2(Math.sin(y - s.came), Math.cos(y - s.came)))); }
+        else s.came = null;
+      }
       if (c.shadow.scale.x > 0) s.shade = Math.max(s.shade, Math.abs(c.shadow.position.y - 0.02 - g));
       if (i > 90) { s.low = Math.min(s.low, p.y - g); s.high = Math.max(s.high, p.y - g); }      // (the first three seconds: it comes to its perch)
     });
@@ -186,6 +192,14 @@ class TestThreeMinutesOnASlope(unittest.TestCase):
             with self.subTest(a["name"]):
                 self.assertLess(a["high"] - a["low"], 0.1)
 
+    def test_who_sits_keeps_the_way_it_came(self):
+        """Since V5.38 there is a twig of its own under it. It looked about by turning round, which would sweep the twig round."""
+        sat = [(yard, a) for yard, a in self._each() if a["sits"] > 60]
+        self.assertGreaterEqual(len(sat), 8)
+        for yard, a in sat:
+            with self.subTest(a["name"], yard=yard):
+                self.assertLess(a["turn"], 0.15)
+
     def test_who_walks_has_the_ground_under_its_feet(self):
         for yard, a in self._each():
             if a["anim"] not in ("walk", "ground"):
@@ -196,6 +210,14 @@ class TestThreeMinutesOnASlope(unittest.TestCase):
                     self.assertLess(a["high"], 0.1)
         # … and up on to a raised bed it hops, and down from it again.
         self.assertGreater(max(a["high"] for yard, a in self._each() if a["anim"] == "walk" and yard == "park"), 0.3)
+
+    def test_a_bird_that_walks_strides_over_the_ground_it_goes(self):
+        """Since V5.38 it has legs that step. As many strides as its way is long, so it neither slides nor treads on the spot."""
+        walked = [(yard, a) for yard, a in self._each() if a["stride"] and a["gone"] > 2]
+        self.assertTrue(walked, "no bird walked")
+        for yard, a in walked:
+            with self.subTest(a["name"], yard=yard):
+                self.assertAlmostEqual(a["paces"] * a["stride"], a["gone"], delta=0.03 * a["gone"])
 
     def test_every_shadow_lies_on_the_ground(self):
         for yard, a in self._each():
